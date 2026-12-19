@@ -143,8 +143,9 @@ function Streak({
         {current} {period}
         {current > 1 && 's'} de suite
       </p>
-      <p className="text-sm text-muted-foreground">
-        Record : {Math.max(record, current)} · Jokers restants : {jokersLeft}
+      <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+        <span>Record : {Math.max(record, current)}</span>
+        <span>Jokers restants : {jokersLeft}</span>
       </p>
     </>
   );
