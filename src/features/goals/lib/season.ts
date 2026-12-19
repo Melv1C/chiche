@@ -19,12 +19,16 @@ export const startDateIn = (year: number, today: string) =>
 export const acceptsEntries = (startDate: string, today: string) =>
   startDate <= today && yearOf(startDate) === yearOf(today);
 
+export const addDays = (day: string, count: number) => {
+  const date = new Date(day);
+
+  date.setUTCDate(date.getUTCDate() + count);
+
+  return date.toISOString().slice(0, 10);
+};
+
 /** The days whose amount can be changed, newest first: today and the 7 days before, within the goal's season. */
 export const editableDays = (startDate: string, today: string) =>
-  Array.from({ length: 8 }, (_, age) => {
-    const date = new Date(today);
-
-    date.setUTCDate(date.getUTCDate() - age);
-
-    return date.toISOString().slice(0, 10);
-  }).filter(day => acceptsEntries(startDate, day));
+  Array.from({ length: 8 }, (_, age) => addDays(today, -age)).filter(day =>
+    acceptsEntries(startDate, day),
+  );

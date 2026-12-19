@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-import { brusselsDay, editableDays } from '@/features/goals/lib/season';
+import { editableDays } from '@/features/goals/lib/season';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { open, signInAsNewUser, test, type Database } from './fixtures';
+import { dayFromNow, goalCard, open, signInAsNewUser, test, type Database } from './fixtures';
 
 const createGoal = async (page: Page, title: string, rhythm: string) => {
   await open(page, '/objectifs/nouveau');
@@ -38,11 +38,6 @@ const insertGoal = async (db: Database, userId: string, startDate: string) => {
 
   return goalId;
 };
-
-const dayFromNow = (days: number) => brusselsDay(new Date(Date.now() + days * 86_400_000));
-
-const goalCard = (page: Page, title: string) =>
-  page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
 
 test('a user creates a first goal, logs progress over the target and undoes it', async ({
   page,
