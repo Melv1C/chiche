@@ -8,6 +8,7 @@ import { brusselsDay } from '@/features/goals/lib/season';
 import { signOut } from '@/lib/auth/client';
 
 export const Route = createFileRoute('/')({
+  preloadStaleTime: 0,
   loader: async () => fetchHome(),
   component: HomePage,
 });
