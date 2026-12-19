@@ -11,6 +11,12 @@ export const NewGoalSchema = z.object({
   year: z.coerce.number().int().optional(),
 });
 
+export const EditGoalSchema = NewGoalSchema.pick({
+  title: true,
+  target: true,
+  visibility: true,
+}).extend({ goalId: z.uuid() });
+
 export const GoalIdSchema = z.object({ goalId: z.uuid() });
 
 export const UndoOneSchema = z.object({ goalId: z.uuid(), day: z.iso.date() });

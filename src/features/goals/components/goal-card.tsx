@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { addOne, undoOne, type fetchHome } from '@/features/goals/actions/goals';
+import { targetLabel } from '@/features/goals/lib/target-label';
 
 type Goal = Awaited<ReturnType<typeof fetchHome>>['goals'][number];
 
@@ -17,10 +18,7 @@ export function GoalCard({ goal }: { goal: Goal }) {
       ) : (
         <div className="relative min-w-0 flex-1">
           <GoalTitle goal={goal} />
-          <p className="text-muted-foreground">
-            {goal.target} {goal.unit}{' '}
-            {{ daily: 'par jour', weekly: 'par semaine', yearly: `en ${year}` }[goal.rhythm]}
-          </p>
+          <p className="text-muted-foreground">{targetLabel(goal)}</p>
           <p className="text-muted-foreground">Commence le 1er janvier {year}</p>
         </div>
       )}

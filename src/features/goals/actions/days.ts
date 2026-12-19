@@ -1,17 +1,18 @@
 import { createServerFn } from '@tanstack/react-start';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, editableDays } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
-import { entry } from '@/lib/db/goal-schema';
+import { entry, goalTarget } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
 /** A goal of the signed-in user, with the amount of each day they may still change. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
-    const { title, unit, startDate } = await requireOwnGoal(goalId);
+    const { title, unit, rhythm, visibility, startDate } = await requireOwnGoal(goalId);
 
     const today = brusselsDay(new Date());
     const days = editableDays(startDate, today);
@@ -21,11 +22,19 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       .from(entry)
       .where(and(eq(entry.goalId, goalId), inArray(entry.day, days)));
 
+    const targets = await db.query.goalTarget.findMany({
+      where: eq(goalTarget.goalId, goalId),
+      orderBy: goalTarget.appliesFrom,
+    });
+
     const amounts = new Map(entries.map(({ day, amount }) => [day, amount]));
 
     return {
       title,
       unit,
+      rhythm,
+      visibility,
+      target: targetOn(targets, today),
       startDate,
       today,
       days: days.map(day => ({ day, amount: amounts.get(day) ?? 0 })),

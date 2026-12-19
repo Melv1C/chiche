@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 
 import { currentProgress, currentStreak } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
@@ -23,7 +23,7 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
   const seasonStart = `${today.slice(0, 4)}-01-01`;
 
   const goals = await db.query.goal.findMany({
-    where: and(eq(goal.userId, user.id), gte(goal.startDate, seasonStart)),
+    where: and(eq(goal.userId, user.id), gte(goal.startDate, seasonStart), isNull(goal.droppedAt)),
     orderBy: goal.createdAt,
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });

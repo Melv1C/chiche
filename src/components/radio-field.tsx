@@ -1,12 +1,14 @@
-/** A choice between a few options, shown side by side. The first one is selected by default. */
+/** A choice between a few options, shown side by side. `defaultValue` is selected, or else the first one. */
 export function RadioField({
   name,
   legend,
   options,
+  defaultValue,
 }: {
   name: string;
   legend: string;
   options: { value: string | number; label: string }[];
+  defaultValue?: string | number;
 }) {
   return (
     <fieldset>
@@ -21,7 +23,7 @@ export function RadioField({
               type="radio"
               name={name}
               value={value}
-              defaultChecked={index === 0}
+              defaultChecked={defaultValue === undefined ? index === 0 : value === defaultValue}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
             {label}

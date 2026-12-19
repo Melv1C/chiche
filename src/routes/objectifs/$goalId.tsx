@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 
 import { fetchGoal } from '@/features/goals/actions/days';
 import { DayList } from '@/features/goals/components/day-list';
+import { GoalSettings } from '@/features/goals/components/goal-settings';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
 import { pageTitle } from '@/lib/site';
 
@@ -30,6 +31,7 @@ function GoalPage() {
         </p>
       </div>
       <DayList goalId={goalId} goal={goal} />
+      <GoalSettings goalId={goalId} goal={goal} />
       <Link to="/" className="text-center font-semibold underline">
         Retour à mes objectifs
       </Link>

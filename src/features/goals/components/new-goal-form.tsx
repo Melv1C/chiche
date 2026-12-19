@@ -11,6 +11,8 @@ import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { createGoal } from '@/features/goals/actions/goals';
 import { NewGoalSchema } from '@/schemas/goal';
 
+import { VisibilityField } from './visibility-field';
+
 export function NewGoalForm({ seasons }: { seasons: number[] }) {
   const navigate = useNavigate();
   const [hasFailed, setHasFailed] = useState(false);
@@ -71,14 +73,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
           }))}
         />
       )}
-      <RadioField
-        name="visibility"
-        legend="Qui peut le voir ?"
-        options={[
-          { value: 'private', label: 'Juste moi' },
-          { value: 'public', label: 'Mes amis aussi' },
-        ]}
-      />
+      <VisibilityField />
       <Button type="submit" size="lg" disabled={form.isPending}>
         Chiche !
       </Button>

@@ -1,5 +1,14 @@
 import { relations } from 'drizzle-orm';
-import { date, index, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import {
+  date,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { timestamps, userId } from './schema';
 
@@ -16,6 +25,7 @@ export const goal = pgTable(
       .notNull()
       .default('more'),
     startDate: date().notNull(),
+    droppedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
   table => [index().on(table.userId)],
