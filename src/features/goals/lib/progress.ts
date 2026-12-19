@@ -1,12 +1,13 @@
+import { addDays } from './season';
+
 type Rhythm = 'daily' | 'weekly' | 'yearly';
 
-const mondayOf = (day: string) => {
-  const date = new Date(day);
+interface Target {
+  appliesFrom: string;
+  target: number;
+}
 
-  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
-
-  return date.toISOString().slice(0, 10);
-};
+const mondayOf = (day: string) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
 
 const PERIOD_START: Record<Rhythm, (today: string) => string> = {
   daily: today => today,
@@ -14,11 +15,14 @@ const PERIOD_START: Record<Rhythm, (today: string) => string> = {
   yearly: today => `${today.slice(0, 4)}-01-01`,
 };
 
+const targetOn = (targets: Target[], day: string) =>
+  (targets.findLast(({ appliesFrom }) => appliesFrom <= day) ?? targets[0]).target;
+
 /** The amount and the target of the current day, week or year. `targets` go from oldest to newest. */
 export const currentProgress = (
   goal: {
     rhythm: Rhythm;
-    targets: { target: number }[];
+    targets: Target[];
     entries: { day: string; amount: number }[];
   },
   today: string,
@@ -29,6 +33,74 @@ export const currentProgress = (
     amount: goal.entries
       .filter(entry => entry.day >= start)
       .reduce((total, entry) => total + entry.amount, 0),
-    target: goal.targets.at(-1)?.target ?? 0,
+    target: targetOn(goal.targets, today),
   };
+};
+
+const STREAK_RULES = {
+  daily: { periodDays: 1, jokersPerMonth: 2 },
+  weekly: { periodDays: 7, jokersPerMonth: 1 },
+};
+
+/**
+ * The streak, its record and the jokers left in the month of the current period.
+ * A yearly goal has none. `targets` go from oldest to newest.
+ */
+export const currentStreak = (
+  goal: {
+    rhythm: Rhythm;
+    startDate: string;
+    targets: Target[];
+    entries: { day: string; amount: number }[];
+  },
+  today: string,
+) => {
+  if (goal.rhythm === 'yearly') {
+    return null;
+  }
+
+  const { periodDays, jokersPerMonth } = STREAK_RULES[goal.rhythm];
+  const startOf = PERIOD_START[goal.rhythm];
+  const currentPeriod = startOf(today);
+
+  const amounts = new Map<string, number>();
+
+  for (const { day, amount } of goal.entries) {
+    const period = startOf(day);
+
+    amounts.set(period, (amounts.get(period) ?? 0) + amount);
+  }
+
+  let streak = 0;
+  let record = 0;
+  let jokersLeft = jokersPerMonth;
+  let month = '';
+
+  for (
+    let period = startOf(goal.startDate);
+    period <= currentPeriod;
+    period = addDays(period, periodDays)
+  ) {
+    if (period.slice(0, 7) !== month) {
+      month = period.slice(0, 7);
+
+      jokersLeft = jokersPerMonth;
+    }
+
+    const lastDay = period === currentPeriod ? today : addDays(period, periodDays - 1);
+
+    if ((amounts.get(period) ?? 0) >= targetOn(goal.targets, lastDay)) {
+      streak += 1;
+
+      record = Math.max(record, streak);
+    } else if (period !== currentPeriod) {
+      if (streak > 0 && jokersLeft > 0) {
+        jokersLeft -= 1;
+      } else {
+        streak = 0;
+      }
+    }
+  }
+
+  return { streak, record, jokersLeft };
 };

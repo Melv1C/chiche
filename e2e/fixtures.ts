@@ -1,6 +1,7 @@
 import { test as base, type Page } from '@playwright/test';
 import { createEmailVerificationToken } from 'better-auth/api';
 
+import { brusselsDay } from '@/features/goals/lib/season';
 import { createDatabase } from '@/lib/db/client';
 import { user } from '@/lib/db/schema';
 import { E2E_AUTH_SECRET } from '~/scripts/e2e-env';
@@ -12,6 +13,11 @@ export const open = async (page: Page, path: string) => {
 
   await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 };
+
+export const dayFromNow = (days: number) => brusselsDay(new Date(Date.now() + days * 86_400_000));
+
+export const goalCard = (page: Page, title: string) =>
+  page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
 
 /** Create a user, then sign them in on `page` with the link that confirms their address. */
 export const signInAsNewUser = async (page: Page, db: Database) => {

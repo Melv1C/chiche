@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { and, eq, gte, sql } from 'drizzle-orm';
 
-import { currentProgress } from '@/features/goals/lib/progress';
+import { currentProgress, currentStreak } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import {
   acceptsEntries,
@@ -43,6 +43,7 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
         hasStarted: acceptsEntries(item.startDate, today),
         amount,
         target,
+        streak: currentStreak(item, today),
       };
     }),
   };
