@@ -128,8 +128,6 @@ function Progress({ goal, year }: { goal: Goal; year: string }) {
   );
 }
 
-const count = (amount: number, noun: string) => `${amount} ${noun}${amount > 1 ? 's' : ''}`;
-
 function Streak({
   streak,
   record,
@@ -141,9 +139,12 @@ function Streak({
 
   return (
     <>
-      <p className="font-semibold">{count(current, period)} de suite</p>
+      <p className="font-semibold">
+        {current} {period}
+        {current > 1 && 's'} de suite
+      </p>
       <p className="text-sm text-muted-foreground">
-        Record : {Math.max(record, current)} · {count(jokersLeft, 'joker')} ce mois-ci
+        Record : {Math.max(record, current)} · Jokers restants : {jokersLeft}
       </p>
     </>
   );

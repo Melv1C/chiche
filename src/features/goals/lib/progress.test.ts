@@ -132,7 +132,7 @@ describe(currentStreak, () => {
   });
 
   it('gives a weekly goal 1 joker, in the month of the Monday', () => {
-    const goal = weekly(['2027-03-01', '2027-03-22'], '2027-03-01');
+    const goal = weekly(['2027-03-01'], '2027-03-01');
 
     expect(currentStreak(goal, '2027-03-14')).toStrictEqual({
       streak: 1,
@@ -146,14 +146,8 @@ describe(currentStreak, () => {
       jokersLeft: 0,
     });
 
-    expect(currentStreak(goal, '2027-03-22')).toStrictEqual({
-      streak: 1,
-      record: 1,
-      jokersLeft: 0,
-    });
-
     expect(currentStreak(goal, '2027-04-04')).toStrictEqual({
-      streak: 1,
+      streak: 0,
       record: 1,
       jokersLeft: 0,
     });

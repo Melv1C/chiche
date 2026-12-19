@@ -40,7 +40,7 @@ test('a joker saves the streak, and a corrected day gives it back', async ({
 
   await expect(card.getByText('2 jours de suite')).toBeVisible();
 
-  await expect(card.getByText('Record : 2 · 1 joker ce mois-ci')).toBeVisible();
+  await expect(card.getByText('Record : 2 · Jokers restants : 1')).toBeVisible();
 
   await card.getByRole('button', { name: '+1' }).click();
 
@@ -64,5 +64,5 @@ test('a joker saves the streak, and a corrected day gives it back', async ({
 
   await expect(card.getByText('4 jours de suite')).toBeVisible();
 
-  await expect(card.getByText('Record : 4 · 2 jokers ce mois-ci')).toBeVisible();
+  await expect(card.getByText('Record : 4 · Jokers restants : 2')).toBeVisible();
 });
