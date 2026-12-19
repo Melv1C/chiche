@@ -1,6 +1,6 @@
 import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-const timestamps = {
+export const timestamps = {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp({ withTimezone: true })
     .notNull()
@@ -17,7 +17,7 @@ export const user = pgTable('user', {
   ...timestamps,
 });
 
-const userId = () =>
+export const userId = () =>
   text()
     .notNull()
     .references(() => user.id, { onDelete: 'cascade' });
