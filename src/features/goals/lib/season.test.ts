@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { acceptsEntries, brusselsDay, seasonsOpenOn, startDateIn } from './season';
+import { acceptsEntries, brusselsDay, editableDays, seasonsOpenOn, startDateIn } from './season';
 
 describe(brusselsDay, () => {
   it('changes day at midnight in Brussels, in winter and in summer', () => {
@@ -31,5 +31,29 @@ describe(acceptsEntries, () => {
     expect(acceptsEntries('2027-01-01', '2027-01-01')).toBe(true);
     expect(acceptsEntries('2027-01-01', '2027-12-31')).toBe(true);
     expect(acceptsEntries('2027-01-01', '2028-01-01')).toBe(false);
+  });
+});
+
+describe(editableDays, () => {
+  it('goes from today back to the 7th day before, across a month and a clock change', () => {
+    expect(editableDays('2027-01-01', '2027-04-02')).toStrictEqual([
+      '2027-04-02',
+      '2027-04-01',
+      '2027-03-31',
+      '2027-03-30',
+      '2027-03-29',
+      '2027-03-28',
+      '2027-03-27',
+      '2027-03-26',
+    ]);
+  });
+
+  it('never goes before the start of the goal', () => {
+    expect(editableDays('2027-04-01', '2027-04-02')).toStrictEqual(['2027-04-02', '2027-04-01']);
+    expect(editableDays('2027-01-01', '2026-12-31')).toStrictEqual([]);
+  });
+
+  it('keeps only the days of the season once the goal has ended', () => {
+    expect(editableDays('2026-02-01', '2027-01-06')).toStrictEqual(['2026-12-31', '2026-12-30']);
   });
 });

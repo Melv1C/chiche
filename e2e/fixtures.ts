@@ -5,7 +5,7 @@ import { createDatabase } from '@/lib/db/client';
 import { user } from '@/lib/db/schema';
 import { E2E_AUTH_SECRET } from '~/scripts/e2e-env';
 
-type Database = ReturnType<typeof createDatabase>;
+export type Database = ReturnType<typeof createDatabase>;
 
 export const open = async (page: Page, path: string) => {
   await page.goto(path);

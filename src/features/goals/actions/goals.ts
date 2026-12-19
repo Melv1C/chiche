@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { and, eq, gte, sql } from 'drizzle-orm';
 
 import { currentProgress } from '@/features/goals/lib/progress';
+import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import {
   acceptsEntries,
   brusselsDay,
@@ -11,21 +12,7 @@ import {
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
-import { AddOneSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
-
-const requireOwnGoal = async (goalId: string) => {
-  const { id: userId } = await requireUser();
-
-  const found = await db.query.goal.findFirst({
-    where: and(eq(goal.id, goalId), eq(goal.userId, userId)),
-  });
-
-  if (!found) {
-    throw new Error('Goal not found');
-  }
-
-  return found;
-};
+import { GoalIdSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
 
 /** The signed-in user's name and goals of this season and the next, with today's progress. */
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
@@ -95,7 +82,7 @@ export const createGoal = createServerFn({ method: 'POST' })
 
 /** Add 1 to today's entry. Returns the day, which an undo needs: midnight may pass in between. */
 export const addOne = createServerFn({ method: 'POST' })
-  .validator(AddOneSchema)
+  .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const { startDate } = await requireOwnGoal(goalId);
 

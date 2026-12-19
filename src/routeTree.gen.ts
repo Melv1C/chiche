@@ -14,6 +14,7 @@ import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
+import { Route as ObjectifsGoalIdRouteImport } from './routes/objectifs/$goalId'
 import { Route as ObjectifsNouveauRouteImport } from './routes/objectifs/nouveau'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
@@ -42,6 +43,11 @@ const ReinitialiserMotDePasseRoute = ReinitialiserMotDePasseRouteImport.update({
   path: '/reinitialiser-mot-de-passe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ObjectifsGoalIdRoute = ObjectifsGoalIdRouteImport.update({
+  id: '/objectifs/$goalId',
+  path: '/objectifs/$goalId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObjectifsNouveauRoute = ObjectifsNouveauRouteImport.update({
   id: '/objectifs/nouveau',
   path: '/objectifs/nouveau',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   InscriptionRoute: typeof InscriptionRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
+  ObjectifsGoalIdRoute: typeof ObjectifsGoalIdRoute
   ObjectifsNouveauRoute: typeof ObjectifsNouveauRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReinitialiserMotDePasseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/objectifs/$goalId': {
+      id: '/objectifs/$goalId'
+      path: '/objectifs/$goalId'
+      fullPath: '/objectifs/$goalId'
+      preLoaderRoute: typeof ObjectifsGoalIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/objectifs/nouveau': {
       id: '/objectifs/nouveau'
       path: '/objectifs/nouveau'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   InscriptionRoute: InscriptionRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
+  ObjectifsGoalIdRoute: ObjectifsGoalIdRoute,
   ObjectifsNouveauRoute: ObjectifsNouveauRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
