@@ -11,15 +11,20 @@ import { SetDaySchema } from '@/schemas/goal';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-const dayLabel = (day: string, today: string) =>
-  day === today
-    ? 'Aujourd’hui'
-    : new Date(day).toLocaleDateString('fr-BE', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        timeZone: 'UTC',
-      });
+const dayLabel = (day: string, today: string) => {
+  if (day === today) {
+    return 'Aujourd’hui';
+  }
+
+  const label = new Date(day).toLocaleDateString('fr-BE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+
+  return `${label[0].toUpperCase()}${label.slice(1)}`;
+};
 
 /** The goal's days with their amounts. « Modifier » turns one of them into a form. */
 export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
@@ -45,7 +50,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
             ) : (
               <div className="flex items-center gap-4">
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-bold first-letter:uppercase">{label}</h2>
+                  <h2 className="font-bold">{label}</h2>
                   <p className="wrap-break-word text-muted-foreground">
                     {amount} {goal.unit}
                   </p>
