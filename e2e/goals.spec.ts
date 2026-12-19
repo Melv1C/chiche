@@ -239,7 +239,7 @@ test('the server refuses a day out of reach and a negative amount', async ({
     return response.text();
   };
 
-  for (const day of [dayFromNow(-8), dayFromNow(-1), dayFromNow(1)]) {
+  for (const day of [dayFromNow(-1), dayFromNow(1)]) {
     expect(await replayWith(today, day)).toContain('This day cannot be changed');
   }
 

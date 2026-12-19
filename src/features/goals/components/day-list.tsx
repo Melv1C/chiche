@@ -39,7 +39,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
                 amount={amount}
                 label={`${label} (${goal.unit})`}
                 onClose={() => {
-                  setEditedDay(undefined);
+                  setEditedDay(current => (current === day ? undefined : current));
                 }}
               />
             ) : (
