@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { currentProgress, currentStreak } from './progress';
+import { currentProgress, currentStreak, currentWeek } from './progress';
 
 const ENTRIES = [
   { day: '2027-01-01', amount: 10 },
@@ -197,5 +197,32 @@ describe(currentStreak, () => {
 
   it('gives no streak to a yearly goal', () => {
     expect(currentStreak({ ...daily([1]), rhythm: 'yearly' }, march(2))).toBeNull();
+  });
+});
+
+describe(currentWeek, () => {
+  it('gives each day of the week its amount, its target and its joker', () => {
+    const goal = {
+      ...daily([9, 11]),
+      targets: [
+        { appliesFrom: march(1), target: 2 },
+        { appliesFrom: march(11), target: 3 },
+      ],
+    };
+
+    expect(currentWeek(goal, march(11))).toStrictEqual([
+      { day: march(8), amount: 0, target: 2, hasJoker: false },
+      { day: march(9), amount: 2, target: 2, hasJoker: false },
+      { day: march(10), amount: 0, target: 2, hasJoker: true },
+      { day: march(11), amount: 2, target: 3, hasJoker: false },
+      { day: march(12), amount: 0, target: 3, hasJoker: false },
+      { day: march(13), amount: 0, target: 3, hasJoker: false },
+      { day: march(14), amount: 0, target: 3, hasJoker: false },
+    ]);
+  });
+
+  it('gives no days to a weekly or yearly goal', () => {
+    expect(currentWeek({ ...daily([1]), rhythm: 'weekly' }, march(2))).toBeNull();
+    expect(currentWeek({ ...daily([1]), rhythm: 'yearly' }, march(2))).toBeNull();
   });
 });

@@ -4,19 +4,28 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { addOne, undoOne, type fetchHome } from '@/features/goals/actions/goals';
+import { Pod } from '@/features/goals/components/pod';
 import { targetLabel } from '@/features/goals/lib/target-label';
 
 type Goal = Awaited<ReturnType<typeof fetchHome>>['goals'][number];
 
-export function GoalCard({ goal }: { goal: Goal }) {
+interface GoalCardProps {
+  goal: Goal;
+  today: string;
+  onAdd: (hasReachedTarget: boolean) => void;
+  onTakeBack: () => void;
+}
+
+export function GoalCard(props: GoalCardProps) {
+  const { goal } = props;
   const year = goal.startDate.slice(0, 4);
 
   return (
-    <li className="flex items-center gap-4 py-4">
+    <li className="py-4">
       {goal.hasStarted ? (
-        <Progress goal={goal} year={year} />
+        <Progress {...props} year={year} />
       ) : (
-        <div className="relative min-w-0 flex-1">
+        <div className="relative">
           <GoalTitle goal={goal} />
           <p className="text-muted-foreground">{targetLabel(goal)}</p>
           <p className="text-muted-foreground">Commence le 1er janvier {year}</p>
@@ -40,7 +49,7 @@ function GoalTitle({ goal }: { goal: Goal }) {
   );
 }
 
-function Progress({ goal, year }: { goal: Goal; year: string }) {
+function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { year: string }) {
   const [amount, setAmount] = useState(goal.amount);
   const [undoableDays, setUndoableDays] = useState<string[]>([]);
   const [hasFailed, setHasFailed] = useState(false);
@@ -50,12 +59,16 @@ function Progress({ goal, year }: { goal: Goal; year: string }) {
 
     setAmount(current => current + 1);
 
+    onAdd(amount + 1 >= goal.target);
+
     try {
       const day = await addOne({ data: { goalId: goal.id } });
 
       setUndoableDays(days => [...days, day]);
     } catch {
       setAmount(current => current - 1);
+
+      onTakeBack();
 
       setHasFailed(true);
     }
@@ -67,6 +80,8 @@ function Progress({ goal, year }: { goal: Goal; year: string }) {
     setAmount(current => current - 1);
 
     setUndoableDays(days => days.slice(0, -1));
+
+    onTakeBack();
 
     try {
       await undoOne({ data: { goalId: goal.id, day } });
@@ -83,45 +98,50 @@ function Progress({ goal, year }: { goal: Goal; year: string }) {
 
   return (
     <>
-      <div className="relative min-w-0 flex-1">
-        <GoalTitle goal={goal} />
-        <p aria-live="polite" className="text-muted-foreground">
-          {amount} sur {goal.target} {goal.unit}{' '}
-          {{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${year}` }[goal.rhythm]}
-        </p>
-        {goal.streak && (
-          <Streak
-            {...goal.streak}
-            justReached={goal.amount < goal.target && amount >= goal.target}
-            period={goal.rhythm === 'daily' ? 'jour' : 'semaine'}
-          />
-        )}
-        {hasFailed && (
-          <p role="alert" className="text-sm text-destructive">
-            {UNEXPECTED_ERROR}
+      <div className="flex items-start gap-2">
+        <div className="relative min-w-0 flex-1">
+          <GoalTitle goal={goal} />
+          <p aria-live="polite" className="text-muted-foreground">
+            {amount} sur {goal.target} {goal.unit}{' '}
+            {{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${year}` }[goal.rhythm]}
           </p>
+          {goal.streak && (
+            <Streak
+              {...goal.streak}
+              justReached={goal.amount < goal.target && amount >= goal.target}
+              period={goal.rhythm === 'daily' ? 'jour' : 'semaine'}
+            />
+          )}
+          {hasFailed && (
+            <p role="alert" className="text-sm text-destructive">
+              {UNEXPECTED_ERROR}
+            </p>
+          )}
+        </div>
+        {lastDay !== undefined && (
+          <Button
+            variant="ghost"
+            aria-label={`Annuler : ${goal.title}`}
+            onClick={() => {
+              void undo(lastDay);
+            }}
+          >
+            Annuler
+          </Button>
         )}
       </div>
-      {lastDay !== undefined && (
+      <div className="mt-3 flex items-center gap-3">
+        <Pod goal={goal} amount={amount} today={today} />
         <Button
-          variant="ghost"
-          aria-label={`Annuler : ${goal.title}`}
+          size="round"
+          aria-label={`+1 : ${goal.title}`}
           onClick={() => {
-            void undo(lastDay);
+            void add();
           }}
         >
-          Annuler
+          +1
         </Button>
-      )}
-      <Button
-        size="lg"
-        aria-label={`+1 : ${goal.title}`}
-        onClick={() => {
-          void add();
-        }}
-      >
-        +1
-      </Button>
+      </div>
     </>
   );
 }
@@ -143,7 +163,9 @@ function Streak({
       </p>
       <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
         <span>Record : {Math.max(record, current)}</span>
-        <span>Jokers restants : {jokersLeft}</span>
+        <span>
+          <span aria-hidden>★ </span>Jokers restants : {jokersLeft}
+        </span>
       </p>
     </>
   );
