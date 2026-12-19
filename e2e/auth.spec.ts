@@ -67,6 +67,8 @@ test('a visitor signs up, confirms their address, then resets their password', a
 
   await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
 
+  await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
+
   await page.getByLabel('E-mail').fill(email);
 
   await page.getByRole('button', { name: 'Envoyer le lien' }).click();
