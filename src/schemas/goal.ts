@@ -11,6 +11,17 @@ export const NewGoalSchema = z.object({
   year: z.coerce.number().int().optional(),
 });
 
-export const AddOneSchema = z.object({ goalId: z.uuid() });
+export const GoalIdSchema = z.object({ goalId: z.uuid() });
 
 export const UndoOneSchema = z.object({ goalId: z.uuid(), day: z.iso.date() });
+
+const AMOUNT_MESSAGE = 'Entre un nombre entier à partir de 0';
+
+export const SetDaySchema = z.object({
+  goalId: z.uuid(),
+  day: z.iso.date(),
+  amount: z.preprocess(
+    value => (value === '' ? undefined : value),
+    z.coerce.number(AMOUNT_MESSAGE).int(AMOUNT_MESSAGE).min(0, AMOUNT_MESSAGE).max(1_000_000),
+  ),
+});

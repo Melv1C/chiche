@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -14,8 +15,8 @@ export function GoalCard({ goal }: { goal: Goal }) {
       {goal.hasStarted ? (
         <Progress goal={goal} year={year} />
       ) : (
-        <div className="min-w-0 flex-1">
-          <GoalTitle>{goal.title}</GoalTitle>
+        <div className="relative min-w-0 flex-1">
+          <GoalTitle goal={goal} />
           <p className="text-muted-foreground">
             {goal.target} {goal.unit}{' '}
             {{ daily: 'par jour', weekly: 'par semaine', yearly: `en ${year}` }[goal.rhythm]}
@@ -27,8 +28,18 @@ export function GoalCard({ goal }: { goal: Goal }) {
   );
 }
 
-function GoalTitle({ children }: { children: string }) {
-  return <h2 className="text-xl font-bold wrap-break-word">{children}</h2>;
+function GoalTitle({ goal }: { goal: Goal }) {
+  return (
+    <h2 className="text-xl font-bold wrap-break-word">
+      <Link
+        to="/objectifs/$goalId"
+        params={{ goalId: goal.id }}
+        className="after:absolute after:inset-0"
+      >
+        {goal.title}
+      </Link>
+    </h2>
+  );
 }
 
 function Progress({ goal, year }: { goal: Goal; year: string }) {
@@ -74,8 +85,8 @@ function Progress({ goal, year }: { goal: Goal; year: string }) {
 
   return (
     <>
-      <div className="min-w-0 flex-1">
-        <GoalTitle>{goal.title}</GoalTitle>
+      <div className="relative min-w-0 flex-1">
+        <GoalTitle goal={goal} />
         <p aria-live="polite" className="text-muted-foreground">
           {amount} sur {goal.target} {goal.unit}{' '}
           {{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${year}` }[goal.rhythm]}

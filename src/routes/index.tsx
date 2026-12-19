@@ -1,10 +1,9 @@
 import { Link, createFileRoute, useRouter } from '@tanstack/react-router';
-import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { fetchHome } from '@/features/goals/actions/goals';
 import { GoalCard } from '@/features/goals/components/goal-card';
-import { brusselsDay } from '@/features/goals/lib/season';
+import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
 import { signOut } from '@/lib/auth/client';
 
 export const Route = createFileRoute('/')({
@@ -17,17 +16,7 @@ function HomePage() {
   const { name, today, goals } = Route.useLoaderData();
   const router = useRouter();
 
-  useEffect(() => {
-    const refreshOnNewDay = () => {
-      if (document.visibilityState === 'visible' && brusselsDay(new Date()) !== today) {
-        void router.invalidate();
-      }
-    };
-
-    document.addEventListener('visibilitychange', refreshOnNewDay);
-
-    return () => document.removeEventListener('visibilitychange', refreshOnNewDay);
-  }, [router, today]);
+  useRefreshOnNewDay(today);
 
   const leave = async () => {
     await signOut();
