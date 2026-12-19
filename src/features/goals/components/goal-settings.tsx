@@ -29,7 +29,7 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
         <h2 className="text-xl font-bold">Ton objectif</h2>
         <p className="wrap-break-word text-muted-foreground">{targetLabel(goal)}</p>
         <p className="text-muted-foreground">
-          {goal.visibility === 'public' ? 'Visible par tes amis' : 'Visible par toi seul'}
+          {goal.visibility === 'public' ? 'Visible par tes amis' : 'Visible par toi uniquement'}
         </p>
       </div>
       {isOpen ? (
