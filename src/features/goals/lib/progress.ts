@@ -15,7 +15,8 @@ const PERIOD_START: Record<Rhythm, (today: string) => string> = {
   yearly: today => `${today.slice(0, 4)}-01-01`,
 };
 
-const targetOn = (targets: Target[], day: string) =>
+/** The target in force on `day`, or the first one before any applies. `targets` go from oldest to newest. */
+export const targetOn = (targets: Target[], day: string) =>
   (targets.findLast(({ appliesFrom }) => appliesFrom <= day) ?? targets[0]).target;
 
 /** The amount and the target of the current day, week or year. `targets` go from oldest to newest. */
