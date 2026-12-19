@@ -1,0 +1,47 @@
+# Chiche
+
+A French PWA to keep your New Year's resolutions with friends, with a mocking chickpea as its mascot. Live at https://chiche.melvyn.be.
+
+## Setup
+
+Needs [Vite+](https://viteplus.dev/guide/) (`vp`) and Docker.
+
+```bash
+vp install
+vp run worktree:setup   # write .env, start Postgres, create this checkout's database, migrate
+vp run dev              # the URL worktree:setup printed
+```
+
+Without `RESEND_API_KEY`, the confirmation and password links are logged in the dev server's console.
+
+## Product decisions
+
+- **Audience**: a small circle of friends. Sign-up is open. French only, with a teasing tone.
+- **Goals**: each one has a target, a unit and a rhythm: daily, weekly or a yearly total. One tap adds 1. An entry can be added or fixed up to 7 days back. A goal can change during the year: the past stays as it was, and friends see the change on a public goal.
+- **Visibility**: a goal is private or public. Public means visible to friends. A private goal never shows anywhere, its badges and the shared wrapped image included.
+- **Friends**: added through a personal link or QR code, never by search. They react with emojis only.
+- **Streaks**: for daily and weekly goals. Jokers save a missed period automatically, per goal: 2 a month for a daily goal, 1 a month for a weekly one.
+- **Badges**: about a dozen, valid for any goal, 3 of them secret. No XP, no leaderboard.
+- **Season**: goals end on 31 December. On 1 January, the user keeps, adjusts or drops each one. Badges and the streaks of kept goals stay.
+- **Main screen**: the mascot peeks over the goal list and comments on it. Each goal's progress is a pod of chickpeas. See the throwaway prototype on the `prototype/ecran-principal` branch.
+
+Delivery order:
+
+1. Goals, entries, streaks, jokers, badges, friends and reactions.
+2. Group goals: each member's own progress or one shared total, joined by link.
+3. One reminder a day at most, only when something is left to do.
+4. Monthly wrapped (one image), then the yearly one (stories and an image).
+5. Maybe later: Strava import and "less of" goals.
+
+## Deployments
+
+Dokploy builds the `Dockerfile`. The container migrates its database, then starts.
+
+| Environment | Address                      | Deploys on                                                  |
+| ----------- | ---------------------------- | ----------------------------------------------------------- |
+| Staging     | https://stg.chiche.melvyn.be | a push to `main`                                            |
+| Production  | https://chiche.melvyn.be     | a push to `production` (only the release workflows move it) |
+
+Each app sets `BASE_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET` and `RESEND_API_KEY`.
+
+To release, run the **Release** workflow on `main` (`gh workflow run release.yml -f bump=minor`). To go back to an earlier release, run **Rollback** with its tag (`gh workflow run rollback.yml -f tag=v0.1.0`). A rollback does not undo migrations, so keep them backward compatible.

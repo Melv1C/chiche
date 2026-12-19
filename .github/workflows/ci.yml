@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5433/ci
+    steps:
+      - uses: actions/checkout@v7
+
+      # Installs Vite+, Node from devEngines.runtime and Bun from packageManager (package.json),
+      # then runs `vp install`
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          cache: true
+          cache-toolchain: true
+
+      - run: vp run check
+
+      - run: vp run db:generate
+
+      - name: Fail if the build changed committed files (route tree, migrations)
+        run: |
+          git add --all --intent-to-add
+          git diff --exit-code
+
+      - run: vp pm audit -- --audit-level=high
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: chiche
+          POSTGRES_PASSWORD: chiche
+          POSTGRES_DB: chiche
+        ports: ['5433:5432']
+        options: >-
+          --health-cmd "pg_isready -U chiche" --health-interval 2s --health-timeout 5s
+          --health-retries 15
+    env:
+      DATABASE_URL: postgresql://chiche:chiche@localhost:5433/chiche
+      BASE_URL: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          cache: true
+          cache-toolchain: true
+
+      - run: vp exec playwright install --with-deps chromium
+
+      - run: vp run test:e2e
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

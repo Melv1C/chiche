@@ -1,0 +1,73 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* Self-hosted fonts: no third-party request */
+@import '@fontsource/bagel-fat-one/index.css';
+@import '@fontsource-variable/gabarito/index.css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #25164a;
+  --card: #ffffff;
+  --card-foreground: #25164a;
+  --primary: #25164a;
+  --primary-foreground: #ffffff;
+  --secondary: #f0edf8;
+  --secondary-foreground: #25164a;
+  --muted-foreground: #665b82;
+  --accent: #f0edf8;
+  --accent-foreground: #25164a;
+  --destructive: #c2185b;
+  --destructive-foreground: #ffffff;
+  --border: #ddd6ec;
+  --input: #b3a9cc;
+  --ring: #3557f0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --font-sans: 'Gabarito Variable', system-ui, sans-serif;
+  --font-display: 'Bagel Fat One', 'Gabarito Variable', system-ui, sans-serif;
+
+  --animate-loading-bar: loading-bar 1.1s ease-in-out infinite;
+}
+
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
