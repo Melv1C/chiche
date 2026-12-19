@@ -1,0 +1,46 @@
+import { test as base, type Page } from '@playwright/test';
+import { createEmailVerificationToken } from 'better-auth/api';
+
+import { createDatabase } from '@/lib/db/client';
+import { user } from '@/lib/db/schema';
+import { E2E_AUTH_SECRET } from '~/scripts/e2e-env';
+
+type Database = ReturnType<typeof createDatabase>;
+
+export const open = async (page: Page, path: string) => {
+  await page.goto(path);
+
+  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+};
+
+/** Create a user, then sign them in on `page` with the link that confirms their address. */
+export const signInAsNewUser = async (page: Page, db: Database) => {
+  const id = crypto.randomUUID();
+  const email = `${id}@example.com`;
+
+  await db.insert(user).values({ id, name: 'Camille', email });
+
+  const token = await createEmailVerificationToken(E2E_AUTH_SECRET, email);
+
+  await open(page, `/api/auth/verify-email?token=${token}&callbackURL=%2F`);
+
+  return { id };
+};
+
+/** A test whose `page` starts on the home page, signed in as a new confirmed user. */
+export const test = base.extend<{ db: Database; signedInUser: { id: string } }>({
+  // oxlint-disable-next-line eslint/no-empty-pattern
+  db: async ({}, provide, testInfo) => {
+    const db = createDatabase(String(testInfo.config.metadata.databaseUrl));
+
+    await provide(db);
+
+    await db.$client.end();
+  },
+  signedInUser: [
+    async ({ page, db }, provide) => {
+      await provide(await signInAsNewUser(page, db));
+    },
+    { auto: true },
+  ],
+});

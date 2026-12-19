@@ -6,14 +6,10 @@ import { createDatabase } from '@/lib/db/client';
 import { user, verification } from '@/lib/db/schema';
 import { E2E_AUTH_SECRET } from '~/scripts/e2e-env';
 
+import { open } from './fixtures';
+
 const PASSWORD = 'un-mot-de-passe';
 const NEW_PASSWORD = 'un-autre-mot-de-passe';
-
-const open = async (page: Page, path: string) => {
-  await page.goto(path);
-
-  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-};
 
 const signIn = async (page: Page, email: string, password: string) => {
   await open(page, '/connexion');

@@ -1,0 +1,52 @@
+import { relations } from 'drizzle-orm';
+import { date, index, integer, pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+
+import { timestamps, userId } from './schema';
+
+export const goal = pgTable(
+  'goal',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: userId(),
+    title: text().notNull(),
+    unit: text().notNull(),
+    rhythm: text({ enum: ['daily', 'weekly', 'yearly'] }).notNull(),
+    visibility: text({ enum: ['private', 'public'] }).notNull(),
+    direction: text({ enum: ['more'] })
+      .notNull()
+      .default('more'),
+    startDate: date().notNull(),
+    ...timestamps,
+  },
+  table => [index().on(table.userId)],
+);
+
+const goalId = () =>
+  uuid()
+    .notNull()
+    .references(() => goal.id, { onDelete: 'cascade' });
+
+export const goalTarget = pgTable(
+  'goal_target',
+  { goalId: goalId(), appliesFrom: date().notNull(), target: integer().notNull() },
+  table => [primaryKey({ columns: [table.goalId, table.appliesFrom] })],
+);
+
+export const entry = pgTable(
+  'entry',
+  { goalId: goalId(), day: date().notNull(), amount: integer().notNull() },
+  table => [primaryKey({ columns: [table.goalId, table.day] })],
+);
+
+export const goalRelations = relations(goal, ({ many }) => ({
+  targets: many(goalTarget),
+  entries: many(entry),
+}));
+
+export const goalTargetRelations = relations(goalTarget, ({ one }) => ({
+  goal: one(goal, { fields: [goalTarget.goalId], references: [goal.id] }),
+}));
+
+export const entryRelations = relations(entry, ({ one }) => ({
+  goal: one(goal, { fields: [entry.goalId], references: [goal.id] }),
+}));
