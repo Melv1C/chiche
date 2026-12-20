@@ -62,7 +62,10 @@ describe(earnedBadges, () => {
 
     expect(badgesOf([monday, nextTuesday])).not.toContain('on-est-mardi');
     expect(badgesFor({ entries: reachedEvery(1, 7, [0]) })).not.toContain('on-est-mardi');
-    expect(badgesOf([monday, tuesday])).toContain('on-est-mardi');
+
+    expect(
+      earnedBadges([{ ...monday, id: 'monday' }, goal(), { ...tuesday, id: 'tuesday' }], MONDAY),
+    ).toContainEqual({ badge: 'on-est-mardi', goalIds: ['tuesday', 'monday'] });
   });
 
   it('gives « Une semaine pile » for 7 days, even when the streak is over', () => {
@@ -145,7 +148,7 @@ describe(earnedBadges, () => {
     expect(badgesFor({ rhythm: 'weekly', entries: on(MONDAY, 4) })).not.toContain('pas-un-buffet');
   });
 
-  it('records the goal that earned the badge, a private one when several did together', () => {
+  it('records the goals that earned the badge, a private one first when several did together', () => {
     const entries = on(MONDAY, 2);
     const secret = goal({ id: 'secret', visibility: 'private', entries });
 
@@ -159,7 +162,11 @@ describe(earnedBadges, () => {
       MONDAY,
     );
 
-    expect(badges).toContainEqual({ badge: 'premier-pois', goalId: 'b' });
-    expect(together).toContainEqual({ badge: 'rien-a-te-reprocher', goalId: 'secret' });
+    expect(badges).toContainEqual({ badge: 'premier-pois', goalIds: ['b'] });
+
+    expect(together).toContainEqual({
+      badge: 'rien-a-te-reprocher',
+      goalIds: ['secret', 'c', 'b'],
+    });
   });
 });

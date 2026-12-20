@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { eq } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
+import { changeGoal } from '@/features/feed/lib/change-goal';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
@@ -17,7 +18,7 @@ export const editGoal = createServerFn({ method: 'POST' })
     const today = brusselsDay(new Date());
     const appliesFrom = startDate > today ? startDate : today;
 
-    await db.transaction(async tx => {
+    await changeGoal(goalId, today, async tx => {
       await tx.update(goal).set(values).where(eq(goal.id, goalId));
 
       await tx

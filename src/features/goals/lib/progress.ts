@@ -38,6 +38,26 @@ export const currentProgress = (
   };
 };
 
+/** The day, week or year that holds `day`, with its amount and the last target set for it. `targets` go from oldest to newest. */
+export const periodOn = (goal: Parameters<typeof currentProgress>[0], day: string) => {
+  const startOf = PERIOD_START[goal.rhythm];
+  const period = startOf(day);
+
+  return {
+    period,
+    amount: goal.entries
+      .filter(entry => startOf(entry.day) === period)
+      .reduce((total, entry) => total + entry.amount, 0),
+    target: targetOn(
+      goal.targets.map(({ appliesFrom, target }) => ({
+        appliesFrom: startOf(appliesFrom),
+        target,
+      })),
+      period,
+    ),
+  };
+};
+
 const STREAK_RULES = {
   daily: { periodDays: 1, jokersPerMonth: 2 },
   weekly: { periodDays: 7, jokersPerMonth: 1 },

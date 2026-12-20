@@ -3,6 +3,8 @@ import { useState } from 'react';
 
 import { AppPage } from '@/components/layout/app-page';
 import { Button } from '@/components/ui/button';
+import { fetchFeed } from '@/features/feed/actions/feed';
+import { Feed } from '@/features/feed/components/feed';
 import { fetchHome } from '@/features/goals/actions/goals';
 import { GoalCard } from '@/features/goals/components/goal-card';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
@@ -14,12 +16,16 @@ import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
   preloadStaleTime: 0,
-  loader: async () => ({ ...(await fetchHome()), firstLine: Math.floor(Math.random() * 100) }),
+  loader: async () => {
+    const [home, feed] = await Promise.all([fetchHome(), fetchFeed({ data: {} })]);
+
+    return { ...home, feed, firstLine: Math.floor(Math.random() * 100) };
+  },
   component: HomePage,
 });
 
 function HomePage() {
-  const { name, today, goals } = Route.useLoaderData();
+  const { name, today, goals, feed } = Route.useLoaderData();
 
   useRefreshOnNewDay(today);
 
@@ -38,6 +44,7 @@ function HomePage() {
             <Link to="/objectifs/nouveau">Créer mon premier objectif</Link>
           </Button>
         </div>
+        <Feed firstPage={feed} />
         <SignOutButton />
       </main>
     </AppPage>
@@ -45,7 +52,7 @@ function HomePage() {
 }
 
 function MainScreen() {
-  const { today, goals, firstLine } = Route.useLoaderData();
+  const { today, goals, feed, firstLine } = Route.useLoaderData();
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
   const [turn, setTurn] = useState(0);
 
@@ -103,6 +110,7 @@ function MainScreen() {
           <Button asChild variant="outline" size="lg">
             <Link to="/objectifs/nouveau">Ajouter un objectif</Link>
           </Button>
+          <Feed firstPage={feed} />
           <SignOutButton />
         </div>
       </main>

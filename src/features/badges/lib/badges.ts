@@ -22,12 +22,17 @@ interface Badge {
   mark: string;
   description: string;
   isSecret?: boolean;
-  /** The goal that meets the condition. `goals` go from public to private. */
-  earnedBy: (goals: Goal[], today: string) => Goal | undefined;
+  /** The goal that meets the condition, or all those that do together, last one first. `goals` go from public to private. */
+  earnedBy: (goals: Goal[], today: string) => Goal | Goal[] | undefined;
 }
 
 const loggedDays = (goal: Goal) =>
   goal.entries.filter(({ amount }) => amount > 0).map(({ day }) => day);
+
+const hasMondayThenTuesday = (first: Goal, second: Goal) =>
+  loggedDays(first).some(
+    day => new Date(day).getUTCDay() === 1 && loggedDays(second).includes(addDays(day, 1)),
+  );
 
 const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infinity }) =>
   goal.rhythm !== 'yearly' &&
@@ -63,11 +68,13 @@ export const BADGES: Badge[] = [
     mark: 'MA',
     description: 'Note quelque chose un lundi, puis le mardi. Oui, deux jours de suite.',
     earnedBy: goals =>
-      goals.find((goal, index) => {
-        const days = goals.slice(0, index + 1).flatMap(item => loggedDays(item));
-
-        return days.some(day => new Date(day).getUTCDay() === 1 && days.includes(addDays(day, 1)));
-      }),
+      goals
+        .flatMap((goal, index) =>
+          [goal, ...goals.slice(0, index)].map(other => [goal, other] as [Goal, Goal]),
+        )
+        .find(
+          ([goal, other]) => hasMondayThenTuesday(goal, other) || hasMondayThenTuesday(other, goal),
+        ),
   },
   {
     id: 'une-semaine-pile',
@@ -145,7 +152,7 @@ export const BADGES: Badge[] = [
           return amount >= target;
         });
 
-      return isPerfect ? current.at(-1) : undefined;
+      return isPerfect ? current.toReversed() : undefined;
     },
   },
   {
@@ -164,15 +171,15 @@ export const BADGES: Badge[] = [
 ];
 
 /**
- * The badges whose condition is met, each with the goal that earned it. When several goals earn one
- * together, it is a private one if there is any: the badge must not tell friends about that goal.
+ * The badges whose condition is met, each with the goals that earned it. When several earn one
+ * together, the first is a private one if there is any: the badge must not tell friends about it.
  */
 export const earnedBadges = (goals: Goal[], today: string) => {
   const publicFirst = goals.toSorted((a, b) => b.visibility.localeCompare(a.visibility));
 
   return BADGES.flatMap(({ id, earnedBy }) => {
-    const goal = earnedBy(publicFirst, today);
+    const earners = [earnedBy(publicFirst, today) ?? []].flat();
 
-    return goal ? [{ badge: id, goalId: goal.id }] : [];
+    return earners.length > 0 ? [{ badge: id, goalIds: earners.map(goal => goal.id) }] : [];
   });
 };
