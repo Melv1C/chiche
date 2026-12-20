@@ -43,24 +43,18 @@ const STREAK_RULES = {
   weekly: { periodDays: 7, jokersPerMonth: 1 },
 };
 
-/**
- * The streak, its record and the jokers left in the month of the current period.
- * A yearly goal has none. `targets` go from oldest to newest.
- */
-export const currentStreak = (
-  goal: {
-    rhythm: Rhythm;
-    startDate: string;
-    targets: Target[];
-    entries: { day: string; amount: number }[];
-  },
+interface StreakGoal {
+  rhythm: Rhythm;
+  startDate: string;
+  targets: Target[];
+  entries: { day: string; amount: number }[];
+}
+
+const replay = (
+  goal: StreakGoal,
+  { periodDays, jokersPerMonth }: (typeof STREAK_RULES)['daily'],
   today: string,
 ) => {
-  if (goal.rhythm === 'yearly') {
-    return null;
-  }
-
-  const { periodDays, jokersPerMonth } = STREAK_RULES[goal.rhythm];
   const startOf = PERIOD_START[goal.rhythm];
   const currentPeriod = startOf(today);
 
@@ -76,6 +70,7 @@ export const currentStreak = (
   let record = 0;
   let jokersLeft = jokersPerMonth;
   let month = '';
+  const jokerPeriods = new Set<string>();
 
   for (
     let period = startOf(goal.startDate);
@@ -97,11 +92,48 @@ export const currentStreak = (
     } else if (period !== currentPeriod) {
       if (streak > 0 && jokersLeft > 0) {
         jokersLeft -= 1;
+
+        jokerPeriods.add(period);
       } else {
         streak = 0;
       }
     }
   }
 
+  return { streak, record, jokersLeft, jokerPeriods };
+};
+
+/**
+ * The streak, its record and the jokers left in the month of the current period.
+ * A yearly goal has none. `targets` go from oldest to newest.
+ */
+export const currentStreak = (goal: StreakGoal, today: string) => {
+  if (goal.rhythm === 'yearly') {
+    return null;
+  }
+
+  const { streak, record, jokersLeft } = replay(goal, STREAK_RULES[goal.rhythm], today);
+
   return { streak, record, jokersLeft };
+};
+
+/** The days of the current week, from Monday to Sunday, for a daily goal only. `targets` go from oldest to newest. */
+export const currentWeek = (goal: StreakGoal, today: string) => {
+  if (goal.rhythm !== 'daily') {
+    return null;
+  }
+
+  const { jokerPeriods } = replay(goal, STREAK_RULES.daily, today);
+  const monday = mondayOf(today);
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = addDays(monday, index);
+
+    return {
+      day,
+      amount: goal.entries.find(entry => entry.day === day)?.amount ?? 0,
+      target: targetOn(goal.targets, day),
+      hasJoker: jokerPeriods.has(day),
+    };
+  });
 };

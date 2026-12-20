@@ -1,0 +1,35 @@
+import type { Mood } from './mood';
+
+const LINES: Record<Mood, string[]> = {
+  mocking: [
+    'Je ne dis rien. Mais je regarde.',
+    'Tu as dit « chiche ». J’ai des témoins.',
+    'Prends ton temps. Enfin, pas trop.',
+    'Tes excuses sont prêtes, au moins ?',
+    'J’y crois. Non, je plaisante.',
+  ],
+  surprised: [
+    'Attends. Tu l’as vraiment fait ?',
+    'Encore ? Mais qui es-tu ?',
+    'Quelqu’un t’a pris ton téléphone ?',
+    'Ça alors. Je n’avais rien préparé.',
+    'Tu avances. C’est louche.',
+  ],
+  proud: [
+    'Objectif atteint. J’avais parié contre toi.',
+    'Promesse tenue. C’est presque vexant.',
+    'Bravo. Voilà, je l’ai dit.',
+    'C’est fait. Tu peux frimer. Doucement.',
+    'Rien à redire. J’ai horreur de ça.',
+  ],
+  sulking: [
+    'Je ne boude pas. Je germe.',
+    'J’attendais mieux. Enfin, j’attendais.',
+    'Même le houmous a plus d’ambition.',
+    'Ne me regarde pas. Regarde le +1.',
+    'Et dire que je croyais en toi.',
+  ],
+};
+
+/** What the mascot says in this mood. Each `turn` gives the next line. */
+export const lineFor = (mood: Mood, turn: number) => LINES[mood][turn % LINES[mood].length];
