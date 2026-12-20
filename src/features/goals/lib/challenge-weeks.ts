@@ -1,4 +1,3 @@
-import { addMonths } from './challenge';
 import { mondayOf } from './periods';
 import { addDays } from './season';
 
@@ -11,6 +10,4 @@ export const nextMondays = (today: string) => {
 
 /** The Sundays such a challenge may end on: from 2 weeks after its first Monday, to one year. */
 export const challengeSundays = (startDate: string) =>
-  Array.from({ length: 51 }, (_, index) => addDays(startDate, 13 + index * 7)).filter(
-    day => day < addMonths(startDate, 12),
-  );
+  Array.from({ length: 51 }, (_, index) => addDays(startDate, 13 + index * 7));

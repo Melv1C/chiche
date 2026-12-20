@@ -13,7 +13,6 @@ import { createChallenge } from '@/features/goals/actions/challenges';
 import { challengePreview } from '@/features/goals/lib/challenge';
 import { challengeSundays, nextMondays } from '@/features/goals/lib/challenge-weeks';
 import { addDays } from '@/features/goals/lib/season';
-import { longDate } from '@/features/goals/lib/target-label';
 import { ChallengePlanSchema, NewChallengeSchema } from '@/schemas/challenge';
 
 import { VisibilityField } from './visibility-field';
@@ -252,7 +251,12 @@ function DaySelect({ days, ...props }: { days: string[] } & ComponentProps<typeo
     <NativeSelect {...props}>
       {days.map(day => (
         <option key={day} value={day}>
-          {longDate(day)}
+          {new Date(day).toLocaleDateString('fr-BE', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })}
         </option>
       ))}
     </NativeSelect>
