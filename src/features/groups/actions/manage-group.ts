@@ -1,7 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 
-import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGroup } from '@/features/groups/lib/change-group';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
@@ -9,9 +8,6 @@ import { goal } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
 import { GoalIdSchema } from '@/schemas/goal';
 import { RemoveMemberSchema } from '@/schemas/group';
-
-const unlockBeforeDrop = async (members: { userId: string }[]) =>
-  Promise.all(members.map(async ({ userId }) => unlockBadges(userId)));
 
 /** Replace the link of a group, as its creator. The old one stops working. */
 export const replaceLink = createServerFn({ method: 'POST' })
@@ -29,9 +25,7 @@ export const replaceLink = createServerFn({ method: 'POST' })
 export const removeMember = createServerFn({ method: 'POST' })
   .validator(RemoveMemberSchema)
   .handler(async ({ data: { goalId, memberGoalId } }) =>
-    changeGroup(goalId, async (tx, { groupId, members }) => {
-      await unlockBeforeDrop(members.filter(({ id }) => id === memberGoalId));
-
+    changeGroup(goalId, async (tx, { groupId }) => {
       await tx
         .update(goal)
         .set({ droppedAt: new Date() })
@@ -57,8 +51,6 @@ export const stopGroup = createServerFn({ method: 'POST' })
   .handler(async ({ data: { goalId } }) =>
     changeGroup(goalId, async (tx, { userId, members }) => {
       const ids = members.map(({ id }) => id);
-
-      await unlockBeforeDrop(members);
 
       await tx.update(goal).set({ droppedAt: new Date() }).where(inArray(goal.id, ids));
 
