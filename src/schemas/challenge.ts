@@ -14,8 +14,8 @@ const DatesSchema = z.object({
 const hasDates = ({ value }: { value: unknown }) => DatesSchema.safeParse(value).success;
 
 export const ChallengePlanSchema = DatesSchema.extend({
-  amount: NewGoalSchema.shape.target.max(100_000),
-  step: NewGoalSchema.shape.target.max(1000),
+  amount: NewGoalSchema.shape.target.max(100_000, 'Entre 100 000 au plus'),
+  step: NewGoalSchema.shape.target.max(1000, 'Entre 1 000 au plus'),
   every: z.enum(['day', 'week', 'month']),
 })
   .refine(({ startDate, endDate }) => endDate >= addDays(startDate, 6), {
