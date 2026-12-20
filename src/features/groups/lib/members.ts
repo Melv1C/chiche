@@ -5,11 +5,14 @@ import { challengeScore, currentChallenge } from '@/features/goals/lib/challenge
 import { editableDays, isRunning, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { currentProgress, currentStreak } from '@/features/goals/lib/progress';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
+import { currentShare } from '@/features/goals/lib/share';
 import { isReached, shownTarget } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
 import { env } from '@/lib/env/env';
+
+import { withGroupEntries } from './group-entries';
 
 const MAX_MEMBERS = 20;
 
@@ -29,6 +32,7 @@ export const findMembers = async (filter: SQL, today: string, tx: Database = db)
     orderBy: goal.createdAt,
     with: {
       user: { columns: { name: true } },
+      group: { columns: { isShared: true } },
       targets: { orderBy: goalTarget.appliesFrom },
       entries: true,
     },
@@ -77,6 +81,7 @@ export const groupToJoin = async (groupId: string, userId: string | undefined, t
     title,
     unit,
     rhythm,
+    isShared: model.group?.isShared,
   };
 };
 
@@ -86,16 +91,23 @@ const scoreOf = (item: Parameters<typeof currentChallenge>[0], today: string) =>
   return challenge && challengeScore(challenge);
 };
 
-/** The group's link and its members with their progress: the user first, then the others by first name. */
+/** The group's link and its members with their progress: the user first, then the others by first name. Of a shared total, the progress of a member is their share, and `total` also counts what former members added. */
 export const fetchGroup = async (groupId: string, userId: string, today: string) => {
   const [{ code }] = await db
     .select({ code: goalGroup.code })
     .from(goalGroup)
     .where(eq(goalGroup.id, groupId));
 
-  const members = await findMembers(eq(goal.groupId, groupId), today);
+  const found = await findMembers(eq(goal.groupId, groupId), today);
+
+  const members = await withGroupEntries(found);
+
+  const shares = members.map(item => currentShare(item, today) ?? 0);
+  const total = members[0]?.groupEntries ? currentProgress(members[0], today).amount : null;
 
   return {
+    total,
+    formerShare: (total ?? 0) - shares.reduce((sum, share) => sum + share, 0),
     isCreator: members[0]?.userId === userId,
     link: new URL(`/invitation/${code}`, env.BASE_URL).href,
     members: members
@@ -104,7 +116,10 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
         id: item.id,
         name: item.user.name,
         isMe: item.userId === userId,
-        progress: { amount: currentProgress(item, today).amount, target: shownTarget(item, today) },
+        progress: {
+          amount: currentShare(item, today) ?? currentProgress(item, today).amount,
+          target: shownTarget(item, today),
+        },
         streak: currentStreak(item, today)?.streak ?? 0,
         score: scoreOf(item, today),
       }))
@@ -112,11 +127,11 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
   };
 };
 
-/** For each group goal of the user, by its id: how many others are in the group, and how many reached their target. */
+/** For each group goal of the user where each member has their own progress, by its id: how many others are in the group, and how many reached their target. */
 export const countOthers = async (userId: string, today: string) => {
   const members = await findMembers(inArray(goal.groupId, groupsOf(userId)), today);
 
-  const running = members.filter(item => isRunning(item, today));
+  const running = members.filter(item => item.group?.isShared !== true && isRunning(item, today));
 
   return new Map(
     running

@@ -58,6 +58,7 @@ export const entry = pgTable(
 
 export const goalRelations = relations(goal, ({ one, many }) => ({
   user: one(user, { fields: [goal.userId], references: [user.id] }),
+  group: one(goalGroup, { fields: [goal.groupId], references: [goalGroup.id] }),
   targets: many(goalTarget),
   entries: many(entry),
 }));

@@ -3,11 +3,13 @@ interface Goal {
   unit: string;
   rhythm: 'daily' | 'weekly' | 'yearly';
   season: number;
+  /** Whether a group adds up to the target together */
+  isShared?: boolean | null;
 }
 
-/** What a goal promises, such as « 3 séances par semaine ». */
-export const targetLabel = ({ target, unit, rhythm, season }: Goal) =>
-  `${target} ${unit} ${{ daily: 'par jour', weekly: 'par semaine', yearly: `en ${season}` }[rhythm]}`;
+/** What a goal promises, such as « 3 séances par semaine » or « 1000 km à nous tous en 2027 ». */
+export const targetLabel = ({ target, unit, rhythm, season, isShared }: Goal) =>
+  `${target} ${unit} ${isShared === true ? 'à nous tous ' : ''}${{ daily: 'par jour', weekly: 'par semaine', yearly: `en ${season}` }[rhythm]}`;
 
 /** Where the current period stands, such as « 2 sur 3 séances cette semaine », or « Repos » on a rest day. */
 export const progressLabel = ({ target, unit, rhythm, season }: Goal, amount: number) =>

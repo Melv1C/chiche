@@ -18,6 +18,8 @@ interface Goal {
   endDate?: string | null;
   targets: { appliesFrom: string; target: number }[];
   entries: { day: string; amount: number }[];
+  /** For a shared total, the entries of the whole group */
+  groupEntries?: { day: string; amount: number }[];
 }
 
 interface Badge {
@@ -45,7 +47,7 @@ const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infin
 
 const hasYearlyShare = (goal: Goal, share: number) =>
   goal.rhythm === 'yearly' &&
-  [...new Set(goal.entries.map(({ day }) => day.slice(0, 4)))].some(year => {
+  [...new Set(loggedDays(goal).map(day => day.slice(0, 4)))].some(year => {
     const { amount, target } = periodOn(goal, `${year}-12-31`);
 
     return amount >= target * share;
@@ -124,14 +126,15 @@ export const BADGES: Badge[] = [
     id: 'a-mi-chemin',
     name: 'À mi-chemin',
     mark: '½',
-    description: 'Atteins la moitié d’un objectif annuel.',
+    description: 'Atteins la moitié d’un objectif annuel, seul ou avec ton groupe.',
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 0.5)),
   },
   {
     id: 'mission-accomplie',
     name: 'Mission accomplie',
     mark: 'OK',
-    description: 'Atteins un objectif annuel en entier. Je demande à voir.',
+    description:
+      'Atteins un objectif annuel en entier, seul ou avec ton groupe. Je demande à voir.',
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 1)),
   },
   {

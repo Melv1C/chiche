@@ -22,13 +22,16 @@ const goalsToChoose = async (userId: string, today: string) => {
   const goals = await db.query.goal.findMany({
     where: and(eq(goal.userId, userId), isNull(goal.droppedAt)),
     orderBy: goal.createdAt,
-    with: { targets: { orderBy: goalTarget.appliesFrom } },
+    with: {
+      targets: { orderBy: goalTarget.appliesFrom },
+      group: { columns: { isShared: true } },
+    },
   });
 
   return Promise.all(
     goals
       .filter(item => waitsForChoice(item, today))
-      .map(async ({ id, title, unit, rhythm, visibility, targets, groupId }) => ({
+      .map(async ({ id, title, unit, rhythm, visibility, targets, groupId, group }) => ({
         id,
         title,
         unit,
@@ -36,6 +39,7 @@ const goalsToChoose = async (userId: string, today: string) => {
         visibility,
         target: await targetToKeep({ groupId, targets }, today),
         season: yearOf(today) - 1,
+        isShared: group?.isShared,
         group: groupId === null ? null : { isCreator: await isCreatorOf(groupId, userId, today) },
       })),
   );
@@ -101,7 +105,7 @@ export const fetchOpenSeasons = createServerFn({ method: 'GET' }).handler(async 
 /** Create a goal, alone or with its group. Returns it with the badges this unlocks. */
 export const createGoal = createServerFn({ method: 'POST' })
   .validator(NewGoalSchema)
-  .handler(async ({ data: { target, year, ...values } }) => {
+  .handler(async ({ data: { target, year, progress, ...values } }) => {
     const { id: userId } = await requireUser();
 
     const today = brusselsDay(new Date());
@@ -112,9 +116,15 @@ export const createGoal = createServerFn({ method: 'POST' })
       throw new Error('This season is not open');
     }
 
+    const isShared = progress === 'shared';
+
+    if (isShared && (values.membership === 'solo' || values.rhythm !== 'yearly')) {
+      throw new Error('Only a yearly goal in a group has a shared total');
+    }
+
     const startDate = startDateIn(season, today);
 
-    const goalId = await insertNewGoal({ ...values, userId, startDate }, [
+    const goalId = await insertNewGoal({ ...values, isShared, userId, startDate }, [
       { appliesFrom: startDate, target },
     ]);
 

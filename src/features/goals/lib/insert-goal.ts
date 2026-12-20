@@ -28,13 +28,17 @@ export const insertGoal = async (
 
 /** Save a new goal, alone or with the group it starts. Returns its id. */
 export const insertNewGoal = async (
-  { membership, ...values }: typeof goal.$inferInsert & { membership: 'solo' | 'group' },
+  {
+    membership,
+    isShared,
+    ...values
+  }: typeof goal.$inferInsert & { membership: 'solo' | 'group'; isShared?: boolean },
   targets: Parameters<typeof insertGoal>[1],
 ) =>
   db.transaction(async tx => {
     const [group] =
       membership === 'group'
-        ? await tx.insert(goalGroup).values({ code: crypto.randomUUID() }).returning()
+        ? await tx.insert(goalGroup).values({ code: crypto.randomUUID(), isShared }).returning()
         : [];
 
     return insertGoal({ ...values, groupId: group?.id }, targets, tx);

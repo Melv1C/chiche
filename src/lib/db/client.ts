@@ -8,6 +8,7 @@ import {
   goalTarget,
   goalTargetRelations,
 } from './goal-schema';
+import { goalGroup } from './group-schema';
 import { account, session, user, verification } from './schema';
 
 export const createDatabase = (url: string) =>
@@ -21,6 +22,7 @@ export const createDatabase = (url: string) =>
       entry,
       entryRelations,
       goal,
+      goalGroup,
       goalRelations,
       goalTarget,
       goalTargetRelations,

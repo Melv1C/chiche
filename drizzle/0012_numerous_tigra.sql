@@ -1,0 +1,1 @@
+ALTER TABLE "goal_group" ADD COLUMN "is_shared" boolean DEFAULT false NOT NULL;

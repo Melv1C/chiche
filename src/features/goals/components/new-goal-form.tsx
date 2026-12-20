@@ -20,6 +20,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
   const [isGroup, setIsGroup] = useState(false);
+  const [isYearly, setIsYearly] = useState(false);
 
   const form = useValidatedForm(NewGoalSchema, async data => {
     setHasFailed(false);
@@ -44,7 +45,11 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
       noValidate
       onSubmit={form.onSubmit}
       onChange={event => {
-        setIsGroup(new FormData(event.currentTarget).get('membership') === 'group');
+        const data = new FormData(event.currentTarget);
+
+        setIsGroup(data.get('membership') === 'group');
+
+        setIsYearly(data.get('rhythm') === 'yearly');
       }}
       className="grid gap-5"
     >
@@ -89,6 +94,16 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
         />
       )}
       <MembershipField />
+      {isGroup && isYearly && (
+        <RadioField
+          name="progress"
+          legend="Comment on compte ?"
+          options={[
+            { value: 'own', label: 'Chacun sa progression' },
+            { value: 'shared', label: 'Un total commun' },
+          ]}
+        />
+      )}
       <VisibilityField isGroup={isGroup} />
       <Button type="submit" size="lg" disabled={form.isPending}>
         Chiche !

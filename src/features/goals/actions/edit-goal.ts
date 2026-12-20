@@ -116,13 +116,15 @@ export const editGoal = createServerFn({ method: 'POST' })
     return unlockBadges(found.userId);
   });
 
-/** Hide a goal for good. Its entries stay in the database. Returns the badges this unlocks. */
+/** Hide a goal for good. Its entries stay in the database. Returns the badges this unlocks, and first those the other members of a shared total have earned for the user since their last action. */
 export const dropGoal = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const { userId } = await requireOwnGoal(goalId);
 
+    const badges = await unlockBadges(userId);
+
     await db.update(goal).set({ droppedAt: new Date() }).where(eq(goal.id, goalId));
 
-    return unlockBadges(userId);
+    return [...badges, ...(await unlockBadges(userId))];
   });

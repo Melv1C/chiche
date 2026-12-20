@@ -6,17 +6,21 @@ import { user } from '@/lib/db/schema';
 
 import { dayFromNow, open, type Database } from './fixtures';
 
-/** A group with the same daily goal, private, whose target is 2. Each name makes a new user, beside the existing users. They joined in the order of `people`. */
+/** A group with the same daily goal, private, whose target is 2, or the same yearly total, whose target is 10. Each name makes a new user, beside the existing users. They joined in the order of `people`. */
 export const insertGroup = async (
   db: Database,
   people: (string | { id: string })[],
-  { startDate = dayFromNow(0), droppedAt }: { startDate?: string; droppedAt?: Date } = {},
+  {
+    startDate = dayFromNow(0),
+    droppedAt,
+    isShared = false,
+  }: { startDate?: string; droppedAt?: Date; isShared?: boolean } = {},
 ) => {
   const code = crypto.randomUUID();
 
   const [{ groupId }] = await db
     .insert(goalGroup)
-    .values({ code })
+    .values({ code, isShared })
     .returning({ groupId: goalGroup.id });
 
   const names = people.filter(person => typeof person === 'string');
@@ -43,9 +47,9 @@ export const insertGroup = async (
         createdAt,
         droppedAt,
         startDate,
-        title: 'Pompes',
-        unit: 'pompes',
-        rhythm: 'daily' as const,
+        title: isShared ? 'Vélo' : 'Pompes',
+        unit: isShared ? 'km' : 'pompes',
+        rhythm: isShared ? ('yearly' as const) : ('daily' as const),
         visibility: 'private' as const,
       })),
     )
@@ -53,7 +57,9 @@ export const insertGroup = async (
 
   await db
     .insert(goalTarget)
-    .values(goals.map(({ goalId }) => ({ goalId, appliesFrom: startDate, target: 2 })));
+    .values(
+      goals.map(({ goalId }) => ({ goalId, appliesFrom: startDate, target: isShared ? 10 : 2 })),
+    );
 
   return { groupId, link: `/invitation/${code}`, goalIds: goals.map(({ goalId }) => goalId) };
 };

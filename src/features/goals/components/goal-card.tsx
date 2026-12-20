@@ -61,18 +61,26 @@ function GoalTitle({ goal }: { goal: Goal }) {
 }
 
 function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
-  const [amount, setAmount] = useState(goal.amount);
+  const [progress, setProgress] = useState({ amount: goal.amount, share: goal.share });
+  const { amount, share } = progress;
   const announceBadges = useAnnounceBadges();
   const [undoableAdds, setUndoableAdds] = useState<{ day: string; amount: number }[]>([]);
   const [isFinishing, setIsFinishing] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
+
+  const change = (count: number) => {
+    setProgress(current => ({
+      amount: current.amount + count,
+      share: current.share === null ? null : current.share + count,
+    }));
+  };
 
   const add = async (added: 'one' | 'missing') => {
     const count = added === 'one' ? 1 : goal.target - amount;
 
     setHasFailed(false);
 
-    setAmount(current => current + count);
+    change(count);
 
     onAdd(amount + count >= goal.target);
 
@@ -83,7 +91,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
 
       announceBadges(badges);
     } catch {
-      setAmount(current => current - count);
+      change(-count);
 
       onTakeBack();
 
@@ -94,7 +102,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   const undo = async (undoable: { day: string; amount: number }) => {
     setHasFailed(false);
 
-    setAmount(current => current - undoable.amount);
+    change(-undoable.amount);
 
     setUndoableAdds(adds => adds.slice(0, -1));
 
@@ -103,7 +111,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
     try {
       await undoAdd({ data: { goalId: goal.id, ...undoable } });
     } catch {
-      setAmount(current => current + undoable.amount);
+      change(undoable.amount);
 
       setUndoableAdds(adds => [...adds, undoable]);
 
@@ -125,6 +133,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
     <ProgressLayout
       goal={goal}
       amount={amount}
+      share={share}
       today={today}
       hasFailed={hasFailed}
       undo={
@@ -222,12 +231,14 @@ function DailyChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProp
 function ProgressLayout({
   goal,
   amount,
+  share = null,
   today,
   hasFailed,
   undo,
   children,
 }: Pick<GoalCardProps, 'goal' | 'today'> & {
   amount: number;
+  share?: number | null;
   hasFailed: boolean;
   undo?: ReactNode;
   children: ReactNode;
@@ -239,6 +250,7 @@ function ProgressLayout({
           <GoalTitle goal={goal} />
           <p aria-live="polite" className="text-muted-foreground">
             {progressLabel(goal, amount)}
+            {share !== null && `, dont ${share} de toi`}
           </p>
           <Streak goal={goal} amount={amount} />
           <Score goal={goal} amount={amount} />
