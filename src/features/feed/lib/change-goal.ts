@@ -26,7 +26,7 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
   };
 };
 
-/** Run a change to a goal's targets or entries on `day`, and keep its events in step. `isOwn` is false when someone else changes the target: the feed then does not say that the owner did. */
+/** Run a change to a goal's targets or entries on `day`, and keep its events in step. `isOwn` is false when the new target is not the owner's choice: the feed then does not say that they changed it. */
 export const changeGoal = async (
   goalId: string,
   {
