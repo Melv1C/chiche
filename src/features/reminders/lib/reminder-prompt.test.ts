@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { showsReminderCard } from './reminder-prompt';
+import { reminderStatus, showsReminderCard } from './reminder-prompt';
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -18,6 +18,7 @@ const showsOn = (userAgent: string, device = {}) =>
     userAgent,
     maxTouchPoints: 5,
     isInstalled: false,
+    canNotify: true,
     hasServerKey: true,
     permission: 'default',
     isSubscribed: false,
@@ -53,5 +54,38 @@ describe(showsReminderCard, () => {
   it('stays hidden for 30 days once closed', () => {
     expect(showsOn(ANDROID, { closedAt: Date.UTC(2026, 11, 1) + 1 })).toBe(false);
     expect(showsOn(ANDROID, { closedAt: Date.UTC(2026, 11, 1) })).toBe(true);
+  });
+});
+
+const statusOn = (userAgent: string, device = {}) =>
+  reminderStatus({
+    userAgent,
+    maxTouchPoints: 5,
+    isInstalled: false,
+    canNotify: true,
+    hasServerKey: true,
+    permission: 'default',
+    isSubscribed: false,
+    ...device,
+  });
+
+describe(reminderStatus, () => {
+  it('is off until this device is saved, then on', () => {
+    expect(statusOn(ANDROID)).toBe('off');
+    expect(statusOn(ANDROID, { permission: 'granted', isSubscribed: true })).toBe('on');
+  });
+
+  it('asks to install Chiche first on an iPhone', () => {
+    expect(statusOn(IPHONE, { canNotify: false })).toBe('install');
+    expect(statusOn(IPHONE, { isInstalled: true })).toBe('off');
+  });
+
+  it('is unsupported without the keys or without notifications in the browser', () => {
+    expect(statusOn(ANDROID, { hasServerKey: false })).toBe('unsupported');
+    expect(statusOn(ANDROID, { canNotify: false })).toBe('unsupported');
+  });
+
+  it('is denied once the permission is refused', () => {
+    expect(statusOn(ANDROID, { permission: 'denied' })).toBe('denied');
   });
 });

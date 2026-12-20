@@ -63,7 +63,7 @@ function HomePage() {
         <ReminderCard serverKey={pushKey} />
         <ReceivedReactions events={received} />
         <Feed firstPage={feed} />
-        <SignOutButton />
+        <Footer />
       </main>
     </AppPage>
   );
@@ -142,7 +142,7 @@ function MainScreen() {
           <ReminderCard serverKey={pushKey} />
           <ReceivedReactions events={received} />
           <Feed firstPage={feed} />
-          <SignOutButton />
+          <Footer />
         </div>
       </main>
     </AppPage>
@@ -154,6 +154,17 @@ function ChallengeLink() {
     <Button asChild variant="outline" size="lg">
       <Link to="/defis/nouveau">Lancer un défi</Link>
     </Button>
+  );
+}
+
+function Footer() {
+  return (
+    <div className="mt-auto flex justify-center">
+      <Button asChild variant="link-muted">
+        <Link to="/reglages">Réglages</Link>
+      </Button>
+      <SignOutButton />
+    </div>
   );
 }
 
@@ -171,7 +182,6 @@ function SignOutButton() {
   return (
     <Button
       variant="link-muted"
-      className="mt-auto"
       onClick={() => {
         void leave();
       }}

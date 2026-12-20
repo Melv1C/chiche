@@ -4,22 +4,38 @@ import { removeDevice, saveDevice } from '@/features/reminders/actions/devices';
 import { PushDeviceSchema } from '@/schemas/reminder';
 
 import { canNotify, currentSubscription, subscribe } from './push-subscription';
-import { showsReminderCard } from './reminder-prompt';
+import { reminderStatus, showsReminderCard } from './reminder-prompt';
 
 const CLOSED_AT_KEY = 'chiche:reminder-closed-at';
 
+const readDevice = async (serverKey: string | null) => ({
+  userAgent: navigator.userAgent,
+  maxTouchPoints: navigator.maxTouchPoints,
+  isInstalled: globalThis.matchMedia('(display-mode: standalone)').matches,
+  canNotify: canNotify(),
+  hasServerKey: serverKey !== null,
+  permission: canNotify() ? Notification.permission : 'default',
+  isSubscribed: canNotify() && (await currentSubscription()) !== null,
+});
+
 const isShown = async (serverKey: string | null) =>
-  canNotify() &&
   showsReminderCard({
-    userAgent: navigator.userAgent,
-    maxTouchPoints: navigator.maxTouchPoints,
-    isInstalled: globalThis.matchMedia('(display-mode: standalone)').matches,
-    hasServerKey: serverKey !== null,
-    permission: Notification.permission,
-    isSubscribed: (await currentSubscription()) !== null,
+    ...(await readDevice(serverKey)),
     closedAt: Number(localStorage.getItem(CLOSED_AT_KEY)),
     now: Date.now(),
   });
+
+const turnOn = async (serverKey: string | null) => {
+  const subscription = serverKey ? await subscribe(serverKey) : null;
+
+  if (!subscription) {
+    return false;
+  }
+
+  await saveDevice({ data: PushDeviceSchema.parse(subscription.toJSON()) });
+
+  return true;
+};
 
 /** Whether to offer reminders on this device, and how to turn them on or close the offer. */
 export const useReminderCard = (serverKey: string | null) => {
@@ -40,15 +56,11 @@ export const useReminderCard = (serverKey: string | null) => {
   };
 
   const activate = async () => {
-    const subscription = serverKey ? await subscribe(serverKey) : null;
-
-    if (!subscription) {
+    if (!(await turnOn(serverKey))) {
       close();
 
       return;
     }
-
-    await saveDevice({ data: PushDeviceSchema.parse(subscription.toJSON()) });
 
     setShown(await isShown(serverKey));
   };
@@ -67,4 +79,35 @@ export const forgetDevice = async () => {
   await removeDevice({ data: { endpoint: subscription.endpoint } });
 
   await subscription.unsubscribe();
+};
+
+/** Whether this device gets reminders, null until known, and how to turn them on or off. */
+export const useReminderStatus = (serverKey: string | null) => {
+  const [status, setStatus] = useState<ReturnType<typeof reminderStatus> | null>(null);
+
+  const refresh = async () => {
+    setStatus(reminderStatus(await readDevice(serverKey)));
+  };
+
+  useEffect(() => {
+    const read = async () => {
+      setStatus(reminderStatus(await readDevice(serverKey)));
+    };
+
+    void read();
+  }, [serverKey]);
+
+  const activate = async () => {
+    await turnOn(serverKey);
+
+    await refresh();
+  };
+
+  const deactivate = async () => {
+    await forgetDevice();
+
+    await refresh();
+  };
+
+  return { status, activate, deactivate };
 };
