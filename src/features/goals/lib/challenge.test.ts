@@ -157,6 +157,22 @@ describe(currentChallenge, () => {
     });
   });
 
+  it('holds the week of a late arrival while it runs, then only if it is done', () => {
+    const late = { ...weekly, startDate: '2026-12-31', entries: [] };
+
+    expect(currentChallenge(late, '2027-01-01')).toStrictEqual({
+      length: 3,
+      current: '2026-12-28',
+      periods: [{ day: '2026-12-28', amount: 0, target: 10 }],
+    });
+
+    expect(currentChallenge(late, '2027-01-04')).toStrictEqual({
+      length: 2,
+      current: '2027-01-04',
+      periods: [{ day: '2027-01-04', amount: 0, target: 12 }],
+    });
+  });
+
   it('gives nothing for a goal without an end date', () => {
     expect(currentChallenge({ ...challenge, endDate: null }, '2027-01-01')).toBeNull();
   });
@@ -167,6 +183,12 @@ const scoreOn = (today: string, goal: Parameters<typeof currentChallenge>[0] = c
 
   return current && challengeScore(current);
 };
+
+const late = (amount: number) => ({
+  ...weekly,
+  startDate: '2026-12-31',
+  entries: [{ day: '2027-01-03', amount }],
+});
 
 describe(challengeScore, () => {
   it('counts the days done, out of those that are over or done', () => {
@@ -183,6 +205,18 @@ describe(challengeScore, () => {
   it('leaves the current week out until its last day', () => {
     expect(scoreOn('2027-01-10', weekly)).toStrictEqual({ done: 1, total: 1 });
     expect(scoreOn('2027-01-11', weekly)).toStrictEqual({ done: 1, total: 2 });
+  });
+
+  it('starts on the arrival of a late member, whose first week counts only once done', () => {
+    expect(scoreOn('2027-01-03', late(9))).toStrictEqual({ done: 0, total: 0 });
+    expect(scoreOn('2027-01-03', late(10))).toStrictEqual({ done: 1, total: 1 });
+    expect(scoreOn('2027-01-11', late(9))).toStrictEqual({ done: 0, total: 1 });
+    expect(scoreOn('2027-01-11', late(10))).toStrictEqual({ done: 1, total: 2 });
+
+    expect(scoreOn('2027-01-04', { ...challenge, startDate: '2027-01-01' })).toStrictEqual({
+      done: 1,
+      total: 3,
+    });
   });
 
   it('leaves the rest days out of both numbers', () => {

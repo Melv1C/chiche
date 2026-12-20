@@ -12,6 +12,7 @@ import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { createGoal } from '@/features/goals/actions/goals';
 import { NewGoalSchema } from '@/schemas/goal';
 
+import { MembershipField } from './membership-field';
 import { VisibilityField } from './visibility-field';
 
 export function NewGoalForm({ seasons }: { seasons: number[] }) {
@@ -87,14 +88,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
           }))}
         />
       )}
-      <RadioField
-        name="membership"
-        legend="Avec qui ?"
-        options={[
-          { value: 'solo', label: 'Seul' },
-          { value: 'group', label: 'En groupe' },
-        ]}
-      />
+      <MembershipField />
       <VisibilityField isGroup={isGroup} />
       <Button type="submit" size="lg" disabled={form.isPending}>
         Chiche !

@@ -24,13 +24,17 @@ export const fetchInvitation = createServerFn({ method: 'GET' })
 
       const group = groups.at(0);
 
-      return group
-        ? {
-            status: 'group' as const,
-            isSignedIn: session !== null,
-            group: await groupToJoin(group.id, session?.user.id),
-          }
-        : { status: 'unknown' as const };
+      if (!group) {
+        return { status: 'unknown' as const };
+      }
+
+      const found = await groupToJoin(group.id, session?.user.id);
+
+      return {
+        status: 'group' as const,
+        isSignedIn: session !== null,
+        group: found.status === 'open' ? { ...found, targets: undefined } : found,
+      };
     }
 
     const { name } = inviter;

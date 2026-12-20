@@ -144,6 +144,24 @@ describe(earnedBadges, () => {
     expect(badgesOf([challenge], today).includes('defi-releve')).toBe(isEarned);
   });
 
+  it.each([
+    { label: 'missed nothing since their arrival', day: '2027-03-11', amount: 2, isEarned: true },
+    { label: 'reached nothing', day: '2027-03-18', amount: 1, isEarned: false },
+  ])(
+    'gives « Défi relevé » to a late member who $label: $isEarned',
+    ({ day, amount, isEarned }) => {
+      const late = goal({
+        rhythm: 'weekly',
+        startDate: day,
+        endDate: '2027-03-21',
+        targets: [{ appliesFrom: MONDAY, target: 2 }],
+        entries: on('2027-03-15', amount),
+      });
+
+      expect(badgesOf([late], '2027-03-22').includes('defi-releve')).toBe(isEarned);
+    },
+  );
+
   it('gives « À mi-chemin » and « Mission accomplie » for a yearly target only', () => {
     expect(afterYearly(2)).not.toContain('a-mi-chemin');
     expect(afterYearly(3)).toContain('a-mi-chemin');

@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { challengeTargets } from '@/features/goals/lib/challenge';
-import { insertGoal } from '@/features/goals/lib/insert-goal';
+import { insertNewGoal } from '@/features/goals/lib/insert-goal';
 import { randomTargets } from '@/features/goals/lib/random-targets';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay } from '@/features/goals/lib/season';
@@ -20,20 +20,20 @@ export const fetchToday = createServerFn({ method: 'GET' }).handler(async () => 
   return brusselsDay(new Date());
 });
 
-/** Create a challenge with all its targets. Returns the badges this unlocks. */
+/** Create a challenge with all its targets, alone or with its group. Returns it with the badges this unlocks. */
 export const createChallenge = createServerFn({ method: 'POST' })
   .validator(NewChallengeSchema)
   .handler(async ({ data }) => {
     const { id: userId } = await requireUser();
 
-    const { title, unit, visibility, rhythm, startDate, endDate } = data;
+    const { title, unit, visibility, membership, rhythm, startDate, endDate } = data;
 
-    await insertGoal(
-      { userId, title, unit, visibility, startDate, endDate, rhythm },
+    const goalId = await insertNewGoal(
+      { userId, membership, title, unit, visibility, startDate, endDate, rhythm },
       data.model === 'random' ? randomTargets(data, Math.random) : challengeTargets(data),
     );
 
-    return unlockBadges(userId);
+    return { goalId, badges: await unlockBadges(userId) };
   });
 
 /** Close the summary of a finished challenge for good. Returns the badges this unlocks: a last day of rest leaves no other action to earn one. */

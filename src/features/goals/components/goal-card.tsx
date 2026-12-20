@@ -242,7 +242,7 @@ function ProgressLayout({
           </p>
           <Streak goal={goal} amount={amount} />
           <Score goal={goal} amount={amount} />
-          {goal.others && (
+          {goal.others && goal.target > 0 && (
             <p className="text-sm text-muted-foreground">
               {groupLabel(goal, {
                 done: goal.others.done + (amount >= goal.target ? 1 : 0),

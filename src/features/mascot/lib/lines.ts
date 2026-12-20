@@ -36,6 +36,10 @@ export const lineFor = (mood: Mood, turn: number) => LINES[mood][turn % LINES[mo
 
 /** What the mascot says about the score of a finished challenge. */
 export const lineForScore = ({ done, total }: { done: number; total: number }) => {
+  if (total === 0) {
+    return 'Arriver trop tard pour rater quoi que ce soit. Malin.';
+  }
+
   if (done === total) {
     return 'Tout. Tu as tout fait. Je vérifie encore.';
   }
