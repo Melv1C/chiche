@@ -78,6 +78,13 @@
       "when": 1797782746643,
       "tag": "0010_natural_turbo",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797783746370,
+      "tag": "0011_open_tarot",
+      "breakpoints": true
     }
   ]
 }

@@ -6,10 +6,10 @@ import { user } from '@/lib/db/schema';
 
 import { dayFromNow, open, type Database } from './fixtures';
 
-/** A group of new users with the same daily goal, private, whose target is 2. They joined in the order of `names`. */
+/** A group with the same daily goal, private, whose target is 2. Each name makes a new user, beside the existing users. They joined in the order of `people`. */
 export const insertGroup = async (
   db: Database,
-  names: string[],
+  people: (string | { id: string })[],
   { startDate = dayFromNow(0), droppedAt }: { startDate?: string; droppedAt?: Date } = {},
 ) => {
   const code = crypto.randomUUID();
@@ -19,13 +19,20 @@ export const insertGroup = async (
     .values({ code })
     .returning({ groupId: goalGroup.id });
 
-  const members = names.map((name, index) => {
+  const names = people.filter(person => typeof person === 'string');
+
+  const newUsers = names.map(name => {
     const id = crypto.randomUUID();
 
-    return { id, name, email: `${id}@example.com`, createdAt: new Date(Date.now() + index) };
+    return { id, name, email: `${id}@example.com` };
   });
 
-  await db.insert(user).values(members);
+  await db.insert(user).values(newUsers);
+
+  const members = people.map((person, index) => ({
+    id: typeof person === 'string' ? newUsers[names.indexOf(person)].id : person.id,
+    createdAt: new Date(Date.now() + index),
+  }));
 
   const goals = await db
     .insert(goal)

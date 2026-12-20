@@ -1,17 +1,27 @@
+import { useRouter } from '@tanstack/react-router';
+
+import { ConfirmAction } from '@/components/confirm-action';
 import { ShareLink } from '@/components/share-link';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { progressLabel, streakLabel } from '@/features/goals/lib/target-label';
+import { removeMember, replaceLink } from '@/features/groups/actions/manage-group';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-/** The members of a group goal with their progress, and the link to join it. */
+/** The members of a group goal with their progress, and the link to join it. The creator can remove a member and replace the link. */
 export function GroupSection({
+  goalId,
   goal,
-  group: { link, members },
+  group: { link, members, isCreator },
 }: {
+  goalId: string;
   goal: Goal;
   group: NonNullable<Goal['group']>;
 }) {
+  const router = useRouter();
+  const announceBadges = useAnnounceBadges();
+
   return (
     <section aria-labelledby="group" className="grid gap-5 border-t pt-6">
       <h2 id="group" className="text-xl font-bold">
@@ -19,19 +29,47 @@ export function GroupSection({
       </h2>
       <ul className="divide-y">
         {members.map(({ id, name, isMe, progress, streak }) => (
-          <li key={id} className="py-3">
-            <h3 className="font-bold wrap-break-word">{isMe ? 'Toi' : name}</h3>
-            {goal.startDate <= goal.today && (
-              <p className="wrap-break-word text-muted-foreground">
-                {progressLabel({ ...goal, target: progress.target }, progress.amount)}
-              </p>
+          <li key={id} className="flex flex-wrap items-center justify-between gap-x-2 py-3">
+            <div className="min-w-0">
+              <h3 className="font-bold wrap-break-word">{isMe ? 'Toi' : name}</h3>
+              {goal.startDate <= goal.today && (
+                <p className="wrap-break-word text-muted-foreground">
+                  {progressLabel({ ...goal, target: progress.target }, progress.amount)}
+                </p>
+              )}
+              {streak > 0 && <p className="font-semibold">{streakLabel(goal.rhythm, streak)}</p>}
+            </div>
+            {isCreator && !isMe && (
+              <ConfirmAction
+                trigger={`Retirer ${name}`}
+                question={`Retirer ${name} ? Le lien change aussi : l’ancien ne marchera plus.`}
+                cancel="Non, annuler"
+                confirm="Oui, retirer"
+                action={async () => {
+                  announceBadges(await removeMember({ data: { goalId, memberGoalId: id } }));
+
+                  await router.invalidate();
+                }}
+              />
             )}
-            {streak > 0 && <p className="font-semibold">{streakLabel(goal.rhythm, streak)}</p>}
           </li>
         ))}
       </ul>
       <p className="text-muted-foreground">Envoie le lien à qui ose vous suivre.</p>
       <ShareLink link={link} label="Le lien du groupe" />
+      {isCreator && (
+        <ConfirmAction
+          trigger="Changer le lien"
+          question="Changer le lien ? L’ancien ne marchera plus."
+          cancel="Non, annuler"
+          confirm="Oui, changer"
+          action={async () => {
+            announceBadges(await replaceLink({ data: { goalId } }));
+
+            await router.invalidate();
+          }}
+        />
+      )}
     </section>
   );
 }

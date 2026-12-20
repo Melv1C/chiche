@@ -21,7 +21,8 @@ export const groupsOf = (userId: string | AnyColumn) =>
     .from(goal)
     .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
 
-const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
+/** The members of the groups that match `filter`, in the order they joined: the first one of a group is its creator. */
+export const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
   const goals = await tx.query.goal.findMany({
     where: and(filter, isNull(goal.droppedAt)),
     orderBy: goal.createdAt,
@@ -82,6 +83,7 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
   const members = await findMembers(eq(goal.groupId, groupId), today);
 
   return {
+    isCreator: members[0]?.userId === userId,
     link: new URL(`/invitation/${code}`, env.BASE_URL).href,
     members: members
       .filter(item => isRunning(item, today))

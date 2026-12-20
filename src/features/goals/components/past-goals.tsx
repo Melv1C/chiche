@@ -83,13 +83,14 @@ function Choices({ goal, onAdjust }: { goal: Goal; onAdjust: () => void }) {
         <Button aria-label={`Garder : ${goal.title}`} disabled={isPending} onClick={keep}>
           Garder
         </Button>
-        {!goal.isGroup && (
+        {goal.group?.isCreator !== false && (
           <Button variant="outline" aria-label={`Adapter : ${goal.title}`} onClick={onAdjust}>
             Adapter
           </Button>
         )}
         <DropGoal
           goalId={goal.id}
+          isGroup={goal.group !== null}
           trigger={
             <>
               Abandonner<span className="sr-only"> : {goal.title}</span>

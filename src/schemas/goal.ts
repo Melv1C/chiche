@@ -12,7 +12,7 @@ export const NewGoalSchema = z.object({
   membership: z.enum(['solo', 'group']).default('solo'),
 });
 
-/** A challenge leaves `target` out: only its title and its visibility change. A group goal leaves `title` out too. */
+/** A challenge leaves `target` out: only its title and its visibility change. For a group goal, only the creator gives them. */
 export const EditGoalSchema = NewGoalSchema.pick({ title: true, target: true })
   .partial()
   .extend({ goalId: z.uuid(), visibility: NewGoalSchema.shape.visibility });
