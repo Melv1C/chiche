@@ -10,13 +10,13 @@ import { ForgotPasswordSchema } from '@/schemas/auth';
 import { EmailField } from './email-field';
 
 /** Ask for a reset link. The answer is the same whether or not an account exists. */
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ invitation }: { invitation: string | undefined }) {
   const [message, setMessage] = useState<string | null>(null);
 
   const form = useValidatedForm(ForgotPasswordSchema, async ({ email }) => {
     const { error } = await requestPasswordReset({
       email,
-      redirectTo: '/reinitialiser-mot-de-passe',
+      redirectTo: `/reinitialiser-mot-de-passe${invitation ? `?invitation=${invitation}` : ''}`,
     });
 
     setMessage(

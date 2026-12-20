@@ -4,8 +4,9 @@ import { AuthPage } from '@/components/layout/auth-page';
 import { ResetPasswordForm } from '@/features/auth/components/reset-password-form';
 import { pageTitle } from '@/lib/site';
 import { z } from '@/lib/zod';
+import { InvitationSearchSchema } from '@/schemas/friend';
 
-const SearchSchema = z.object({ token: z.string().max(200).optional() });
+const SearchSchema = InvitationSearchSchema.extend({ token: z.string().max(200).optional() });
 
 export const Route = createFileRoute('/reinitialiser-mot-de-passe')({
   validateSearch: SearchSchema,

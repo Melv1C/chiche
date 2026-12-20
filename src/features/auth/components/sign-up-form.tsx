@@ -5,6 +5,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useValidatedForm } from '@/components/validated-form';
+import { landingPath } from '@/features/auth/lib/landing-path';
 import { confirmationSent, UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { signUp } from '@/lib/auth/client';
 import { SignUpSchema } from '@/schemas/auth';
@@ -12,11 +13,11 @@ import { SignUpSchema } from '@/schemas/auth';
 import { EmailField } from './email-field';
 import { PasswordInput } from './password-input';
 
-export function SignUpForm() {
+export function SignUpForm({ invitation }: { invitation: string | undefined }) {
   const [message, setMessage] = useState<string | null>(null);
 
   const form = useValidatedForm(SignUpSchema, async data => {
-    const { error } = await signUp.email({ ...data, callbackURL: '/' });
+    const { error } = await signUp.email({ ...data, callbackURL: landingPath(invitation) });
 
     // WARNING: an address that already has an account also succeeds, so the answer tells nobody who has one
     setMessage(error ? UNEXPECTED_ERROR : confirmationSent(data.email));
