@@ -16,7 +16,7 @@ export const lockGroup = async (groupId: string, tx: Transaction) => {
   await tx.select().from(goalGroup).where(eq(goalGroup.id, groupId)).for('update');
 };
 
-/** Run a change to the group of the signed-in user's goal, only when they are its creator. Returns the badges this unlocks. */
+/** Run a change to the group of the signed-in user's goal, only when they are its creator. Returns the badges this unlocks, and first those the others have earned for them in a shared total, which the change may drop. */
 export const changeGroup = async (
   goalId: string,
   change: (
@@ -30,7 +30,7 @@ export const changeGroup = async (
     throw new Error('This goal has no group');
   }
 
-  await db.transaction(async tx => {
+  const badges = await db.transaction(async tx => {
     await lockGroup(groupId, tx);
 
     const members = await findMembers(eq(goal.groupId, groupId), brusselsDay(new Date()), tx);
@@ -39,8 +39,12 @@ export const changeGroup = async (
       throw new Error('Only the creator can change the group');
     }
 
+    const pending = await unlockBadges(userId);
+
     await change(tx, { groupId, userId, members });
+
+    return pending;
   });
 
-  return unlockBadges(userId);
+  return [...badges, ...(await unlockBadges(userId))];
 };

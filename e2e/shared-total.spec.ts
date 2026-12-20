@@ -237,3 +237,39 @@ test('a friend outside the group sees the total and the share of their friend, a
 
   await page.close();
 });
+
+test('members keep the badges they earned when the creator removes them or stops the goal', async ({
+  page,
+  db,
+  signedInUser,
+}) => {
+  const { goalIds } = await insertGroup(db, [signedInUser, 'Zoé', 'Éric'], { isShared: true });
+
+  await db.insert(entry).values(goalIds.map(goalId => ({ goalId, day: today, amount: 4 })));
+
+  const accomplished = async () => {
+    const isOfGroup = inArray(badge.goalId, goalIds);
+
+    return db.$count(badge, and(isOfGroup, eq(badge.badge, 'mission-accomplie')));
+  };
+
+  await open(page, `/objectifs/${goalIds[0]}`);
+
+  await page.getByRole('button', { name: 'Retirer Zoé' }).click();
+
+  await page.getByRole('button', { name: 'Oui, retirer' }).click();
+
+  await expect(members(page)).toContainText(['Toi', 'Éric', 'Anciens membres']);
+
+  expect(await accomplished()).toBe(2);
+
+  await page.getByRole('button', { name: 'Changer l’objectif' }).click();
+
+  await page.getByRole('button', { name: 'Arrêter pour tout le monde' }).click();
+
+  await page.getByRole('button', { name: 'Oui, on arrête' }).click();
+
+  await expect(page.getByRole('link', { name: 'Créer mon premier objectif' })).toBeVisible();
+
+  expect(await accomplished()).toBe(3);
+});
