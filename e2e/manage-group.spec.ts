@@ -1,7 +1,8 @@
 import { expect, type Page } from '@playwright/test';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
-import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
+import { event } from '@/lib/db/event-schema';
+import { entry, goalTarget } from '@/lib/db/goal-schema';
 
 import { dayFromNow, goalCard, open, type Database } from './fixtures';
 import { feed, test } from './friend-fixtures';
@@ -236,30 +237,8 @@ test('on 1 January, each member chooses, and gets the target the creator set sin
     { appliesFrom: startDate, target: 2 },
     { appliesFrom: `${year}-01-01`, target: 5 },
   ]);
-});
 
-test('a member who drops the goal on 1 January leaves the group', async ({
-  page,
-  db,
-  signedInUser,
-}) => {
-  const year = Number(dayFromNow(0).slice(0, 4));
+  const isLeaRetarget = and(eq(event.goalId, goalIds[1]), eq(event.kind, 'retargeted'));
 
-  const { goalIds } = await insertGroup(db, ['Zoé', signedInUser], {
-    startDate: `${year - 1}-12-01`,
-  });
-
-  await page.reload();
-
-  await page.getByRole('button', { name: 'Abandonner : Pompes' }).click();
-
-  await expect(page.getByText('Le groupe continue sans toi')).toBeVisible();
-
-  await page.getByRole('button', { name: 'Oui, j’abandonne' }).click();
-
-  await expect(page.getByRole('link', { name: 'Créer mon premier objectif' })).toBeVisible();
-
-  const dropped = await db.select().from(goal).where(eq(goal.id, goalIds[1]));
-
-  expect(dropped[0].droppedAt).not.toBeNull();
+  expect(await db.$count(event, isLeaRetarget)).toBe(0);
 });

@@ -1,5 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne } from 'drizzle-orm';
 
 import { changeGroup } from '@/features/groups/lib/change-group';
 import { requireUser } from '@/lib/auth/require-user';
@@ -29,7 +29,14 @@ export const removeMember = createServerFn({ method: 'POST' })
       await tx
         .update(goal)
         .set({ droppedAt: new Date() })
-        .where(and(eq(goal.id, memberGoalId), eq(goal.groupId, groupId), ne(goal.id, goalId)));
+        .where(
+          and(
+            eq(goal.id, memberGoalId),
+            eq(goal.groupId, groupId),
+            ne(goal.id, goalId),
+            isNull(goal.droppedAt),
+          ),
+        );
 
       await tx
         .update(goalGroup)

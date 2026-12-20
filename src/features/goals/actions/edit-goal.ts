@@ -34,7 +34,7 @@ export const keepGoal = createServerFn({ method: 'POST' })
 
       const target = await targetToKeep(found, today, database);
 
-      await changeGoal(goalId, { day: today, database }, async tx => {
+      await changeGoal(goalId, { day: today, database, isOwn: false }, async tx => {
         await tx
           .insert(goalTarget)
           .values({ goalId, appliesFrom: newYearOf(today), target })

@@ -83,7 +83,7 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
   const members = await findMembers(eq(goal.groupId, groupId), today);
 
   return {
-    isCreator: members[0].userId === userId,
+    isCreator: members[0]?.userId === userId,
     link: new URL(`/invitation/${code}`, env.BASE_URL).href,
     members: members
       .filter(item => isRunning(item, today))
