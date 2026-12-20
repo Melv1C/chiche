@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 
+import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { currentProgress, currentStreak, currentWeek } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import {
@@ -57,6 +58,7 @@ export const fetchOpenSeasons = createServerFn({ method: 'GET' }).handler(async 
   return seasonsOpenOn(brusselsDay(new Date()));
 });
 
+/** Create a goal. Returns the badges this unlocks. */
 export const createGoal = createServerFn({ method: 'POST' })
   .validator(NewGoalSchema)
   .handler(async ({ data: { target, year, ...values } }) => {
@@ -80,13 +82,15 @@ export const createGoal = createServerFn({ method: 'POST' })
 
       await tx.insert(goalTarget).values({ goalId, appliesFrom: startDate, target });
     });
+
+    return unlockBadges(userId);
   });
 
-/** Add 1 to today's entry. Returns the day, which an undo needs: midnight may pass in between. */
+/** Add 1 to today's entry. Returns the badges this unlocks, and the day, which an undo needs: midnight may pass in between. */
 export const addOne = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
-    const { startDate } = await requireOwnGoal(goalId);
+    const { startDate, userId } = await requireOwnGoal(goalId);
 
     const day = brusselsDay(new Date());
 
@@ -102,7 +106,7 @@ export const addOne = createServerFn({ method: 'POST' })
         set: { amount: sql`${entry.amount} + 1` },
       });
 
-    return day;
+    return { day, badges: await unlockBadges(userId) };
   });
 
 /** Take back the 1 that `addOne` added on `day`. */

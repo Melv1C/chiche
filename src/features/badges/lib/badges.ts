@@ -1,0 +1,178 @@
+import {
+  currentProgress,
+  currentStreak,
+  hasBouncedBack,
+  targetOn,
+} from '@/features/goals/lib/progress';
+import { acceptsEntries, addDays } from '@/features/goals/lib/season';
+
+interface Goal {
+  id: string;
+  rhythm: 'daily' | 'weekly' | 'yearly';
+  visibility: 'private' | 'public';
+  startDate: string;
+  targets: { appliesFrom: string; target: number }[];
+  entries: { day: string; amount: number }[];
+}
+
+interface Badge {
+  id: string;
+  name: string;
+  /** The few characters drawn on the medal */
+  mark: string;
+  description: string;
+  isSecret?: boolean;
+  /** The goal that meets the condition. `goals` go from public to private. */
+  earnedBy: (goals: Goal[], today: string) => Goal | undefined;
+}
+
+const loggedDays = (goal: Goal) =>
+  goal.entries.filter(({ amount }) => amount > 0).map(({ day }) => day);
+
+const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infinity }) =>
+  goal.rhythm !== 'yearly' &&
+  (currentStreak(goal, today)?.record ?? 0) >= { daily, weekly }[goal.rhythm];
+
+const hasYearlyShare = (goal: Goal, today: string, share: number) =>
+  goal.rhythm === 'yearly' &&
+  goal.entries.reduce((total, { amount }) => total + amount, 0) >=
+    targetOn(goal.targets, today) * share;
+
+const isLateFebruary = (day: string) =>
+  day.slice(5, 7) === '02' && addDays(day, 7).slice(5, 7) === '03';
+
+/** The badges, in the order of the badge page. Their names stay on the server: 3 of them are secret. */
+export const BADGES: Badge[] = [
+  {
+    id: 'chiche',
+    name: 'Chiche !',
+    mark: '!',
+    description: 'Crée un premier objectif. Promettre, c’est la partie facile.',
+    earnedBy: goals => goals[0],
+  },
+  {
+    id: 'premier-pois',
+    name: 'Premier pois',
+    mark: '+1',
+    description: 'Note quelque chose, une fois. Même toi, tu peux.',
+    earnedBy: goals => goals.find(goal => loggedDays(goal).length > 0),
+  },
+  {
+    id: 'on-est-mardi',
+    name: 'On est mardi',
+    mark: 'MA',
+    description: 'Note quelque chose un lundi, puis le mardi. Oui, deux jours de suite.',
+    earnedBy: goals =>
+      goals.find((goal, index) => {
+        const days = goals.slice(0, index + 1).flatMap(item => loggedDays(item));
+
+        return days.some(day => new Date(day).getUTCDay() === 1 && days.includes(addDays(day, 1)));
+      }),
+  },
+  {
+    id: 'une-semaine-pile',
+    name: 'Une semaine pile',
+    mark: '7',
+    description: 'Tiens 7 jours de suite.',
+    earnedBy: (goals, today) => goals.find(goal => hasStreak(goal, today, { daily: 7 })),
+  },
+  {
+    id: 'un-mois-sans-excuse',
+    name: 'Un mois sans excuse',
+    mark: '30',
+    description: 'Tiens 30 jours ou 4 semaines de suite.',
+    earnedBy: (goals, today) =>
+      goals.find(goal => hasStreak(goal, today, { daily: 30, weekly: 4 })),
+  },
+  {
+    id: 'cent-jours',
+    name: 'Cent jours',
+    mark: '100',
+    description: 'Tiens 100 jours ou 15 semaines de suite. J’attends de voir.',
+    earnedBy: (goals, today) =>
+      goals.find(goal => hasStreak(goal, today, { daily: 100, weekly: 15 })),
+  },
+  {
+    id: 'survivant-de-fevrier',
+    name: 'Survivant de février',
+    mark: 'FÉV',
+    description:
+      'Commence un objectif au plus tard le 1er février, et note encore quelque chose les 7 derniers jours du mois.',
+    earnedBy: goals =>
+      goals.find(
+        goal =>
+          goal.startDate.slice(5) <= '02-01' && loggedDays(goal).some(day => isLateFebruary(day)),
+      ),
+  },
+  {
+    id: 'a-mi-chemin',
+    name: 'À mi-chemin',
+    mark: '½',
+    description: 'Atteins la moitié d’un objectif annuel.',
+    earnedBy: (goals, today) => goals.find(goal => hasYearlyShare(goal, today, 0.5)),
+  },
+  {
+    id: 'mission-accomplie',
+    name: 'Mission accomplie',
+    mark: 'OK',
+    description: 'Atteins un objectif annuel en entier. Je demande à voir.',
+    earnedBy: (goals, today) => goals.find(goal => hasYearlyShare(goal, today, 1)),
+  },
+  {
+    id: 'pois-sauteur',
+    name: 'Pois sauteur',
+    mark: '★',
+    description: 'Un joker t’a sauvé, et tu as atteint ton objectif juste après.',
+    isSecret: true,
+    earnedBy: (goals, today) => goals.find(goal => hasBouncedBack(goal, today)),
+  },
+  {
+    id: 'rien-a-te-reprocher',
+    name: 'Rien à te reprocher',
+    mark: '0',
+    description: 'Au moins 3 objectifs, tous atteints en même temps. C’est vexant.',
+    isSecret: true,
+    earnedBy: (goals, today) => {
+      const current = goals.filter(
+        goal => goal.rhythm !== 'yearly' && acceptsEntries(goal.startDate, today),
+      );
+
+      const isPerfect =
+        current.length >= 3 &&
+        current.every(goal => {
+          const { amount, target } = currentProgress(goal, today);
+
+          return amount >= target;
+        });
+
+      return isPerfect ? current.at(-1) : undefined;
+    },
+  },
+  {
+    id: 'pas-un-buffet',
+    name: 'C’est pas un buffet',
+    mark: '×2',
+    description: 'Deux fois ton objectif du jour, le même jour.',
+    isSecret: true,
+    earnedBy: goals =>
+      goals.find(
+        goal =>
+          goal.rhythm === 'daily' &&
+          goal.entries.some(({ day, amount }) => amount >= 2 * targetOn(goal.targets, day)),
+      ),
+  },
+];
+
+/**
+ * The badges whose condition is met, each with the goal that earned it. When several goals earn one
+ * together, it is a private one if there is any: the badge must not tell friends about that goal.
+ */
+export const earnedBadges = (goals: Goal[], today: string) => {
+  const publicFirst = goals.toSorted((a, b) => b.visibility.localeCompare(a.visibility));
+
+  return BADGES.flatMap(({ id, earnedBy }) => {
+    const goal = earnedBy(publicFirst, today);
+
+    return goal ? [{ badge: id, goalId: goal.id }] : [];
+  });
+};

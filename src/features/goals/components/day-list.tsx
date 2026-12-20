@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useValidatedForm } from '@/components/validated-form';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { setDay, type fetchGoal } from '@/features/goals/actions/days';
 import { SetDaySchema } from '@/schemas/goal';
 
@@ -93,13 +94,14 @@ function DayForm({
   onClose: () => void;
 }) {
   const router = useRouter();
+  const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
 
   const form = useValidatedForm(SetDaySchema, async data => {
     setHasFailed(false);
 
     try {
-      await setDay({ data });
+      announceBadges(await setDay({ data }));
 
       await router.invalidate();
 

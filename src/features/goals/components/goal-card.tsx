@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { addOne, undoOne, type fetchHome } from '@/features/goals/actions/goals';
 import { Pod } from '@/features/goals/components/pod';
 import { targetLabel } from '@/features/goals/lib/target-label';
@@ -51,6 +52,7 @@ function GoalTitle({ goal }: { goal: Goal }) {
 
 function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { year: string }) {
   const [amount, setAmount] = useState(goal.amount);
+  const announceBadges = useAnnounceBadges();
   const [undoableDays, setUndoableDays] = useState<string[]>([]);
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -62,9 +64,11 @@ function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { ye
     onAdd(amount + 1 >= goal.target);
 
     try {
-      const day = await addOne({ data: { goalId: goal.id } });
+      const { day, badges } = await addOne({ data: { goalId: goal.id } });
 
       setUndoableDays(days => [...days, day]);
+
+      announceBadges(badges);
     } catch {
       setAmount(current => current - 1);
 

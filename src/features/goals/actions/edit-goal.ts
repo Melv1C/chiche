@@ -1,17 +1,18 @@
 import { createServerFn } from '@tanstack/react-start';
 import { eq } from 'drizzle-orm';
 
+import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { EditGoalSchema, GoalIdSchema } from '@/schemas/goal';
 
-/** Change a goal. Its new target applies from the current period on: earlier ones keep theirs. */
+/** Change a goal. Its new target applies from the current period on: earlier ones keep theirs. Returns the badges this unlocks. */
 export const editGoal = createServerFn({ method: 'POST' })
   .validator(EditGoalSchema)
   .handler(async ({ data: { goalId, target, ...values } }) => {
-    const { startDate } = await requireOwnGoal(goalId);
+    const { startDate, userId } = await requireOwnGoal(goalId);
 
     const today = brusselsDay(new Date());
     const appliesFrom = startDate > today ? startDate : today;
@@ -27,13 +28,17 @@ export const editGoal = createServerFn({ method: 'POST' })
           set: { target },
         });
     });
+
+    return unlockBadges(userId);
   });
 
-/** Hide a goal for good. Its entries stay in the database. */
+/** Hide a goal for good. Its entries stay in the database. Returns the badges this unlocks. */
 export const dropGoal = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
-    await requireOwnGoal(goalId);
+    const { userId } = await requireOwnGoal(goalId);
 
     await db.update(goal).set({ droppedAt: new Date() }).where(eq(goal.id, goalId));
+
+    return unlockBadges(userId);
   });

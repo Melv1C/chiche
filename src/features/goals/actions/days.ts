@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, editableDays } from '@/features/goals/lib/season';
@@ -41,11 +42,11 @@ export const fetchGoal = createServerFn({ method: 'GET' })
     };
   });
 
-/** Replace the amount of one day. */
+/** Replace the amount of one day. Returns the badges this unlocks. */
 export const setDay = createServerFn({ method: 'POST' })
   .validator(SetDaySchema)
   .handler(async ({ data: { goalId, day, amount } }) => {
-    const { startDate } = await requireOwnGoal(goalId);
+    const { startDate, userId } = await requireOwnGoal(goalId);
 
     if (!editableDays(startDate, brusselsDay(new Date())).includes(day)) {
       throw new Error('This day cannot be changed');
@@ -55,4 +56,6 @@ export const setDay = createServerFn({ method: 'POST' })
       .insert(entry)
       .values({ goalId, day, amount })
       .onConflictDoUpdate({ target: [entry.goalId, entry.day], set: { amount } });
+
+    return unlockBadges(userId);
   });

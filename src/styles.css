@@ -64,6 +64,10 @@
   --animate-hop: hop 0.38s ease-out;
 }
 
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 @keyframes loading-bar {
   from {
     transform: translateX(-100%);
