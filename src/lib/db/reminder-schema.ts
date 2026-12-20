@@ -20,3 +20,9 @@ export const reminder = pgTable('reminder', {
   userId: userId().primaryKey(),
   lastSentOn: date().notNull(),
 });
+
+/** The time of the user's reminder, HH:MM in Brussels time. Without a row, 20:00. */
+export const reminderTime = pgTable('reminder_time', {
+  userId: userId().primaryKey(),
+  time: text().notNull(),
+});

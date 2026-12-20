@@ -6,12 +6,11 @@ import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { lineFor } from '@/features/mascot/lib/lines';
 import { db } from '@/lib/db/db';
-import { pushDevice, reminder } from '@/lib/db/reminder-schema';
+import { pushDevice, reminder, reminderTime } from '@/lib/db/reminder-schema';
+import { DEFAULT_REMINDER_TIME } from '@/schemas/reminder';
 
 import { goalsLeft } from './goals-left';
 import { pushPublicKey, sendPush } from './send-push';
-
-const REMINDER_TIME = '20:00';
 
 const GONE = new Set([404, 410]);
 
@@ -59,16 +58,21 @@ export const sendReminders = async (now = new Date()) => {
   const today = brusselsDay(now);
 
   const users = await db
-    .selectDistinct({ userId: pushDevice.userId, lastSentOn: reminder.lastSentOn })
+    .selectDistinct({
+      userId: pushDevice.userId,
+      lastSentOn: reminder.lastSentOn,
+      time: reminderTime.time,
+    })
     .from(pushDevice)
     .leftJoin(reminder, eq(reminder.userId, pushDevice.userId))
+    .leftJoin(reminderTime, eq(reminderTime.userId, pushDevice.userId))
     .where(or(isNull(reminder.lastSentOn), ne(reminder.lastSentOn, today)));
 
   await Promise.all(
-    users.map(async ({ userId, lastSentOn }) => {
+    users.map(async ({ userId, lastSentOn, time }) => {
       const count = goalsLeft({
         goals: await goalsWithProgress(userId, today),
-        time: REMINDER_TIME,
+        time: time ?? DEFAULT_REMINDER_TIME,
         lastSentOn,
         now,
       });

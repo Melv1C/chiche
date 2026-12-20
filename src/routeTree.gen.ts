@@ -14,6 +14,7 @@ import { Route as BadgesRouteImport } from './routes/badges'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
+import { Route as ReglagesRouteImport } from './routes/reglages'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as AmisIndexRouteImport } from './routes/amis/index'
 import { Route as AmisFriendIdRouteImport } from './routes/amis/$friendId'
@@ -46,6 +47,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
 const MotDePasseOublieRoute = MotDePasseOublieRouteImport.update({
   id: '/mot-de-passe-oublie',
   path: '/mot-de-passe-oublie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReglagesRoute = ReglagesRouteImport.update({
+  id: '/reglages',
+  path: '/reglages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReinitialiserMotDePasseRoute = ReinitialiserMotDePasseRouteImport.update({
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
   '/defis/nouveau': typeof DefisNouveauRoute
@@ -110,6 +117,7 @@ export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
   '/defis/nouveau': typeof DefisNouveauRoute
@@ -126,6 +134,7 @@ export interface FileRoutesById {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
   '/defis/nouveau': typeof DefisNouveauRoute
@@ -143,6 +152,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
     | '/defis/nouveau'
@@ -158,6 +168,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
     | '/defis/nouveau'
@@ -173,6 +184,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
     | '/defis/nouveau'
@@ -189,6 +201,7 @@ export interface RootRouteChildren {
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
+  ReglagesRoute: typeof ReglagesRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   AmisFriendIdRoute: typeof AmisFriendIdRoute
   DefisNouveauRoute: typeof DefisNouveauRoute
@@ -234,6 +247,13 @@ declare module '@tanstack/react-router' {
       path: '/mot-de-passe-oublie'
       fullPath: '/mot-de-passe-oublie'
       preLoaderRoute: typeof MotDePasseOublieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reglages': {
+      id: '/reglages'
+      path: '/reglages'
+      fullPath: '/reglages'
+      preLoaderRoute: typeof ReglagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reinitialiser-mot-de-passe': {
@@ -301,6 +321,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
+  ReglagesRoute: ReglagesRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   AmisFriendIdRoute: AmisFriendIdRoute,
   DefisNouveauRoute: DefisNouveauRoute,
