@@ -1,17 +1,59 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, desc, eq, isNotNull, isNull, lt, notExists, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  max,
+  notExists,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { eventText } from '@/features/feed/lib/event-text';
+import { eventText, ownEventText } from '@/features/feed/lib/event-text';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
-import { event } from '@/lib/db/event-schema';
+import { event, reaction } from '@/lib/db/event-schema';
 import { friendship } from '@/lib/db/friend-schema';
 import { goal } from '@/lib/db/goal-schema';
 import { user } from '@/lib/db/schema';
-import { FeedSchema } from '@/schemas/feed';
+import { EMOJIS, FeedSchema, ReactionSchema } from '@/schemas/feed';
 
 const PAGE_SIZE = 10;
+
+const visibleEvents = (userId: string, condition?: SQL) => {
+  const otherGoal = alias(goal, 'other_goal');
+
+  const isHidden = or(eq(otherGoal.visibility, 'private'), isNotNull(otherGoal.droppedAt));
+
+  const hiddenGoals = db
+    .select()
+    .from(otherGoal)
+    .where(and(eq(otherGoal.id, sql`any(${event.otherGoalIds})`), isHidden));
+
+  return db
+    .select({ event, goal, name: user.name })
+    .from(event)
+    .innerJoin(goal, eq(goal.id, event.goalId))
+    .innerJoin(friendship, eq(friendship.friendId, goal.userId))
+    .innerJoin(user, eq(user.id, goal.userId))
+    .where(
+      and(
+        eq(friendship.userId, userId),
+        eq(goal.visibility, 'public'),
+        isNull(goal.droppedAt),
+        notExists(hiddenGoals),
+        condition,
+      ),
+    )
+    .orderBy(desc(event.id));
+};
 
 /** What the signed-in user's friends did on goals they may see, newest first, older than `before` if given. */
 export const fetchFeed = createServerFn({ method: 'GET' })
@@ -19,43 +61,104 @@ export const fetchFeed = createServerFn({ method: 'GET' })
   .handler(async ({ data: { before } }) => {
     const { id: userId } = await requireUser();
 
-    const otherGoal = alias(goal, 'other_goal');
+    const rows = await visibleEvents(
+      userId,
+      before === undefined ? undefined : lt(event.id, before),
+    ).limit(PAGE_SIZE + 1);
 
-    const isHidden = or(eq(otherGoal.visibility, 'private'), isNotNull(otherGoal.droppedAt));
+    const page = rows.slice(0, PAGE_SIZE);
 
-    const hiddenGoals = db
-      .select()
-      .from(otherGoal)
-      .where(and(eq(otherGoal.id, sql`any(${event.otherGoalIds})`), isHidden));
-
-    const rows = await db
-      .select({ event, goal, name: user.name })
-      .from(event)
-      .innerJoin(goal, eq(goal.id, event.goalId))
-      .innerJoin(friendship, eq(friendship.friendId, goal.userId))
-      .innerJoin(user, eq(user.id, goal.userId))
+    const reactions = await db
+      .select({
+        eventId: reaction.eventId,
+        emoji: reaction.emoji,
+        count: count(),
+        isMine: sql<boolean>`bool_or(${reaction.userId} = ${userId})`,
+      })
+      .from(reaction)
       .where(
-        and(
-          eq(friendship.userId, userId),
-          eq(goal.visibility, 'public'),
-          isNull(goal.droppedAt),
-          notExists(hiddenGoals),
-          before === undefined ? undefined : lt(event.id, before),
+        inArray(
+          reaction.eventId,
+          page.map(row => row.event.id),
         ),
       )
-      .orderBy(desc(event.id))
-      .limit(PAGE_SIZE + 1);
+      .groupBy(reaction.eventId, reaction.emoji);
 
     const friends = await db.$count(friendship, eq(friendship.userId, userId));
 
     return {
       hasFriends: friends > 0,
       hasOlder: rows.length > PAGE_SIZE,
-      events: rows.slice(0, PAGE_SIZE).map(row => ({
+      events: page.map(row => ({
         id: row.event.id,
         name: row.name,
         text: eventText({ ...row.goal, ...row.event }),
         createdAt: row.event.createdAt,
+        reactions: EMOJIS.map(emoji => {
+          const found = reactions.find(
+            item => item.eventId === row.event.id && item.emoji === emoji,
+          );
+
+          return { emoji, count: found?.count ?? 0, isMine: found?.isMine ?? false };
+        }),
       })),
     };
   });
+
+/** Add or remove the signed-in user's reaction to an event they may see. */
+export const setReaction = createServerFn({ method: 'POST' })
+  .validator(ReactionSchema)
+  .handler(async ({ data: { eventId, emoji, isOn } }) => {
+    const { id: userId } = await requireUser();
+
+    const visible = await visibleEvents(userId, eq(event.id, eventId));
+
+    if (visible.length === 0) {
+      throw new Error('Event not found');
+    }
+
+    const mine = and(
+      eq(reaction.eventId, eventId),
+      eq(reaction.userId, userId),
+      eq(reaction.emoji, emoji),
+    );
+
+    await (isOn
+      ? db.insert(reaction).values({ eventId, userId, emoji }).onConflictDoNothing()
+      : db.delete(reaction).where(mine));
+  });
+
+/** The signed-in user's events that friends reacted to, the latest reaction first. */
+export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(async () => {
+  const { id: userId } = await requireUser();
+
+  const rows = await db
+    .select({
+      event,
+      goal,
+      reactions: sql<
+        { emoji: string; name: string }[]
+      >`json_agg(json_build_object('emoji', ${reaction.emoji}, 'name', ${user.name}) order by ${reaction.createdAt})`,
+    })
+    .from(event)
+    .innerJoin(goal, eq(goal.id, event.goalId))
+    .innerJoin(reaction, eq(reaction.eventId, event.id))
+    .innerJoin(
+      friendship,
+      and(eq(friendship.userId, goal.userId), eq(friendship.friendId, reaction.userId)),
+    )
+    .innerJoin(user, eq(user.id, reaction.userId))
+    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)))
+    .groupBy(event.id, goal.id)
+    .orderBy(desc(max(reaction.createdAt)))
+    .limit(PAGE_SIZE);
+
+  return rows.map(row => ({
+    id: row.event.id,
+    text: ownEventText({ ...row.goal, ...row.event }),
+    reactions: EMOJIS.map(emoji => ({
+      emoji,
+      names: row.reactions.filter(item => item.emoji === emoji).map(item => item.name),
+    })).filter(({ names }) => names.length > 0),
+  }));
+});
