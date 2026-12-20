@@ -18,7 +18,8 @@ function NewChallengePage() {
       <div>
         <h1 className="font-display text-3xl">Chiche de tenir jusqu’au bout ?</h1>
         <p className="mt-2 text-muted-foreground">
-          Un effort par jour, de plus en plus dur. Un jour raté reste raté, mais le défi continue.
+          Un effort par jour, de plus en plus dur ou tiré au sort. Un jour raté reste raté, mais le
+          défi continue.
         </p>
       </div>
       <NewChallengeForm today={today} />

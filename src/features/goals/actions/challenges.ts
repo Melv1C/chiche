@@ -3,6 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { challengeTargets } from '@/features/goals/lib/challenge';
 import { insertGoal } from '@/features/goals/lib/insert-goal';
+import { randomTargets } from '@/features/goals/lib/random-targets';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { NewChallengeSchema } from '@/schemas/challenge';
@@ -24,7 +25,7 @@ export const createChallenge = createServerFn({ method: 'POST' })
 
     await insertGoal(
       { userId, title, unit, visibility, startDate, endDate, rhythm: 'daily' },
-      challengeTargets(data),
+      data.model === 'random' ? randomTargets(data, Math.random) : challengeTargets(data),
     );
 
     return unlockBadges(userId);

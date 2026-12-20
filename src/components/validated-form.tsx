@@ -2,8 +2,13 @@ import { useState, useTransition, type SubmitEvent } from 'react';
 
 import { z } from '@/lib/zod';
 
+type KeyOf<T> = T extends unknown ? keyof T & string : never;
+
+/** The fields of an object schema, or of every option of a union. */
+type FieldOf<S extends z.ZodType> = KeyOf<z.output<S>>;
+
 /** Each field's messages, such as those a server refusal gives beside the field. */
-type FieldErrors<S extends z.ZodObject> = Partial<Record<keyof z.output<S> & string, string[]>>;
+type FieldErrors<S extends z.ZodType> = Partial<Record<FieldOf<S>, string[]>>;
 
 /**
  * A form read from its fields' values (`FormData`) and validated with the schema its server
@@ -14,11 +19,11 @@ type FieldErrors<S extends z.ZodObject> = Partial<Record<keyof z.output<S> & str
  * Submits through `onSubmit`, not a form action: React resets a form after its action runs, which
  * would empty the fields of a refused save or bring back the saved values.
  */
-export function useValidatedForm<S extends z.ZodObject>(
+export function useValidatedForm<S extends z.ZodType<Record<string, unknown>>>(
   schema: S,
   save: (data: z.output<S>) => Promise<FieldErrors<S>>,
 ) {
-  type Field = keyof z.output<S> & string;
+  type Field = FieldOf<S>;
 
   const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState<FieldErrors<S>>({});

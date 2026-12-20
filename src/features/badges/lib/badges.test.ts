@@ -187,6 +187,15 @@ describe(earnedBadges, () => {
     expect(badgesFor({ rhythm: 'weekly', entries: on(MONDAY, 4) })).not.toContain('pas-un-buffet');
   });
 
+  it('gives no badge for a rest day', () => {
+    const reached = goal({ entries: on(MONDAY, 2) });
+    const rest = goal({ target: 0, endDate: '2027-03-30', entries: on(MONDAY, 0) });
+
+    expect(badgesOf([rest], MONDAY)).toStrictEqual(['chiche']);
+    expect(badgesOf([reached, reached, rest], MONDAY)).not.toContain('rien-a-te-reprocher');
+    expect(badgesOf([reached, reached, reached, rest], MONDAY)).toContain('rien-a-te-reprocher');
+  });
+
   it('records the goals that earned the badge, a private one first when several did together', () => {
     const entries = on(MONDAY, 2);
     const secret = goal({ id: 'secret', visibility: 'private', entries });
