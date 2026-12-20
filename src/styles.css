@@ -98,4 +98,8 @@
   h3 {
     text-wrap: balance;
   }
+  /* iOS Safari gives the native appearance its own width, which overflows the field */
+  input[type='date'] {
+    appearance: none;
+  }
 }
