@@ -1,7 +1,17 @@
 import { sql } from 'drizzle-orm';
-import { date, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  date,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 import { goal } from './goal-schema';
+import { userId } from './schema';
 
 /** What happened to a goal while it was public. What a friend may see of it is checked when the feed is read. */
 export const event = pgTable(
@@ -25,4 +35,17 @@ export const event = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   table => [unique().on(table.goalId, table.period)],
+);
+
+export const reaction = pgTable(
+  'reaction',
+  {
+    eventId: integer()
+      .notNull()
+      .references(() => event.id, { onDelete: 'cascade' }),
+    userId: userId(),
+    emoji: text({ enum: ['👏', '😂', '🔥'] }).notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [primaryKey({ columns: [table.eventId, table.userId, table.emoji] })],
 );

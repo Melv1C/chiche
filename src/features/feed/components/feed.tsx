@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { Failure } from '@/components/failure';
 import { Button } from '@/components/ui/button';
 import { fetchFeed } from '@/features/feed/actions/feed';
+import { ReactionButton } from '@/features/feed/components/reaction-button';
 
 type FeedPage = Awaited<ReturnType<typeof fetchFeed>>;
 
@@ -60,7 +61,7 @@ function Events({ firstPage }: { firstPage: FeedPage }) {
   return (
     <>
       <ul className="divide-y">
-        {events.map(({ id, name, text, createdAt }) => (
+        {events.map(({ id, name, text, createdAt, reactions }) => (
           <li key={id} className="py-3">
             <p className="wrap-break-word">
               <span className="font-bold">{name}</span> {text}
@@ -72,6 +73,11 @@ function Events({ firstPage }: { firstPage: FeedPage }) {
                 timeZone: 'Europe/Brussels',
               })}
             </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              {reactions.map(reaction => (
+                <ReactionButton key={reaction.emoji} eventId={id} reaction={reaction} />
+              ))}
+            </div>
           </li>
         ))}
       </ul>

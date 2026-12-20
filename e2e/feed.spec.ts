@@ -3,49 +3,10 @@ import { eq } from 'drizzle-orm';
 
 import { event } from '@/lib/db/event-schema';
 import { friendship } from '@/lib/db/friend-schema';
-import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
+import { entry, goal } from '@/lib/db/goal-schema';
 
-import {
-  dayFromNow,
-  goalCard,
-  open,
-  signInAsNewUser,
-  test as base,
-  type Database,
-} from './fixtures';
-
-const test = base.extend<{ lea: { id: string; page: Page } }>({
-  lea: async ({ browser, db, signedInUser }, provide) => {
-    const page = await browser.newPage();
-
-    const { id } = await signInAsNewUser(page, db, 'Léa');
-
-    await db.insert(friendship).values([
-      { userId: signedInUser.id, friendId: id },
-      { userId: id, friendId: signedInUser.id },
-    ]);
-
-    await provide({ id, page });
-
-    await page.close();
-  },
-});
-
-const insertGoal = async (
-  db: Database,
-  values: { userId: string; title: string; visibility: 'private' | 'public' },
-) => {
-  const today = dayFromNow(0);
-
-  const [{ goalId }] = await db
-    .insert(goal)
-    .values({ ...values, unit: 'pages', rhythm: 'daily', startDate: today })
-    .returning({ goalId: goal.id });
-
-  await db.insert(goalTarget).values({ goalId, appliesFrom: today, target: 2 });
-
-  return goalId;
-};
+import { dayFromNow, goalCard, open } from './fixtures';
+import { feed, insertGoal, test } from './friend-fixtures';
 
 const createGoal = async (page: Page, title: string, visibility: string) => {
   await open(page, '/objectifs/nouveau');
@@ -86,8 +47,6 @@ const changeTarget = async (page: Page, title: string, target: string) => {
 
   await expect(page.getByText(`${target} séances par semaine`)).toBeVisible();
 };
-
-const feed = (page: Page) => page.getByRole('region', { name: 'Du côté de tes amis' });
 
 test('the feed shows what friends did on public goals only, newest first', async ({
   page,
