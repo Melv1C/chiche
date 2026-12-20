@@ -3,6 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { AppPage } from '@/components/layout/app-page';
 import { fetchFriend } from '@/features/friends/actions/friends';
 import { Pod } from '@/features/goals/components/pod';
+import { Score } from '@/features/goals/components/score';
 import { Streak } from '@/features/goals/components/streak';
 import { progressLabel } from '@/features/goals/lib/target-label';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
@@ -35,6 +36,7 @@ function FriendPage() {
               <h2 className="text-xl font-bold wrap-break-word">{goal.title}</h2>
               <p className="text-muted-foreground">{progressLabel(goal, goal.amount)}</p>
               <Streak goal={goal} amount={goal.amount} />
+              <Score goal={goal} amount={goal.amount} today={today} />
               <div className="mt-3 flex">
                 <Pod goal={goal} amount={goal.amount} today={today} />
               </div>

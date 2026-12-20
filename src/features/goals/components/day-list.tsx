@@ -33,7 +33,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
 
   return (
     <ul className="divide-y">
-      {goal.days.map(({ day, amount }) => {
+      {goal.days.map(({ day, amount, target }) => {
         const label = dayLabel(day, goal.today);
 
         return (
@@ -53,7 +53,8 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
                 <div className="min-w-0 flex-1">
                   <h2 className="font-bold">{label}</h2>
                   <p className="wrap-break-word text-muted-foreground">
-                    {amount} {goal.unit}
+                    {amount} {goal.endDate !== null && `sur ${target} `}
+                    {goal.unit}
                   </p>
                 </div>
                 <Button

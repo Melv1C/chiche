@@ -66,6 +66,7 @@ const STREAK_RULES = {
 interface StreakGoal {
   rhythm: Rhythm;
   startDate: string;
+  endDate?: string | null;
   targets: Target[];
   entries: { day: string; amount: number }[];
 }
@@ -128,10 +129,10 @@ const replay = (
 
 /**
  * The streak, its record and the jokers left in the month of the current period.
- * A yearly goal has none. `targets` go from oldest to newest.
+ * A yearly goal and a challenge have none. `targets` go from oldest to newest.
  */
 export const currentStreak = (goal: StreakGoal, today: string) => {
-  if (goal.rhythm === 'yearly') {
+  if (goal.rhythm === 'yearly' || goal.endDate) {
     return null;
   }
 
@@ -140,13 +141,15 @@ export const currentStreak = (goal: StreakGoal, today: string) => {
   return { streak, record, jokersLeft };
 };
 
-/** Whether a target was ever reached right after a joker saved the streak. `targets` go from oldest to newest. */
+/** Whether a target was ever reached right after a joker saved the streak, which a challenge never has. `targets` go from oldest to newest. */
 export const hasBouncedBack = (goal: StreakGoal, today: string) =>
-  goal.rhythm !== 'yearly' && replay(goal, STREAK_RULES[goal.rhythm], today).hasBouncedBack;
+  goal.rhythm !== 'yearly' &&
+  !goal.endDate &&
+  replay(goal, STREAK_RULES[goal.rhythm], today).hasBouncedBack;
 
-/** The days of the current week, from Monday to Sunday, for a daily goal only. `targets` go from oldest to newest. */
+/** The days of the current week, from Monday to Sunday, for a daily goal only, not a challenge. `targets` go from oldest to newest. */
 export const currentWeek = (goal: StreakGoal, today: string) => {
-  if (goal.rhythm !== 'daily') {
+  if (goal.rhythm !== 'daily' || goal.endDate) {
     return null;
   }
 

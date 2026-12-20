@@ -10,18 +10,21 @@ import { useValidatedForm } from '@/components/validated-form';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
-import { targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import { EditGoalSchema } from '@/schemas/goal';
 
 import { VisibilityField } from './visibility-field';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'>;
+type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'> & {
+  endDate?: string | null;
+};
 
-/** The goal's target and visibility. « Changer l’objectif » opens the form that edits or drops it. */
+/** The goal's target and visibility. « Changer » opens the form that edits or drops it. */
 export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
+  const isChallenge = goal.endDate !== null;
 
   const close = () => {
     setIsOpen(false);
@@ -30,8 +33,12 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   return (
     <section className="grid gap-5 border-t pt-6">
       <div>
-        <h2 className="text-xl font-bold">Ton objectif</h2>
-        <p className="wrap-break-word text-muted-foreground">{targetLabel(goal)}</p>
+        <h2 className="text-xl font-bold">{isChallenge ? 'Ton défi' : 'Ton objectif'}</h2>
+        <p className="wrap-break-word text-muted-foreground">
+          {goal.endDate === null
+            ? targetLabel(goal)
+            : `Du ${longDate(goal.startDate)} au ${longDate(goal.endDate)}`}
+        </p>
         <p className="text-muted-foreground">
           {goal.visibility === 'public' ? 'Visible par tes amis' : 'Visible par toi uniquement'}
         </p>
@@ -39,7 +46,10 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
       {isOpen ? (
         <>
           <EditForm goalId={goalId} goal={goal} onClose={close} />
-          <DropGoal goalId={goalId} trigger="Abandonner l’objectif" />
+          <DropGoal
+            goalId={goalId}
+            trigger={isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif'}
+          />
         </>
       ) : (
         <Button
@@ -48,7 +58,7 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
             setIsOpen(true);
           }}
         >
-          Changer l’objectif
+          {isChallenge ? 'Changer le défi' : 'Changer l’objectif'}
         </Button>
       )}
     </section>
@@ -59,7 +69,7 @@ const focus = (element: HTMLElement | null) => {
   element?.focus();
 };
 
-/** The form that changes a goal's title, target and visibility. */
+/** The form that changes a goal's title, target and visibility. The targets of a challenge never change. */
 export function EditForm({
   goalId,
   goal,
@@ -95,21 +105,29 @@ export function EditForm({
       <FormField id="title" label="Ta promesse" error={form.fieldError('title')}>
         <Input {...form.field('title')} defaultValue={goal.title} autoComplete="off" ref={focus} />
       </FormField>
-      <FormField id="target" label={`Objectif (${goal.unit})`} error={form.fieldError('target')}>
-        <Input
-          {...form.field('target')}
-          type="number"
-          inputMode="numeric"
-          defaultValue={goal.target}
-        />
-      </FormField>
+      {!goal.endDate && (
+        <FormField id="target" label={`Objectif (${goal.unit})`} error={form.fieldError('target')}>
+          <Input
+            {...form.field('target')}
+            type="number"
+            inputMode="numeric"
+            defaultValue={goal.target}
+          />
+        </FormField>
+      )}
       <VisibilityField defaultValue={goal.visibility} />
       <p className="text-sm text-muted-foreground">
-        L’unité et le rythme ne changent pas. Pour ça,{' '}
-        <Link to="/objectifs/nouveau" className="font-semibold underline">
-          crée un nouvel objectif
-        </Link>
-        .
+        {goal.endDate ? (
+          'Les jours et les quantités d’un défi ne changent pas.'
+        ) : (
+          <>
+            L’unité et le rythme ne changent pas. Pour ça,{' '}
+            <Link to="/objectifs/nouveau" className="font-semibold underline">
+              crée un nouvel objectif
+            </Link>
+            .
+          </>
+        )}
       </p>
       {hasFailed && <Failure />}
       <div className="flex justify-end gap-2">
@@ -132,7 +150,7 @@ export function DropGoal({ goalId, trigger }: { goalId: string; trigger: ReactNo
   return (
     <ConfirmAction
       trigger={trigger}
-      question="Déjà ? L’objectif quitte ta liste pour de bon, et tu ne pourras plus rien y noter."
+      question="Déjà ? Ça quitte ta liste pour de bon, et tu ne pourras plus rien y noter."
       cancel="Non, je continue"
       confirm="Oui, j’abandonne"
       action={async () => {

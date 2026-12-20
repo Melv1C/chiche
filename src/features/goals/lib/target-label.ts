@@ -12,3 +12,14 @@ export const targetLabel = ({ target, unit, rhythm, season }: Goal) =>
 /** Where the current period stands, such as « 2 sur 3 séances cette semaine ». */
 export const progressLabel = ({ target, unit, rhythm, season }: Goal, amount: number) =>
   `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
+
+/** A day in full, such as « 1er janvier 2027 ». */
+export const longDate = (day: string) =>
+  new Date(day)
+    .toLocaleDateString('fr-BE', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    })
+    .replace(/^1 /u, '1er ');
