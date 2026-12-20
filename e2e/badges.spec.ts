@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { sql } from 'drizzle-orm';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
@@ -92,4 +93,59 @@ test('a first goal announces its badge on the home page', async ({ page }) => {
   await expect(
     page.getByRole('region', { name: 'Nouveaux badges' }).getByText('Chiche !'),
   ).toBeHidden();
+});
+
+test('a failed badge save keeps the action, and the next one announces the badges', async ({
+  page,
+  db,
+  signedInUser,
+}) => {
+  const constraint = sql.identifier(`refuse_${signedInUser.id}`);
+
+  await db.execute(
+    sql`alter table badge add constraint ${constraint} check (user_id <> ${sql.raw(`'${signedInUser.id}'`)})`,
+  );
+
+  const card = goalCard(page, 'Courir');
+  const announcement = page.getByRole('region', { name: 'Nouveaux badges' });
+
+  try {
+    await page.getByRole('link', { name: 'Créer mon premier objectif' }).click();
+
+    await page.getByLabel('Ta promesse').fill('Courir');
+
+    await page.getByLabel('Unité').fill('séances');
+
+    await page.getByLabel('Objectif', { exact: true }).fill('5');
+
+    await page.getByRole('button', { name: 'Chiche !' }).click();
+
+    await expect(page).toHaveURL(/\/$/u);
+
+    await card.getByRole('button', { name: '+1' }).click();
+
+    await card.getByRole('button', { name: 'Annuler' }).click();
+
+    await expect(card.getByText('0 sur 5 séances')).toBeVisible();
+
+    await card.getByRole('button', { name: '+1' }).click();
+
+    await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+
+    await expect(card.getByText('1 sur 5 séances')).toBeVisible();
+
+    await expect(card.getByRole('alert')).toBeHidden();
+
+    await expect(announcement).toBeHidden();
+  } finally {
+    await db.execute(sql`alter table badge drop constraint ${constraint}`);
+  }
+
+  await card.getByRole('button', { name: '+1' }).click();
+
+  await expect(announcement.getByText('Chiche !')).toBeVisible();
+
+  await expect(announcement.getByText('Premier pois')).toBeVisible();
+
+  await expect(card.getByText('2 sur 5 séances')).toBeVisible();
 });
