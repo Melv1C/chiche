@@ -9,6 +9,8 @@ const envSchema = z
     DATABASE_URL: z.url(),
     BETTER_AUTH_SECRET: z.string().min(32).optional(),
     RESEND_API_KEY: z.string().optional(),
+    VAPID_PUBLIC_KEY: z.string().optional(),
+    VAPID_PRIVATE_KEY: z.string().optional(),
   })
   .refine(env => env.NODE_ENV !== 'production' || env.BETTER_AUTH_SECRET, {
     path: ['BETTER_AUTH_SECRET'],

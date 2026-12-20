@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { generateVAPIDKeys } from 'web-push';
 
 import { E2E_AUTH_SECRET, e2eEnv } from './scripts/e2e-env';
 import { loadEnvFiles } from './scripts/env-files';
@@ -6,6 +7,7 @@ import { loadEnvFiles } from './scripts/env-files';
 loadEnvFiles();
 
 const env = e2eEnv(process.env);
+const vapid = generateVAPIDKeys();
 
 export default defineConfig({
   testDir: 'e2e',
@@ -27,6 +29,10 @@ export default defineConfig({
       ...env,
       BETTER_AUTH_SECRET: E2E_AUTH_SECRET,
       RESEND_API_KEY: '',
+      VAPID_PUBLIC_KEY: vapid.publicKey,
+      VAPID_PRIVATE_KEY: vapid.privateKey,
+      // WARNING: lets the server reach the tests' fake push service and its self-signed certificate
+      NODE_TLS_REJECT_UNAUTHORIZED: '0',
       PORT: new URL(env.BASE_URL).port,
     },
     // WARNING: a reused server could run on another database than the one the tests read

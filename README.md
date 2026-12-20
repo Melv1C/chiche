@@ -44,6 +44,6 @@ Dokploy builds the `Dockerfile`. The container migrates its database, then start
 | Staging     | https://stg.chiche.melvyn.be | a push to `main`                                            |
 | Production  | https://chiche.melvyn.be     | a push to `production` (only the release workflows move it) |
 
-Each app sets `BASE_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET` and `RESEND_API_KEY`.
+Each app sets `BASE_URL`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
 
 To release, run the **Release** workflow on `main` (`gh workflow run release.yml -f bump=minor`). To go back to an earlier release, run **Rollback** with its tag (`gh workflow run rollback.yml -f tag=v0.1.0`). A rollback does not undo migrations, so keep them backward compatible.

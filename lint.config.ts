@@ -40,7 +40,7 @@ export const lint = {
   },
   options: { typeAware: true, typeCheck: true },
   settings: { 'better-tailwindcss': { entryPoint: 'src/styles.css' } },
-  ignorePatterns: [...GENERATED, ...BUILD_OUTPUT, 'src/components/ui/**'],
+  ignorePatterns: [...GENERATED, ...BUILD_OUTPUT, 'src/components/ui/**', 'public/**'],
   rules: { ...OXLINT_OFF, ...OXLINT_SETTINGS, ...PACKAGE_RULES, ...LANDMINES_RULES },
   overrides: [
     { files: ['**/*.test.ts', 'e2e/**'], rules: TEST_RELAXED },

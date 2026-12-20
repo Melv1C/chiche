@@ -16,25 +16,29 @@ import { InstallCard } from '@/features/install/components/install-card';
 import { Mascot } from '@/features/mascot/components/mascot';
 import { lineFor } from '@/features/mascot/lib/lines';
 import { moodOn, type Mood } from '@/features/mascot/lib/mood';
+import { fetchPushKey } from '@/features/reminders/actions/devices';
+import { ReminderCard } from '@/features/reminders/components/reminder-card';
+import { forgetDevice } from '@/features/reminders/lib/use-reminder-card';
 import { signOut } from '@/lib/auth/client';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
   preloadStaleTime: 0,
   loader: async () => {
-    const [home, received, feed] = await Promise.all([
+    const [home, received, feed, pushKey] = await Promise.all([
       fetchHome(),
       fetchReceivedReactions(),
       fetchFeed({ data: {} }),
+      fetchPushKey(),
     ]);
 
-    return { ...home, received, feed, firstLine: Math.floor(Math.random() * 100) };
+    return { ...home, received, feed, pushKey, firstLine: Math.floor(Math.random() * 100) };
   },
   component: HomePage,
 });
 
 function HomePage() {
-  const { name, today, goals, toChoose, summaries, stopped, received, feed } =
+  const { name, today, goals, toChoose, summaries, stopped, received, feed, pushKey } =
     Route.useLoaderData();
 
   useRefreshOnNewDay(today);
@@ -56,6 +60,7 @@ function HomePage() {
           <ChallengeLink />
         </div>
         <InstallCard />
+        <ReminderCard serverKey={pushKey} />
         <ReceivedReactions events={received} />
         <Feed firstPage={feed} />
         <SignOutButton />
@@ -65,7 +70,7 @@ function HomePage() {
 }
 
 function MainScreen() {
-  const { today, goals, toChoose, summaries, stopped, received, feed, firstLine } =
+  const { today, goals, toChoose, summaries, stopped, received, feed, pushKey, firstLine } =
     Route.useLoaderData();
 
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
@@ -134,6 +139,7 @@ function MainScreen() {
           </Button>
           <ChallengeLink />
           <InstallCard />
+          <ReminderCard serverKey={pushKey} />
           <ReceivedReactions events={received} />
           <Feed firstPage={feed} />
           <SignOutButton />
@@ -155,6 +161,8 @@ function SignOutButton() {
   const router = useRouter();
 
   const leave = async () => {
+    await forgetDevice();
+
     await signOut();
 
     await router.invalidate();
