@@ -1,0 +1,50 @@
+import { Link, createFileRoute } from '@tanstack/react-router';
+
+import { AppPage } from '@/components/layout/app-page';
+import { fetchFriend } from '@/features/friends/actions/friends';
+import { Pod } from '@/features/goals/components/pod';
+import { Streak } from '@/features/goals/components/streak';
+import { progressLabel } from '@/features/goals/lib/target-label';
+import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
+import { pageTitle } from '@/lib/site';
+
+export const Route = createFileRoute('/amis/$friendId')({
+  preloadStaleTime: 0,
+  loader: async ({ params }) => fetchFriend({ data: params }),
+  head: ({ loaderData }) => ({ meta: [{ title: pageTitle(loaderData?.name ?? 'Ami') }] }),
+  component: FriendPage,
+});
+
+function FriendPage() {
+  const { name, today, goals } = Route.useLoaderData();
+
+  useRefreshOnNewDay(today);
+
+  return (
+    <AppPage>
+      <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-6 px-6 py-10">
+        <h1 className="font-display text-3xl wrap-break-word">{name}</h1>
+        {goals.length === 0 && (
+          <p className="text-muted-foreground">
+            Aucun objectif public. Rien à promettre, ou quelque chose à cacher ?
+          </p>
+        )}
+        <ul className="divide-y">
+          {goals.map(goal => (
+            <li key={goal.id} className="py-4">
+              <h2 className="text-xl font-bold wrap-break-word">{goal.title}</h2>
+              <p className="text-muted-foreground">{progressLabel(goal, goal.amount)}</p>
+              <Streak goal={goal} amount={goal.amount} />
+              <div className="mt-3 flex">
+                <Pod goal={goal} amount={goal.amount} today={today} />
+              </div>
+            </li>
+          ))}
+        </ul>
+        <Link to="/amis" className="text-center font-semibold underline">
+          Retour à mes amis
+        </Link>
+      </main>
+    </AppPage>
+  );
+}

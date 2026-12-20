@@ -1,8 +1,8 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, eq, gte, sql } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
-import { currentProgress, currentStreak, currentWeek } from '@/features/goals/lib/progress';
+import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import {
   acceptsEntries,
@@ -21,34 +21,7 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
 
   const today = brusselsDay(new Date());
 
-  const seasonStart = `${today.slice(0, 4)}-01-01`;
-
-  const goals = await db.query.goal.findMany({
-    where: and(eq(goal.userId, user.id), gte(goal.startDate, seasonStart), isNull(goal.droppedAt)),
-    orderBy: goal.createdAt,
-    with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
-  });
-
-  return {
-    name: user.name,
-    today,
-    goals: goals.map(item => {
-      const { amount, target } = currentProgress(item, today);
-
-      return {
-        id: item.id,
-        title: item.title,
-        unit: item.unit,
-        rhythm: item.rhythm,
-        startDate: item.startDate,
-        hasStarted: acceptsEntries(item.startDate, today),
-        amount,
-        target,
-        streak: currentStreak(item, today),
-        week: currentWeek(item, today),
-      };
-    }),
-  };
+  return { name: user.name, today, goals: await goalsWithProgress(user.id, today) };
 });
 
 /** The years the signed-in user may create a goal for. */
