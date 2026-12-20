@@ -9,8 +9,7 @@ import { goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { BADGES, earnedBadges } from './badges';
 
-/** Unlock the badges the user has earned. Returns the new ones, to announce. */
-export const unlockBadges = async (userId: string) => {
+const saveBadges = async (userId: string) => {
   const goals = await db.query.goal.findMany({
     where: and(eq(goal.userId, userId), isNull(goal.droppedAt)),
     orderBy: goal.createdAt,
@@ -56,4 +55,18 @@ export const unlockBadges = async (userId: string) => {
   });
 
   return BADGES.filter(({ id }) => ids.has(id)).map(({ id, name, mark }) => ({ id, name, mark }));
+};
+
+/**
+ * Unlock the badges the user has earned. Returns the new ones, to announce. Log a failure, never
+ * throw it: the user's action is already saved, and the next one unlocks what this one missed.
+ */
+export const unlockBadges = async (userId: string) => {
+  try {
+    return await saveBadges(userId);
+  } catch (error) {
+    console.error(error);
+
+    return [];
+  }
 };
