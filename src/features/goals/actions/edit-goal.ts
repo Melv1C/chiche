@@ -4,16 +4,18 @@ import { eq } from 'drizzle-orm';
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
 import { waitsForChoice } from '@/features/goals/lib/goal-season';
-import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, yearOf } from '@/features/goals/lib/season';
+import { changeGroup, lockGroup } from '@/features/groups/lib/change-group';
+import { targetToKeep } from '@/features/groups/lib/new-year';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
+import type { z } from '@/lib/zod';
 import { EditGoalSchema, GoalIdSchema } from '@/schemas/goal';
 
 const newYearOf = (today: string) => `${yearOf(today)}-01-01`;
 
-/** Continue a goal of last year in this one, as it is. Returns the badges this unlocks. */
+/** Continue a goal of last year in this one, as it is, or with the target its group has now. Returns the badges this unlocks. */
 export const keepGoal = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
@@ -25,54 +27,86 @@ export const keepGoal = createServerFn({ method: 'POST' })
       throw new Error('This goal does not wait for a choice');
     }
 
-    await changeGoal(goalId, today, async tx => {
-      await tx
-        .insert(goalTarget)
-        .values({
-          goalId,
-          appliesFrom: newYearOf(today),
-          target: targetOn(found.targets, today),
-        })
-        .onConflictDoNothing();
+    await db.transaction(async database => {
+      if (found.groupId !== null) {
+        await lockGroup(found.groupId, database);
+      }
+
+      const target = await targetToKeep(found, today, database);
+
+      await changeGoal(goalId, { day: today, database }, async tx => {
+        await tx
+          .insert(goalTarget)
+          .values({ goalId, appliesFrom: newYearOf(today), target })
+          .onConflictDoNothing();
+      });
     });
 
     return unlockBadges(found.userId);
   });
 
+const applyEdit = async (
+  found: Awaited<ReturnType<typeof requireOwnGoal>>,
+  { title, target, visibility }: Partial<Omit<z.infer<typeof EditGoalSchema>, 'goalId'>>,
+  options: Parameters<typeof changeGoal>[1],
+) => {
+  const { day: today } = options;
+  const firstDay = waitsForChoice(found, today) ? newYearOf(today) : today;
+  const appliesFrom = found.startDate > firstDay ? found.startDate : firstDay;
+
+  await changeGoal(found.id, options, async tx => {
+    await tx.update(goal).set({ title, visibility }).where(eq(goal.id, found.id));
+
+    if (target !== undefined) {
+      await tx
+        .insert(goalTarget)
+        .values({ goalId: found.id, appliesFrom, target })
+        .onConflictDoUpdate({
+          target: [goalTarget.goalId, goalTarget.appliesFrom],
+          set: { target },
+        });
+    }
+  });
+};
+
 /**
  * Change a goal. Its new target applies from the current period on: earlier ones keep theirs.
- * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets, and a group goal its title too. Returns the badges this unlocks.
+ * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets.
+ * The creator of a group changes the title and the target of every member. One who has yet to choose for this year gets the target once they keep the goal. Returns the badges this unlocks.
  */
 export const editGoal = createServerFn({ method: 'POST' })
   .validator(EditGoalSchema)
-  .handler(async ({ data: { goalId, title, target, visibility } }) => {
+  .handler(async ({ data: { goalId, ...edit } }) => {
     const found = await requireOwnGoal(goalId);
 
-    if (found.groupId === null && (target === undefined) !== (found.endDate !== null)) {
+    const today = brusselsDay(new Date());
+
+    if (found.groupId !== null && (edit.title !== undefined || edit.target !== undefined)) {
+      return changeGroup(goalId, async (database, { members }) => {
+        for (const member of members) {
+          const isOwn = member.id === goalId;
+          const getsTarget = isOwn || !waitsForChoice(member, today);
+
+          // WARNING: one at a time, since the changes share a connection and its savepoints
+          // oxlint-disable-next-line eslint/no-await-in-loop
+          await applyEdit(
+            member,
+            {
+              title: edit.title,
+              target: getsTarget ? edit.target : undefined,
+              visibility: isOwn ? edit.visibility : undefined,
+            },
+            { day: today, database, isOwn },
+          );
+        }
+      });
+    }
+
+    if (found.groupId === null && (edit.target === undefined) !== (found.endDate !== null)) {
       throw new Error('Only a goal without an end date changes its target');
     }
 
-    if (found.groupId !== null && (title !== undefined || target !== undefined)) {
-      throw new Error('A member cannot change the title or the target of a group goal');
-    }
-
-    const today = brusselsDay(new Date());
-    const firstDay = waitsForChoice(found, today) ? newYearOf(today) : today;
-    const appliesFrom = found.startDate > firstDay ? found.startDate : firstDay;
-
-    await changeGoal(goalId, today, async tx => {
-      await tx.update(goal).set({ title, visibility }).where(eq(goal.id, goalId));
-
-      if (target !== undefined) {
-        await tx
-          .insert(goalTarget)
-          .values({ goalId, appliesFrom, target })
-          .onConflictDoUpdate({
-            target: [goalTarget.goalId, goalTarget.appliesFrom],
-            set: { target },
-          });
-      }
-    });
+    await applyEdit(found, edit, { day: today });
 
     return unlockBadges(found.userId);
   });

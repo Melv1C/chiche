@@ -11,6 +11,7 @@ import { ChallengeSummary } from '@/features/goals/components/challenge-summary'
 import { GoalCard } from '@/features/goals/components/goal-card';
 import { PastGoals } from '@/features/goals/components/past-goals';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
+import { StoppedGoal } from '@/features/groups/components/stopped-goal';
 import { InstallCard } from '@/features/install/components/install-card';
 import { Mascot } from '@/features/mascot/components/mascot';
 import { lineFor } from '@/features/mascot/lib/lines';
@@ -33,11 +34,12 @@ export const Route = createFileRoute('/')({
 });
 
 function HomePage() {
-  const { name, today, goals, toChoose, summaries, received, feed } = Route.useLoaderData();
+  const { name, today, goals, toChoose, summaries, stopped, received, feed } =
+    Route.useLoaderData();
 
   useRefreshOnNewDay(today);
 
-  if (goals.length > 0 || toChoose.length > 0 || summaries.length > 0) {
+  if ([goals, toChoose, summaries, stopped].some(items => items.length > 0)) {
     return <MainScreen key={today} />;
   }
 
@@ -63,7 +65,9 @@ function HomePage() {
 }
 
 function MainScreen() {
-  const { today, goals, toChoose, summaries, received, feed, firstLine } = Route.useLoaderData();
+  const { today, goals, toChoose, summaries, stopped, received, feed, firstLine } =
+    Route.useLoaderData();
+
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
   const [turn, setTurn] = useState(0);
 
@@ -103,6 +107,9 @@ function MainScreen() {
         <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 bg-background px-6 pt-6 pb-10">
           <span className="absolute -top-3 left-1/4 h-6 w-8 rounded-full bg-pea-shade" />
           <span className="absolute -top-3 right-1/4 h-6 w-8 rounded-full bg-pea-shade" />
+          {stopped.map(goal => (
+            <StoppedGoal key={goal.id} goal={goal} />
+          ))}
           <PastGoals goals={toChoose} />
           {summaries.map(summary => (
             <ChallengeSummary key={summary.id} summary={summary} />

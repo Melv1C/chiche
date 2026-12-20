@@ -11,6 +11,7 @@ import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
 import { longDate, targetLabel } from '@/features/goals/lib/target-label';
+import { stopGroup } from '@/features/groups/actions/manage-group';
 import { EditGoalSchema } from '@/schemas/goal';
 
 import { VisibilityField } from './visibility-field';
@@ -19,7 +20,7 @@ type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
 type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'> & {
   endDate?: string | null;
-  isGroup: boolean;
+  group: { isCreator: boolean } | null;
 };
 
 const visibilityLabel = ({ visibility, group }: Goal) => {
@@ -36,6 +37,7 @@ const visibilityLabel = ({ visibility, group }: Goal) => {
 export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
   const isChallenge = goal.endDate !== null;
+  const dropLabel = isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif';
 
   const close = () => {
     setIsOpen(false);
@@ -54,15 +56,13 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
       </div>
       {isOpen ? (
         <>
-          <EditForm
-            goalId={goalId}
-            goal={{ ...goal, isGroup: goal.group !== null }}
-            onClose={close}
-          />
+          <EditForm goalId={goalId} goal={goal} onClose={close} />
           <DropGoal
             goalId={goalId}
-            trigger={isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif'}
+            isGroup={goal.group !== null}
+            trigger={goal.group ? 'Quitter le groupe' : dropLabel}
           />
+          {goal.group?.isCreator === true && <StopGroup goalId={goalId} />}
         </>
       ) : (
         <Button
@@ -82,7 +82,7 @@ const focus = (element: HTMLElement | null) => {
   element?.focus();
 };
 
-/** The form that changes a goal's title, target and visibility. The targets of a challenge never change, nor the title and target of a group goal. */
+/** The form that changes a goal's title, target and visibility. The targets of a challenge never change. In a group, only the creator changes the title and the target. */
 export function EditForm({
   goalId,
   goal,
@@ -95,6 +95,7 @@ export function EditForm({
   const router = useRouter();
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
+  const isMember = goal.group?.isCreator === false;
 
   const form = useValidatedForm(EditGoalSchema, async data => {
     setHasFailed(false);
@@ -115,7 +116,7 @@ export function EditForm({
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
       <input type="hidden" name="goalId" value={goalId} />
-      {!goal.isGroup && (
+      {!isMember && (
         <FormField id="title" label="Ta promesse" error={form.fieldError('title')}>
           <Input
             {...form.field('title')}
@@ -125,7 +126,7 @@ export function EditForm({
           />
         </FormField>
       )}
-      {!goal.endDate && !goal.isGroup && (
+      {!goal.endDate && !isMember && (
         <FormField id="target" label={`Objectif (${goal.unit})`} error={form.fieldError('target')}>
           <Input
             {...form.field('target')}
@@ -135,11 +136,13 @@ export function EditForm({
           />
         </FormField>
       )}
-      <VisibilityField defaultValue={goal.visibility} isGroup={goal.isGroup} />
+      <VisibilityField defaultValue={goal.visibility} isGroup={goal.group !== null} />
       <p className="text-sm text-muted-foreground">
-        {goal.isGroup && 'La promesse et l’objectif sont les mêmes pour tout le groupe.'}
+        {isMember && 'Seul le créateur du groupe change la promesse et l’objectif.'}
+        {goal.group?.isCreator === true &&
+          'La promesse et l’objectif changent pour tout le groupe. '}
         {goal.endDate && 'Les jours et les quantités d’un défi ne changent pas.'}
-        {!goal.isGroup && !goal.endDate && (
+        {!isMember && !goal.endDate && (
           <>
             L’unité et le rythme ne changent pas. Pour ça,{' '}
             <Link to="/objectifs/nouveau" className="font-semibold underline">
@@ -163,18 +166,49 @@ export function EditForm({
 }
 
 /** Drop a goal after a confirmation, then go to the home page. */
-export function DropGoal({ goalId, trigger }: { goalId: string; trigger: ReactNode }) {
+export function DropGoal({
+  goalId,
+  isGroup,
+  trigger,
+}: {
+  goalId: string;
+  isGroup: boolean;
+  trigger: ReactNode;
+}) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
 
   return (
     <ConfirmAction
       trigger={trigger}
-      question="Déjà ? Ça quitte ta liste pour de bon, et tu ne pourras plus rien y noter."
+      question={
+        isGroup
+          ? 'Déjà ? Le groupe continue sans toi, et tu ne pourras plus rien y noter.'
+          : 'Déjà ? Ça quitte ta liste pour de bon, et tu ne pourras plus rien y noter.'
+      }
       cancel="Non, je continue"
       confirm="Oui, j’abandonne"
       action={async () => {
         announceBadges(await dropGoal({ data: { goalId } }));
+
+        await navigate({ to: '/' });
+      }}
+    />
+  );
+}
+
+function StopGroup({ goalId }: { goalId: string }) {
+  const navigate = useNavigate();
+  const announceBadges = useAnnounceBadges();
+
+  return (
+    <ConfirmAction
+      trigger="Arrêter pour tout le monde"
+      question="On arrête tout ? L’objectif quitte la liste de chaque membre pour de bon."
+      cancel="Non, on continue"
+      confirm="Oui, on arrête"
+      action={async () => {
+        announceBadges(await stopGroup({ data: { goalId } }));
 
         await navigate({ to: '/' });
       }}

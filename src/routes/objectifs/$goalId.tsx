@@ -33,7 +33,7 @@ function GoalPage() {
         </p>
       </div>
       <DayList goalId={goalId} goal={goal} />
-      {goal.group && <GroupSection goal={goal} group={goal.group} />}
+      {goal.group && <GroupSection goalId={goalId} goal={goal} group={goal.group} />}
       <GoalSettings goalId={goalId} goal={goal} />
       <Link to="/" className="text-center font-semibold underline">
         Retour à mes objectifs

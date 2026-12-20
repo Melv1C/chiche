@@ -16,11 +16,17 @@ export const joinGroup = createServerFn({ method: 'POST' })
     const { id: userId } = await requireUser();
 
     const goalId = await db.transaction(async tx => {
-      const [group] = await tx
+      const groups = await tx
         .select({ id: goalGroup.id })
         .from(goalGroup)
         .where(eq(goalGroup.code, code))
         .for('update');
+
+      const group = groups.at(0);
+
+      if (!group) {
+        return null;
+      }
 
       const found = await groupToJoin(group.id, userId, tx);
 

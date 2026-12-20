@@ -7,14 +7,16 @@ import { finalScore } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { insertGoal } from '@/features/goals/lib/insert-goal';
-import { periodOn, targetOn } from '@/features/goals/lib/progress';
+import { periodOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
 import { countOthers } from '@/features/groups/lib/members';
+import { isCreatorOf, targetToKeep } from '@/features/groups/lib/new-year';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
+import { user } from '@/lib/db/schema';
 import { AddSchema, NewGoalSchema, UndoAddSchema } from '@/schemas/goal';
 
 const goalsToChoose = async (userId: string, today: string) => {
@@ -24,19 +26,29 @@ const goalsToChoose = async (userId: string, today: string) => {
     with: { targets: { orderBy: goalTarget.appliesFrom } },
   });
 
-  return goals
-    .filter(item => waitsForChoice(item, today))
-    .map(({ id, title, unit, rhythm, visibility, targets, groupId }) => ({
-      id,
-      title,
-      unit,
-      rhythm,
-      visibility,
-      target: targetOn(targets, today),
-      season: yearOf(today) - 1,
-      isGroup: groupId !== null,
-    }));
+  return Promise.all(
+    goals
+      .filter(item => waitsForChoice(item, today))
+      .map(async ({ id, title, unit, rhythm, visibility, targets, groupId }) => ({
+        id,
+        title,
+        unit,
+        rhythm,
+        visibility,
+        target: await targetToKeep({ groupId, targets }, today),
+        season: yearOf(today) - 1,
+        group: groupId === null ? null : { isCreator: await isCreatorOf(groupId, userId, today) },
+      })),
+  );
 };
+
+const stoppedGoals = async (userId: string) =>
+  db
+    .select({ id: goal.id, title: goal.title, name: user.name })
+    .from(goal)
+    .innerJoin(user, eq(user.id, goal.stoppedBy))
+    .where(eq(goal.userId, userId))
+    .orderBy(goal.droppedAt);
 
 const openSummaries = async (userId: string, today: string) => {
   const challenges = await db.query.goal.findMany({
@@ -60,22 +72,23 @@ const openSummaries = async (userId: string, today: string) => {
   });
 };
 
-/** The signed-in user's name, goals of this season and the next with today's progress, goals of last year to keep or drop, and finished challenges whose summary is open. */
+/** The signed-in user's name, goals of this season and the next with today's progress, goals of last year to keep or drop, finished challenges whose summary is open, and group goals that someone else stopped. */
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
-  const user = await requireUser();
+  const { id: userId, name } = await requireUser();
 
   const today = brusselsDay(new Date());
 
-  const goals = await goalsWithProgress(user.id, today);
+  const goals = await goalsWithProgress(userId, today);
 
-  const others = await countOthers(user.id, today);
+  const others = await countOthers(userId, today);
 
   return {
-    name: user.name,
+    name,
     today,
     goals: goals.map(item => Object.assign(item, { others: others.get(item.id) })),
-    toChoose: await goalsToChoose(user.id, today),
-    summaries: await openSummaries(user.id, today),
+    toChoose: await goalsToChoose(userId, today),
+    summaries: await openSummaries(userId, today),
+    stopped: await stoppedGoals(userId),
   };
 });
 
@@ -132,7 +145,7 @@ export const addToday = createServerFn({ method: 'POST' })
 
     let amount = 1;
 
-    await changeGoal(goalId, day, async tx => {
+    await changeGoal(goalId, { day }, async tx => {
       if (added === 'missing') {
         const entries = await tx.select().from(entry).where(eq(entry.goalId, goalId));
 
@@ -159,7 +172,7 @@ export const undoAdd = createServerFn({ method: 'POST' })
   .handler(async ({ data: { goalId, day, amount } }) => {
     await requireOwnGoal(goalId);
 
-    await changeGoal(goalId, day, async tx => {
+    await changeGoal(goalId, { day }, async tx => {
       await tx
         .update(entry)
         .set({ amount: sql`${entry.amount} - ${amount}` })

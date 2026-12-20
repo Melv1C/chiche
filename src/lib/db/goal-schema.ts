@@ -32,6 +32,8 @@ export const goal = pgTable(
     /** When the user closed the summary of a finished challenge */
     summaryClosedAt: timestamp({ withTimezone: true }),
     droppedAt: timestamp({ withTimezone: true }),
+    /** Who stopped this group goal for everyone, until its owner closes the message that says so */
+    stoppedBy: text().references(() => user.id, { onDelete: 'set null' }),
     ...timestamps,
   },
   table => [index().on(table.userId), index().on(table.groupId)],

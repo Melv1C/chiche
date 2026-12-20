@@ -68,7 +68,7 @@ export const setDay = createServerFn({ method: 'POST' })
       throw new Error('This day cannot be changed');
     }
 
-    await changeGoal(goalId, day, async tx => {
+    await changeGoal(goalId, { day }, async tx => {
       await tx
         .insert(entry)
         .values({ goalId, day, amount })

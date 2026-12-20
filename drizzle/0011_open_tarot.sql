@@ -1,0 +1,2 @@
+ALTER TABLE "goal" ADD COLUMN "stopped_by" text;--> statement-breakpoint
+ALTER TABLE "goal" ADD CONSTRAINT "goal_stopped_by_user_id_fk" FOREIGN KEY ("stopped_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;

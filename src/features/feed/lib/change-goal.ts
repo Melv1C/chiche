@@ -7,7 +7,7 @@ import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
-type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const readGoal = async (tx: Transaction, goalId: string, day: string) => {
   const [found] = await tx.query.goal.findMany({
@@ -26,13 +26,17 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
   };
 };
 
-/** Run a change to a goal's targets or entries on `day`, and keep its events in step. */
+/** Run a change to a goal's targets or entries on `day`, and keep its events in step. `isOwn` is false when someone else changes the target: the feed then does not say that the owner did. */
 export const changeGoal = async (
   goalId: string,
-  day: string,
+  {
+    day,
+    database = db,
+    isOwn = true,
+  }: { day: string; database?: Pick<typeof db, 'transaction'>; isOwn?: boolean },
   change: (tx: Transaction) => Promise<void>,
 ) =>
-  db.transaction(async tx => {
+  database.transaction(async tx => {
     await tx.select({ id: goal.id }).from(goal).where(eq(goal.id, goalId)).for('update');
 
     const before = await readGoal(tx, goalId, day);
@@ -51,7 +55,7 @@ export const changeGoal = async (
       return;
     }
 
-    if (target !== before.target) {
+    if (isOwn && target !== before.target) {
       await tx
         .insert(event)
         .values({ goalId, isPublic, kind: 'retargeted', target, previousTarget: before.target });

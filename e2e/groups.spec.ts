@@ -239,5 +239,5 @@ test('a member changes who sees a group goal, never its title or target', async 
     data: request.postData()?.replace(soloGoalId, groupGoalId),
   });
 
-  expect(await replay.text()).toContain('A member cannot change the title or the target');
+  expect(await replay.text()).toContain('Only the creator can change the group');
 });
