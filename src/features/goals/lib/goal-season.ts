@@ -18,6 +18,10 @@ export const acceptsEntries = (goal: SeasonGoal, today: string) =>
   goal.startDate <= today &&
   (goal.endDate ? goal.endDate >= today : lastSeason(goal) >= yearOf(today));
 
+/** Whether a goal has started or is still to start, and has not ended. */
+export const isRunning = (goal: SeasonGoal, today: string) =>
+  goal.startDate > today || acceptsEntries(goal, today);
+
 /** Whether a goal ended last year and the user has not yet kept it for this one. A challenge never waits. */
 export const waitsForChoice = (goal: SeasonGoal, today: string) =>
   !goal.endDate && lastSeason(goal) === yearOf(today) - 1;

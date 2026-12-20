@@ -19,6 +19,17 @@ type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
 type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'> & {
   endDate?: string | null;
+  isGroup: boolean;
+};
+
+const visibilityLabel = ({ visibility, group }: Goal) => {
+  if (group) {
+    return visibility === 'public'
+      ? 'Visible par ton groupe et tes amis'
+      : 'Visible par ton groupe uniquement';
+  }
+
+  return visibility === 'public' ? 'Visible par tes amis' : 'Visible par toi uniquement';
 };
 
 /** The goal's target and visibility. « Changer » opens the form that edits or drops it. */
@@ -39,13 +50,15 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
             ? targetLabel(goal)
             : `Du ${longDate(goal.startDate)} au ${longDate(goal.endDate)}`}
         </p>
-        <p className="text-muted-foreground">
-          {goal.visibility === 'public' ? 'Visible par tes amis' : 'Visible par toi uniquement'}
-        </p>
+        <p className="text-muted-foreground">{visibilityLabel(goal)}</p>
       </div>
       {isOpen ? (
         <>
-          <EditForm goalId={goalId} goal={goal} onClose={close} />
+          <EditForm
+            goalId={goalId}
+            goal={{ ...goal, isGroup: goal.group !== null }}
+            onClose={close}
+          />
           <DropGoal
             goalId={goalId}
             trigger={isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif'}
@@ -69,7 +82,7 @@ const focus = (element: HTMLElement | null) => {
   element?.focus();
 };
 
-/** The form that changes a goal's title, target and visibility. The targets of a challenge never change. */
+/** The form that changes a goal's title, target and visibility. The targets of a challenge never change, nor the title and target of a group goal. */
 export function EditForm({
   goalId,
   goal,
@@ -102,10 +115,17 @@ export function EditForm({
   return (
     <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
       <input type="hidden" name="goalId" value={goalId} />
-      <FormField id="title" label="Ta promesse" error={form.fieldError('title')}>
-        <Input {...form.field('title')} defaultValue={goal.title} autoComplete="off" ref={focus} />
-      </FormField>
-      {!goal.endDate && (
+      {!goal.isGroup && (
+        <FormField id="title" label="Ta promesse" error={form.fieldError('title')}>
+          <Input
+            {...form.field('title')}
+            defaultValue={goal.title}
+            autoComplete="off"
+            ref={focus}
+          />
+        </FormField>
+      )}
+      {!goal.endDate && !goal.isGroup && (
         <FormField id="target" label={`Objectif (${goal.unit})`} error={form.fieldError('target')}>
           <Input
             {...form.field('target')}
@@ -115,11 +135,11 @@ export function EditForm({
           />
         </FormField>
       )}
-      <VisibilityField defaultValue={goal.visibility} />
+      <VisibilityField defaultValue={goal.visibility} isGroup={goal.isGroup} />
       <p className="text-sm text-muted-foreground">
-        {goal.endDate ? (
-          'Les jours et les quantités d’un défi ne changent pas.'
-        ) : (
+        {goal.isGroup && 'La promesse et l’objectif sont les mêmes pour tout le groupe.'}
+        {goal.endDate && 'Les jours et les quantités d’un défi ne changent pas.'}
+        {!goal.isGroup && !goal.endDate && (
           <>
             L’unité et le rythme ne changent pas. Pour ça,{' '}
             <Link to="/objectifs/nouveau" className="font-semibold underline">

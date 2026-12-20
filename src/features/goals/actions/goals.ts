@@ -10,9 +10,11 @@ import { insertGoal } from '@/features/goals/lib/insert-goal';
 import { periodOn, targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
+import { countOthers } from '@/features/groups/lib/members';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
+import { goalGroup } from '@/lib/db/group-schema';
 import { AddSchema, NewGoalSchema, UndoAddSchema } from '@/schemas/goal';
 
 const goalsToChoose = async (userId: string, today: string) => {
@@ -24,7 +26,7 @@ const goalsToChoose = async (userId: string, today: string) => {
 
   return goals
     .filter(item => waitsForChoice(item, today))
-    .map(({ id, title, unit, rhythm, visibility, targets }) => ({
+    .map(({ id, title, unit, rhythm, visibility, targets, groupId }) => ({
       id,
       title,
       unit,
@@ -32,6 +34,7 @@ const goalsToChoose = async (userId: string, today: string) => {
       visibility,
       target: targetOn(targets, today),
       season: yearOf(today) - 1,
+      isGroup: groupId !== null,
     }));
 };
 
@@ -63,10 +66,14 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
 
   const today = brusselsDay(new Date());
 
+  const goals = await goalsWithProgress(user.id, today);
+
+  const others = await countOthers(user.id, today);
+
   return {
     name: user.name,
     today,
-    goals: await goalsWithProgress(user.id, today),
+    goals: goals.map(item => Object.assign(item, { others: others.get(item.id) })),
     toChoose: await goalsToChoose(user.id, today),
     summaries: await openSummaries(user.id, today),
   };
@@ -79,10 +86,10 @@ export const fetchOpenSeasons = createServerFn({ method: 'GET' }).handler(async 
   return seasonsOpenOn(brusselsDay(new Date()));
 });
 
-/** Create a goal. Returns the badges this unlocks. */
+/** Create a goal, alone or with its group. Returns it with the badges this unlocks. */
 export const createGoal = createServerFn({ method: 'POST' })
   .validator(NewGoalSchema)
-  .handler(async ({ data: { target, year, ...values } }) => {
+  .handler(async ({ data: { target, year, membership, ...values } }) => {
     const { id: userId } = await requireUser();
 
     const today = brusselsDay(new Date());
@@ -95,9 +102,20 @@ export const createGoal = createServerFn({ method: 'POST' })
 
     const startDate = startDateIn(season, today);
 
-    await insertGoal({ ...values, userId, startDate }, [{ appliesFrom: startDate, target }]);
+    const goalId = await db.transaction(async tx => {
+      const [group] =
+        membership === 'group'
+          ? await tx.insert(goalGroup).values({ code: crypto.randomUUID() }).returning()
+          : [];
 
-    return unlockBadges(userId);
+      return insertGoal(
+        { ...values, userId, groupId: group?.id, startDate },
+        [{ appliesFrom: startDate, target }],
+        tx,
+      );
+    });
+
+    return { goalId, badges: await unlockBadges(userId) };
   });
 
 /** Add to today's entry. Returns the badges this unlocks, and what an undo needs: the amount added, and the day, since midnight may pass in between. */

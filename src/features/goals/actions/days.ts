@@ -9,17 +9,18 @@ import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
 import { shownTarget } from '@/features/goals/lib/target';
+import { fetchGroup } from '@/features/groups/lib/members';
 import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
-/** A goal of the signed-in user, with the amount of each day they may still change. Sends them home when it waits for a choice, or when a challenge is over for good. */
+/** A goal of the signed-in user, with the amount of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when a challenge is over for good. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const goal = await requireOwnGoal(goalId);
 
-    const { title, unit, rhythm, visibility, startDate, endDate, targets } = goal;
+    const { userId, groupId, title, unit, rhythm, visibility, startDate, endDate, targets } = goal;
     const today = brusselsDay(new Date());
 
     const days = editableDays(goal, today);
@@ -46,6 +47,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       endDate,
       season: seasonOn(startDate, today),
       today,
+      group: groupId === null ? null : await fetchGroup(groupId, userId, today),
       days: days.map(day => ({
         day,
         amount: amounts.get(day) ?? 0,

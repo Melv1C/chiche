@@ -22,7 +22,7 @@ test('two users become friends through a link, then one ends it', async ({ page,
 
   const link = await readLink(page);
 
-  await expect(page.getByRole('img', { name: 'QR code de ton lien' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'QR code' })).toBeVisible();
 
   await open(page, link);
 

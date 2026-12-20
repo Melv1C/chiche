@@ -9,13 +9,13 @@ export const NewGoalSchema = z.object({
   rhythm: z.enum(['daily', 'weekly', 'yearly']),
   visibility: z.enum(['private', 'public']),
   year: z.coerce.number().int().optional(),
+  membership: z.enum(['solo', 'group']).default('solo'),
 });
 
-/** A challenge leaves `target` out: only its title and its visibility change. */
-export const EditGoalSchema = NewGoalSchema.pick({
-  title: true,
-  visibility: true,
-}).extend({ goalId: z.uuid(), target: NewGoalSchema.shape.target.optional() });
+/** A challenge leaves `target` out: only its title and its visibility change. A group goal leaves `title` out too. */
+export const EditGoalSchema = NewGoalSchema.pick({ title: true, target: true })
+  .partial()
+  .extend({ goalId: z.uuid(), visibility: NewGoalSchema.shape.visibility });
 
 export const GoalIdSchema = z.object({ goalId: z.uuid() });
 

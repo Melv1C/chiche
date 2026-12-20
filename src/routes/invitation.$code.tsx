@@ -5,7 +5,9 @@ import { Failure } from '@/components/failure';
 import { FullPageMessage } from '@/components/full-page-message';
 import { HomeButton } from '@/components/layout/not-found';
 import { Button } from '@/components/ui/button';
+import { AccountButtons } from '@/features/auth/components/account-buttons';
 import { acceptInvitation, fetchInvitation } from '@/features/friends/actions/invitation';
+import { GroupInvitation } from '@/features/groups/components/group-invitation';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/invitation/$code')({
@@ -24,6 +26,12 @@ function InvitationPage() {
       <FullPageMessage title="Ce lien ne mène à personne" actions={<HomeButton />}>
         Il est incomplet, ou a été remplacé. Demandes-en un nouveau.
       </FullPageMessage>
+    );
+  }
+
+  if (invitation.status === 'group') {
+    return (
+      <GroupInvitation code={code} group={invitation.group} isSignedIn={invitation.isSignedIn} />
     );
   }
 
@@ -47,20 +55,7 @@ function InvitationPage() {
     return (
       <FullPageMessage
         title={`${invitation.name} te défie`}
-        actions={
-          <>
-            <Button asChild>
-              <Link to="/inscription" search={{ invitation: code }}>
-                Créer un compte
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link to="/connexion" search={{ invitation: code }}>
-                J’ai déjà un compte
-              </Link>
-            </Button>
-          </>
-        }
+        actions={<AccountButtons invitation={code} />}
       >
         Sur Chiche, on tient ses bonnes résolutions entre amis. Il te faut un compte pour accepter.
       </FullPageMessage>
