@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { addDays } from '@/features/goals/lib/season';
+
+import { BADGES, earnedBadges } from './badges';
+
+type Goal = Parameters<typeof earnedBadges>[0][number];
+
+const MONDAY = '2027-03-01';
+
+const goal = ({ target = 2, ...values }: Partial<Goal> & { target?: number } = {}) =>
+  ({
+    id: 'goal',
+    rhythm: 'daily',
+    visibility: 'public',
+    startDate: MONDAY,
+    targets: [{ appliesFrom: values.startDate ?? MONDAY, target }],
+    entries: [],
+    ...values,
+  }) satisfies Goal;
+
+const badgesOf = (goals: Goal[], today = '2027-12-31') =>
+  earnedBadges(goals, today).map(({ badge }) => badge);
+
+const badgesFor = (values: Parameters<typeof goal>[0]) => badgesOf([goal(values)]);
+
+const on = (day: string, amount = 1) => [{ day, amount }];
+
+const reachedEvery = (step: number, count: number, skipped: number[] = []) =>
+  Array.from({ length: count }, (_, index) => index)
+    .filter(index => !skipped.includes(index))
+    .map(index => ({ day: addDays(MONDAY, index * step), amount: 2 }));
+
+const daysInARow = (count: number) => badgesFor({ entries: reachedEvery(1, count) });
+
+const weeksInARow = (count: number) =>
+  badgesFor({ rhythm: 'weekly', entries: reachedEvery(7, count) });
+
+const afterYearly = (amount: number) =>
+  badgesFor({ rhythm: 'yearly', target: 5, entries: on(MONDAY, amount) });
+
+describe(earnedBadges, () => {
+  it('knows 12 badges, 3 of them secret', () => {
+    expect(new Set(BADGES.map(({ id }) => id)).size).toBe(12);
+    expect(BADGES.filter(({ isSecret }) => isSecret)).toHaveLength(3);
+  });
+
+  it('gives « Chiche ! » for a first goal', () => {
+    expect(badgesOf([])).toStrictEqual([]);
+    expect(badgesOf([goal()])).toStrictEqual(['chiche']);
+  });
+
+  it('gives « Premier pois » for a first entry, not for an emptied day', () => {
+    expect(badgesFor({ entries: on(MONDAY, 0) })).not.toContain('premier-pois');
+    expect(badgesFor({ entries: on(MONDAY) })).toContain('premier-pois');
+  });
+
+  it('gives « On est mardi » for a Monday and the Tuesday after it, on any goals', () => {
+    const monday = goal({ entries: on(MONDAY) });
+    const tuesday = goal({ entries: on('2027-03-02') });
+    const nextTuesday = goal({ entries: on('2027-03-09') });
+
+    expect(badgesOf([monday, nextTuesday])).not.toContain('on-est-mardi');
+    expect(badgesFor({ entries: reachedEvery(1, 7, [0]) })).not.toContain('on-est-mardi');
+    expect(badgesOf([monday, tuesday])).toContain('on-est-mardi');
+  });
+
+  it('gives « Une semaine pile » for 7 days, even when the streak is over', () => {
+    expect(daysInARow(6)).not.toContain('une-semaine-pile');
+    expect(daysInARow(7)).toContain('une-semaine-pile');
+    expect(weeksInARow(7)).not.toContain('une-semaine-pile');
+  });
+
+  it.each([
+    { badge: 'un-mois-sans-excuse', days: 30, weeks: 4 },
+    { badge: 'cent-jours', days: 100, weeks: 15 },
+  ])('gives « $badge » for $days days or $weeks weeks', ({ badge, days, weeks }) => {
+    expect(daysInARow(days - 1)).not.toContain(badge);
+    expect(daysInARow(days)).toContain(badge);
+    expect(weeksInARow(weeks - 1)).not.toContain(badge);
+    expect(weeksInARow(weeks)).toContain(badge);
+  });
+
+  it.each([
+    { startDate: '2027-02-01', day: '2027-02-21', survives: false },
+    { startDate: '2027-02-01', day: '2027-02-22', survives: true },
+    { startDate: '2027-02-01', day: '2027-02-28', survives: true },
+    { startDate: '2027-02-01', day: '2027-03-01', survives: false },
+    { startDate: '2027-02-02', day: '2027-02-28', survives: false },
+    { startDate: '2028-01-01', day: '2028-02-22', survives: false },
+    { startDate: '2028-01-01', day: '2028-02-29', survives: true },
+  ])(
+    'gives « Survivant de février » for $day on a goal of $startDate: $survives',
+    ({ startDate, day, survives }) => {
+      expect(badgesFor({ startDate, entries: on(day) }).includes('survivant-de-fevrier')).toBe(
+        survives,
+      );
+    },
+  );
+
+  it('gives « À mi-chemin » and « Mission accomplie » for a yearly target only', () => {
+    expect(afterYearly(2)).not.toContain('a-mi-chemin');
+    expect(afterYearly(3)).toContain('a-mi-chemin');
+    expect(afterYearly(4)).not.toContain('mission-accomplie');
+    expect(afterYearly(5)).toContain('mission-accomplie');
+    expect(daysInARow(1)).not.toContain('a-mi-chemin');
+  });
+
+  it.each([
+    { title: 'the day after a joker', count: 3, skipped: [1], isEarned: true },
+    { title: 'not yet after the joker', count: 2, skipped: [1], isEarned: false },
+    { title: 'no streak to save', count: 3, skipped: [0], isEarned: false },
+    { title: 'more misses than jokers', count: 5, skipped: [1, 2, 3], isEarned: false },
+  ])('gives « Pois sauteur »: $title, $isEarned', ({ count, skipped, isEarned }) => {
+    const badges = badgesFor({ entries: reachedEvery(1, count, skipped) });
+
+    expect(badges.includes('pois-sauteur')).toBe(isEarned);
+  });
+
+  it('gives « Rien à te reprocher » for 3 goals at their target, yearly ones left out', () => {
+    const reached = goal({ entries: on(MONDAY, 2) });
+    const late = goal({ rhythm: 'weekly' });
+    const yearly = goal({ rhythm: 'yearly' });
+    const nextYear = goal({ startDate: '2028-01-01' });
+
+    expect(badgesOf([reached, reached, reached, yearly, nextYear], MONDAY)).toContain(
+      'rien-a-te-reprocher',
+    );
+
+    expect(badgesOf([reached, reached, yearly], MONDAY)).not.toContain('rien-a-te-reprocher');
+
+    expect(badgesOf([reached, reached, reached, late], MONDAY)).not.toContain(
+      'rien-a-te-reprocher',
+    );
+  });
+
+  it('gives « C’est pas un buffet » for twice the target that a daily goal had that day', () => {
+    const targets = [
+      { appliesFrom: MONDAY, target: 2 },
+      { appliesFrom: '2027-03-02', target: 5 },
+    ];
+
+    expect(badgesFor({ targets, entries: on(MONDAY, 4) })).toContain('pas-un-buffet');
+    expect(badgesFor({ targets, entries: on('2027-03-02', 9) })).not.toContain('pas-un-buffet');
+    expect(badgesFor({ rhythm: 'weekly', entries: on(MONDAY, 4) })).not.toContain('pas-un-buffet');
+  });
+
+  it('records the goal that earned the badge, a private one when several did together', () => {
+    const entries = on(MONDAY, 2);
+    const secret = goal({ id: 'secret', visibility: 'private', entries });
+
+    const badges = earnedBadges(
+      [secret, goal({ id: 'a' }), goal({ id: 'b', entries }), goal({ id: 'c', entries })],
+      MONDAY,
+    );
+
+    const together = earnedBadges(
+      [secret, goal({ id: 'b', entries }), goal({ id: 'c', entries })],
+      MONDAY,
+    );
+
+    expect(badges).toContainEqual({ badge: 'premier-pois', goalId: 'b' });
+    expect(together).toContainEqual({ badge: 'rien-a-te-reprocher', goalId: 'secret' });
+  });
+});

@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router';
+import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-router';
 import { type PropsWithChildren, useEffect } from 'react';
 
+import { BadgeAnnouncer } from '@/features/badges/components/badge-announcer';
 import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
 
 import appCss from '@/styles.css?url';
@@ -25,6 +26,11 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  component: () => (
+    <BadgeAnnouncer>
+      <Outlet />
+    </BadgeAnnouncer>
+  ),
 });
 
 function RootDocument({ children }: PropsWithChildren) {

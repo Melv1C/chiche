@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useValidatedForm } from '@/components/validated-form';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { createGoal } from '@/features/goals/actions/goals';
 import { NewGoalSchema } from '@/schemas/goal';
 
@@ -15,13 +16,14 @@ import { VisibilityField } from './visibility-field';
 
 export function NewGoalForm({ seasons }: { seasons: number[] }) {
   const navigate = useNavigate();
+  const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
 
   const form = useValidatedForm(NewGoalSchema, async data => {
     setHasFailed(false);
 
     try {
-      await createGoal({ data });
+      announceBadges(await createGoal({ data }));
 
       await navigate({ to: '/' });
     } catch {

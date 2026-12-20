@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useValidatedForm } from '@/components/validated-form';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
 import { targetLabel } from '@/features/goals/lib/target-label';
@@ -57,13 +58,14 @@ const focus = (element: HTMLElement | null) => {
 
 function EditForm({ goalId, goal, onClose }: { goalId: string; goal: Goal; onClose: () => void }) {
   const router = useRouter();
+  const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
 
   const form = useValidatedForm(EditGoalSchema, async data => {
     setHasFailed(false);
 
     try {
-      await editGoal({ data });
+      announceBadges(await editGoal({ data }));
 
       await router.invalidate();
 
@@ -112,6 +114,7 @@ function EditForm({ goalId, goal, onClose }: { goalId: string; goal: Goal; onClo
 
 function DropGoal({ goalId }: { goalId: string }) {
   const navigate = useNavigate();
+  const announceBadges = useAnnounceBadges();
   const [isPending, startTransition] = useTransition();
   const [isConfirming, setIsConfirming] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
@@ -121,7 +124,7 @@ function DropGoal({ goalId }: { goalId: string }) {
 
     startTransition(async () => {
       try {
-        await dropGoal({ data: { goalId } });
+        announceBadges(await dropGoal({ data: { goalId } }));
 
         await navigate({ to: '/' });
       } catch {

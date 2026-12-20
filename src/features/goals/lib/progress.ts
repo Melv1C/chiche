@@ -70,6 +70,7 @@ const replay = (
   let record = 0;
   let jokersLeft = jokersPerMonth;
   let month = '';
+  let hasBouncedBack = false;
   const jokerPeriods = new Set<string>();
 
   for (
@@ -89,6 +90,8 @@ const replay = (
       streak += 1;
 
       record = Math.max(record, streak);
+
+      hasBouncedBack ||= jokerPeriods.has(addDays(period, -periodDays));
     } else if (period !== currentPeriod) {
       if (streak > 0 && jokersLeft > 0) {
         jokersLeft -= 1;
@@ -100,7 +103,7 @@ const replay = (
     }
   }
 
-  return { streak, record, jokersLeft, jokerPeriods };
+  return { streak, record, jokersLeft, jokerPeriods, hasBouncedBack };
 };
 
 /**
@@ -116,6 +119,10 @@ export const currentStreak = (goal: StreakGoal, today: string) => {
 
   return { streak, record, jokersLeft };
 };
+
+/** Whether a target was ever reached right after a joker saved the streak. `targets` go from oldest to newest. */
+export const hasBouncedBack = (goal: StreakGoal, today: string) =>
+  goal.rhythm !== 'yearly' && replay(goal, STREAK_RULES[goal.rhythm], today).hasBouncedBack;
 
 /** The days of the current week, from Monday to Sunday, for a daily goal only. `targets` go from oldest to newest. */
 export const currentWeek = (goal: StreakGoal, today: string) => {
