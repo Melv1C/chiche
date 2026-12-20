@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { and, eq, inArray } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
+import { changeGoal } from '@/features/feed/lib/change-goal';
 import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, editableDays } from '@/features/goals/lib/season';
@@ -52,10 +53,12 @@ export const setDay = createServerFn({ method: 'POST' })
       throw new Error('This day cannot be changed');
     }
 
-    await db
-      .insert(entry)
-      .values({ goalId, day, amount })
-      .onConflictDoUpdate({ target: [entry.goalId, entry.day], set: { amount } });
+    await changeGoal(goalId, day, async tx => {
+      await tx
+        .insert(entry)
+        .values({ goalId, day, amount })
+        .onConflictDoUpdate({ target: [entry.goalId, entry.day], set: { amount } });
+    });
 
     return unlockBadges(userId);
   });

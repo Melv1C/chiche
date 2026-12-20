@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { currentProgress, currentStreak, currentWeek } from './progress';
+import { currentProgress, currentStreak, currentWeek, periodOn } from './progress';
 
 const ENTRIES = [
   { day: '2027-01-01', amount: 10 },
@@ -66,6 +66,26 @@ const weekly = (reachedDays: string[], startDate: string) => ({
   startDate,
   targets: [{ appliesFrom: startDate, target: 2 }],
   entries: reachedDays.map(day => ({ day, amount: 2 })),
+});
+
+describe(periodOn, () => {
+  it('judges a past week against the last target set during it', () => {
+    const goal = {
+      rhythm: 'weekly' as const,
+      entries: ENTRIES,
+      targets: [
+        { appliesFrom: '2027-02-01', target: 5 },
+        { appliesFrom: '2027-03-06', target: 4 },
+        { appliesFrom: '2027-03-08', target: 3 },
+      ],
+    };
+
+    expect(periodOn(goal, '2027-03-02')).toStrictEqual({
+      period: '2027-03-01',
+      amount: 4,
+      target: 4,
+    });
+  });
 });
 
 describe(currentStreak, () => {

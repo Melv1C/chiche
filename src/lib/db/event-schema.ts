@@ -1,0 +1,28 @@
+import { sql } from 'drizzle-orm';
+import { date, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+
+import { goal } from './goal-schema';
+
+/** What happened to a goal while it was public. What a friend may see of it is checked when the feed is read. */
+export const event = pgTable(
+  'event',
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    goalId: uuid()
+      .notNull()
+      .references(() => goal.id, { onDelete: 'cascade' }),
+    /** The other goals that earned a badge together with `goalId` */
+    otherGoalIds: uuid()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    kind: text({ enum: ['created', 'reached', 'retargeted', 'badge'] }).notNull(),
+    /** The first day of the period whose target was reached */
+    period: date(),
+    target: integer(),
+    previousTarget: integer(),
+    badge: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  table => [unique().on(table.goalId, table.period)],
+);

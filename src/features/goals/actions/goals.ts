@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { and, eq, gte, sql } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
+import { changeGoal } from '@/features/feed/lib/change-goal';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import {
@@ -12,6 +13,7 @@ import {
 } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
+import { event } from '@/lib/db/event-schema';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 import { GoalIdSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
 
@@ -54,6 +56,10 @@ export const createGoal = createServerFn({ method: 'POST' })
         .returning({ goalId: goal.id });
 
       await tx.insert(goalTarget).values({ goalId, appliesFrom: startDate, target });
+
+      if (values.visibility === 'public') {
+        await tx.insert(event).values({ goalId, kind: 'created', target });
+      }
     });
 
     return unlockBadges(userId);
@@ -71,13 +77,15 @@ export const addOne = createServerFn({ method: 'POST' })
       throw new Error('This goal takes no entry today');
     }
 
-    await db
-      .insert(entry)
-      .values({ goalId, day, amount: 1 })
-      .onConflictDoUpdate({
-        target: [entry.goalId, entry.day],
-        set: { amount: sql`${entry.amount} + 1` },
-      });
+    await changeGoal(goalId, day, async tx => {
+      await tx
+        .insert(entry)
+        .values({ goalId, day, amount: 1 })
+        .onConflictDoUpdate({
+          target: [entry.goalId, entry.day],
+          set: { amount: sql`${entry.amount} + 1` },
+        });
+    });
 
     return { day, badges: await unlockBadges(userId) };
   });
@@ -88,8 +96,10 @@ export const undoOne = createServerFn({ method: 'POST' })
   .handler(async ({ data: { goalId, day } }) => {
     await requireOwnGoal(goalId);
 
-    await db
-      .update(entry)
-      .set({ amount: sql`${entry.amount} - 1` })
-      .where(and(eq(entry.goalId, goalId), eq(entry.day, day), gte(entry.amount, 1)));
+    await changeGoal(goalId, day, async tx => {
+      await tx
+        .update(entry)
+        .set({ amount: sql`${entry.amount} - 1` })
+        .where(and(eq(entry.goalId, goalId), eq(entry.day, day), gte(entry.amount, 1)));
+    });
   });

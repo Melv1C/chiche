@@ -4,6 +4,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { badge } from '@/lib/db/badge-schema';
 import { db } from '@/lib/db/db';
+import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { BADGES, earnedBadges } from './badges';
@@ -22,13 +23,37 @@ export const unlockBadges = async (userId: string) => {
     return [];
   }
 
-  const unlocked = await db
-    .insert(badge)
-    .values(earned.map(({ badge: id, goalId }) => ({ userId, badge: id, goalId })))
-    .onConflictDoNothing()
-    .returning({ id: badge.badge });
+  const ids = await db.transaction(async tx => {
+    const unlocked = await tx
+      .insert(badge)
+      .values(earned.map(({ badge: id, goalIds }) => ({ userId, badge: id, goalId: goalIds[0] })))
+      .onConflictDoNothing()
+      .returning({ id: badge.badge });
 
-  const ids = new Set(unlocked.map(({ id }) => id));
+    const unlockedIds = new Set(unlocked.map(({ id }) => id));
+
+    const privateIds = new Set(
+      goals.filter(({ visibility }) => visibility === 'private').map(({ id }) => id),
+    );
+
+    const events = earned
+      .filter(
+        ({ badge: id, goalIds }) =>
+          unlockedIds.has(id) && !goalIds.some(goalId => privateIds.has(goalId)),
+      )
+      .map(({ badge: id, goalIds: [goalId, ...otherGoalIds] }) => ({
+        goalId,
+        otherGoalIds,
+        kind: 'badge' as const,
+        badge: id,
+      }));
+
+    if (events.length > 0) {
+      await tx.insert(event).values(events);
+    }
+
+    return unlockedIds;
+  });
 
   return BADGES.filter(({ id }) => ids.has(id)).map(({ id, name, mark }) => ({ id, name, mark }));
 };
