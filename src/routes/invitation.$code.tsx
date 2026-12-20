@@ -7,13 +7,53 @@ import { HomeButton } from '@/components/layout/not-found';
 import { Button } from '@/components/ui/button';
 import { AccountButtons } from '@/features/auth/components/account-buttons';
 import { acceptInvitation, fetchInvitation } from '@/features/friends/actions/invitation';
+import { isChallenge } from '@/features/goals/lib/goal-season';
+import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import { GroupInvitation } from '@/features/groups/components/group-invitation';
 import { pageTitle } from '@/lib/site';
+
+const previewOf = (invitation: Awaited<ReturnType<typeof fetchInvitation>>) => {
+  if ('name' in invitation) {
+    return {
+      title: `${invitation.name} te défie`,
+      description: 'Rejoins-moi sur Chiche pour tenir nos résolutions. Chiche ?',
+    };
+  }
+
+  if (invitation.status !== 'group' || invitation.group.status !== 'open') {
+    return;
+  }
+
+  const { group } = invitation;
+
+  return {
+    title: `${group.creator} te défie : ${group.title}`,
+    description: `${
+      group.endDate !== null && isChallenge(group)
+        ? `Du ${longDate(group.startDate)} au ${longDate(group.endDate)}`
+        : targetLabel(group)
+    }, à plusieurs. Chiche ?`,
+  };
+};
 
 export const Route = createFileRoute('/invitation/$code')({
   preloadStaleTime: 0,
   loader: async ({ params }) => fetchInvitation({ data: params }),
-  head: () => ({ meta: [{ title: pageTitle('Invitation') }] }),
+  head: ({ loaderData }) => {
+    const preview = loaderData && previewOf(loaderData);
+
+    return {
+      meta: [
+        { title: pageTitle('Invitation') },
+        ...(preview
+          ? [
+              { property: 'og:title', content: preview.title },
+              { property: 'og:description', content: preview.description },
+            ]
+          : []),
+      ],
+    };
+  },
   component: InvitationPage,
 });
 
