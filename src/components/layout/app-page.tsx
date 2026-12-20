@@ -12,6 +12,7 @@ export function AppPage({ children }: PropsWithChildren) {
       >
         <ul className="mx-auto flex max-w-md">
           <NavItem to="/">Objectifs</NavItem>
+          <NavItem to="/amis">Amis</NavItem>
           <NavItem to="/badges">Badges</NavItem>
         </ul>
       </nav>
@@ -19,7 +20,7 @@ export function AppPage({ children }: PropsWithChildren) {
   );
 }
 
-function NavItem({ to, children }: PropsWithChildren<{ to: '/' | '/badges' }>) {
+function NavItem({ to, children }: PropsWithChildren<{ to: '/' | '/amis' | '/badges' }>) {
   return (
     <li className="flex-1">
       <Link

@@ -20,11 +20,11 @@ export const goalCard = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
 
 /** Create a user, then sign them in on `page` with the link that confirms their address. */
-export const signInAsNewUser = async (page: Page, db: Database) => {
+export const signInAsNewUser = async (page: Page, db: Database, name = 'Camille') => {
   const id = crypto.randomUUID();
   const email = `${id}@example.com`;
 
-  await db.insert(user).values({ id, name: 'Camille', email });
+  await db.insert(user).values({ id, name, email });
 
   const token = await createEmailVerificationToken(E2E_AUTH_SECRET, email);
 

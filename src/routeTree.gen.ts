@@ -10,11 +10,13 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AmisRouteImport } from './routes/amis'
 import { Route as BadgesRouteImport } from './routes/badges'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
+import { Route as InvitationCodeRouteImport } from './routes/invitation.$code'
 import { Route as ObjectifsGoalIdRouteImport } from './routes/objectifs/$goalId'
 import { Route as ObjectifsNouveauRouteImport } from './routes/objectifs/nouveau'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -22,6 +24,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AmisRoute = AmisRouteImport.update({
+  id: '/amis',
+  path: '/amis',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BadgesRoute = BadgesRouteImport.update({
@@ -49,6 +56,11 @@ const ReinitialiserMotDePasseRoute = ReinitialiserMotDePasseRouteImport.update({
   path: '/reinitialiser-mot-de-passe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvitationCodeRoute = InvitationCodeRouteImport.update({
+  id: '/invitation/$code',
+  path: '/invitation/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ObjectifsGoalIdRoute = ObjectifsGoalIdRouteImport.update({
   id: '/objectifs/$goalId',
   path: '/objectifs/$goalId',
@@ -67,22 +79,26 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/amis': typeof AmisRoute
   '/badges': typeof BadgesRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/amis': typeof AmisRoute
   '/badges': typeof BadgesRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -90,11 +106,13 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/amis': typeof AmisRoute
   '/badges': typeof BadgesRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
+  '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -103,33 +121,39 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/amis'
     | '/badges'
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/amis'
     | '/badges'
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
   id:
     | '__root__'
     | '/'
+    | '/amis'
     | '/badges'
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
+    | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
     | '/api/auth/$'
@@ -137,11 +161,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AmisRoute: typeof AmisRoute
   BadgesRoute: typeof BadgesRoute
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
+  InvitationCodeRoute: typeof InvitationCodeRoute
   ObjectifsGoalIdRoute: typeof ObjectifsGoalIdRoute
   ObjectifsNouveauRoute: typeof ObjectifsNouveauRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -154,6 +180,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/amis': {
+      id: '/amis'
+      path: '/amis'
+      fullPath: '/amis'
+      preLoaderRoute: typeof AmisRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/badges': {
@@ -191,6 +224,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReinitialiserMotDePasseRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invitation/$code': {
+      id: '/invitation/$code'
+      path: '/invitation/$code'
+      fullPath: '/invitation/$code'
+      preLoaderRoute: typeof InvitationCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/objectifs/$goalId': {
       id: '/objectifs/$goalId'
       path: '/objectifs/$goalId'
@@ -217,11 +257,13 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AmisRoute: AmisRoute,
   BadgesRoute: BadgesRoute,
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
+  InvitationCodeRoute: InvitationCodeRoute,
   ObjectifsGoalIdRoute: ObjectifsGoalIdRoute,
   ObjectifsNouveauRoute: ObjectifsNouveauRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

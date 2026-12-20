@@ -1,15 +1,20 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute, retainSearchParams } from '@tanstack/react-router';
 
 import { AuthPage } from '@/components/layout/auth-page';
 import { SignInForm } from '@/features/auth/components/sign-in-form';
 import { pageTitle } from '@/lib/site';
+import { InvitationSearchSchema } from '@/schemas/friend';
 
 export const Route = createFileRoute('/connexion')({
+  validateSearch: InvitationSearchSchema,
+  search: { middlewares: [retainSearchParams(['invitation'])] },
   head: () => ({ meta: [{ title: pageTitle('Connexion') }] }),
   component: SignInPage,
 });
 
 function SignInPage() {
+  const { invitation } = Route.useSearch();
+
   return (
     <AuthPage
       title="Te revoilà, chiche ?"
@@ -25,7 +30,7 @@ function SignInPage() {
         </>
       }
     >
-      <SignInForm />
+      <SignInForm invitation={invitation} />
     </AuthPage>
   );
 }

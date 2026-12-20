@@ -1,11 +1,12 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
+import { ConfirmAction } from '@/components/confirm-action';
+import { Failure } from '@/components/failure';
 import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useValidatedForm } from '@/components/validated-form';
-import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
@@ -115,65 +116,18 @@ function EditForm({ goalId, goal, onClose }: { goalId: string; goal: Goal; onClo
 function DropGoal({ goalId }: { goalId: string }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
-  const [isPending, startTransition] = useTransition();
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [hasFailed, setHasFailed] = useState(false);
 
-  const drop = () => {
-    setHasFailed(false);
-
-    startTransition(async () => {
-      try {
+  return (
+    <ConfirmAction
+      trigger="Abandonner l’objectif"
+      question="Déjà ? L’objectif quitte ta liste pour de bon, et tu ne pourras plus rien y noter."
+      cancel="Non, je continue"
+      confirm="Oui, j’abandonne"
+      action={async () => {
         announceBadges(await dropGoal({ data: { goalId } }));
 
         await navigate({ to: '/' });
-      } catch {
-        setHasFailed(true);
-      }
-    });
-  };
-
-  if (!isConfirming) {
-    return (
-      <Button
-        variant="link-muted"
-        onClick={() => {
-          setIsConfirming(true);
-        }}
-      >
-        Abandonner l’objectif
-      </Button>
-    );
-  }
-
-  return (
-    <fieldset className="grid gap-3">
-      <legend className="mb-3">
-        Déjà ? L’objectif quitte ta liste pour de bon, et tu ne pourras plus rien y noter.
-      </legend>
-      {hasFailed && <Failure />}
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button
-          variant="outline"
-          ref={focus}
-          onClick={() => {
-            setIsConfirming(false);
-          }}
-        >
-          Non, je continue
-        </Button>
-        <Button variant="destructive" disabled={isPending} onClick={drop}>
-          Oui, j’abandonne
-        </Button>
-      </div>
-    </fieldset>
-  );
-}
-
-function Failure() {
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {UNEXPECTED_ERROR}
-    </p>
+      }}
+    />
   );
 }
