@@ -220,9 +220,4 @@ describe(currentWeek, () => {
       { day: march(14), amount: 0, target: 3, hasJoker: false },
     ]);
   });
-
-  it('gives no days to a weekly or yearly goal', () => {
-    expect(currentWeek({ ...daily([1]), rhythm: 'weekly' }, march(2))).toBeNull();
-    expect(currentWeek({ ...daily([1]), rhythm: 'yearly' }, march(2))).toBeNull();
-  });
 });

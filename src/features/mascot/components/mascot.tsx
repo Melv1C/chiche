@@ -5,15 +5,15 @@ import type { Mood } from '@/features/mascot/lib/mood';
 const BODY =
   'M98 28C88 15 101 3 120 8 113 17 117 24 127 30 166 39 184 72 180 110 176 152 142 177 101 177 59 177 24 152 21 110 18 70 48 32 98 28Z';
 
-const MOODS: Record<Mood, { label: string; arms: string; face: React.ReactNode }> = {
+const MOODS: Record<Mood, { label: string; arms?: string; face: React.ReactNode }> = {
   mocking: {
     label: 'moqueur',
-    arms: 'M26 124Q2 136 12 152T40 150M174 124Q198 136 188 152T160 150',
     face: (
       <>
         <Eye x={72} lid={23} />
         <Eye x={128} lid={17} />
         <path d="M110 66q18-12 36 0M54 78l32 2M78 133q30 14 50-9q3-4 0-8" />
+        <path d="M26 124Q2 136 12 152T40 150M174 124Q198 136 188 152T160 150" strokeWidth="7" />
       </>
     ),
   },
