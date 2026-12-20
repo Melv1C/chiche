@@ -2,6 +2,7 @@ import { Link, createFileRoute, retainSearchParams } from '@tanstack/react-route
 
 import { AuthPage } from '@/components/layout/auth-page';
 import { SignUpForm } from '@/features/auth/components/sign-up-form';
+import { InstallCard } from '@/features/install/components/install-card';
 import { pageTitle } from '@/lib/site';
 import { InvitationSearchSchema } from '@/schemas/friend';
 
@@ -26,6 +27,7 @@ function SignUpPage() {
           </Link>
         </>
       }
+      bottom={!invitation && <InstallCard />}
     >
       <SignUpForm invitation={invitation} />
     </AuthPage>

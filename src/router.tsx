@@ -3,8 +3,13 @@ import { createRouter } from '@tanstack/react-router';
 import { NotFound } from '@/components/layout/not-found';
 import { PageLoading } from '@/components/layout/page-loading';
 import { RouteError } from '@/components/layout/route-error';
+import { listenForInstallDialog } from '@/features/install/lib/use-install-prompt';
 
 import { routeTree } from './routeTree.gen';
+
+if (typeof window !== 'undefined') {
+  listenForInstallDialog();
+}
 
 export function getRouter() {
   return createRouter({

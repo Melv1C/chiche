@@ -10,6 +10,7 @@ import { fetchHome } from '@/features/goals/actions/goals';
 import { GoalCard } from '@/features/goals/components/goal-card';
 import { PastGoals } from '@/features/goals/components/past-goals';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
+import { InstallCard } from '@/features/install/components/install-card';
 import { Mascot } from '@/features/mascot/components/mascot';
 import { lineFor } from '@/features/mascot/lib/lines';
 import { moodOn, type Mood } from '@/features/mascot/lib/mood';
@@ -50,6 +51,7 @@ function HomePage() {
             <Link to="/objectifs/nouveau">Créer mon premier objectif</Link>
           </Button>
         </div>
+        <InstallCard />
         <ReceivedReactions events={received} />
         <Feed firstPage={feed} />
         <SignOutButton />
@@ -118,6 +120,7 @@ function MainScreen() {
           <Button asChild variant="outline" size="lg">
             <Link to="/objectifs/nouveau">Ajouter un objectif</Link>
           </Button>
+          <InstallCard />
           <ReceivedReactions events={received} />
           <Feed firstPage={feed} />
           <SignOutButton />

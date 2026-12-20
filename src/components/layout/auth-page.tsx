@@ -5,10 +5,12 @@ export function AuthPage({
   title,
   children,
   footer,
+  bottom,
 }: {
   title: string;
   children: ReactNode;
   footer?: ReactNode;
+  bottom?: ReactNode;
 }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-10">
@@ -16,6 +18,7 @@ export function AuthPage({
       <h1 className="text-center font-display text-3xl">{title}</h1>
       {children}
       <p className="text-center text-sm text-muted-foreground">{footer}</p>
+      {bottom}
     </main>
   );
 }
