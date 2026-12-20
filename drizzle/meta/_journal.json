@@ -92,6 +92,13 @@
       "when": 1797786935859,
       "tag": "0012_numerous_tigra",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797806174853,
+      "tag": "0013_left_jazinda",
+      "breakpoints": true
     }
   ]
 }

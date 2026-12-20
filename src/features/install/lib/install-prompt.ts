@@ -11,6 +11,13 @@ interface Device {
   now: number;
 }
 
+/** Whether a card closed at `closedAt` stays hidden at `now`. */
+export const isStillClosed = (closedAt: number, now: number) => now - closedAt < CLOSED_FOR_MS;
+
+/** Whether the device is an iPhone or an iPad, including an iPad that reports itself as a Mac. */
+export const isAppleMobile = (userAgent: string, maxTouchPoints: number) =>
+  (userAgent.includes('Macintosh') && maxTouchPoints > 1) || /iPhone|iPad/u.test(userAgent);
+
 /** How this device installs Chiche: with the share menu's steps or the browser's dialog, if at all. */
 export const installPrompt = ({
   userAgent,
@@ -20,13 +27,11 @@ export const installPrompt = ({
   closedAt,
   now,
 }: Device) => {
-  if (isInstalled || now - closedAt < CLOSED_FOR_MS) {
+  if (isInstalled || isStillClosed(closedAt, now)) {
     return null;
   }
 
-  const isIpadAsMac = userAgent.includes('Macintosh') && maxTouchPoints > 1;
-
-  if (isIpadAsMac || /iPhone|iPad/u.test(userAgent)) {
+  if (isAppleMobile(userAgent, maxTouchPoints)) {
     return 'steps';
   }
 

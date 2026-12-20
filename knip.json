@@ -6,5 +6,6 @@
     "scripts/{preflight,worktree-setup,e2e-database,migrate}.ts"
   ],
   "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts", "e2e/**/*.ts"],
-  "ignore": ["src/components/ui/**"]
+  "ignore": ["src/components/ui/**"],
+  "ignoreBinaries": ["openssl"]
 }
