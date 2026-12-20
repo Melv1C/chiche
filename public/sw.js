@@ -11,9 +11,7 @@ self.addEventListener('notificationclick', event => {
     self.clients
       .matchAll({ type: 'window' })
       .then(([client]) =>
-        client
-          ? client.navigate('/').then(opened => opened?.focus())
-          : self.clients.openWindow('/'),
+        client ? Promise.all([client.focus(), client.navigate('/')]) : self.clients.openWindow('/'),
       ),
   );
 });
