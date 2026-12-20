@@ -68,9 +68,25 @@ test('a user creates a first goal, logs progress over the target and undoes it',
 
   await expect(card.getByText('3 sur 2 séances cette semaine')).toBeVisible();
 
+  const { promise: undoSent, resolve: sendUndo } = Promise.withResolvers<undefined>();
+
+  await page.route(
+    '**/_serverFn/**',
+    async route => {
+      await undoSent;
+
+      await route.continue();
+    },
+    { times: 1 },
+  );
+
   await card.getByRole('button', { name: 'Annuler' }).click();
 
   await expect(card.getByText('2 sur 2 séances cette semaine')).toBeVisible();
+
+  await expect(card.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+
+  sendUndo(undefined);
 
   await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
 

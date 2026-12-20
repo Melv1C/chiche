@@ -65,7 +65,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   const { amount, share } = progress;
   const announceBadges = useAnnounceBadges();
   const [undoableAdds, setUndoableAdds] = useState<{ day: string; amount: number }[]>([]);
-  const [isFinishing, setIsFinishing] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [hasFailed, setHasFailed] = useState(false);
 
   const change = (count: number) => {
@@ -75,7 +75,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
     }));
   };
 
-  const add = async (added: 'one' | 'missing') => {
+  const add = (added: 'one' | 'missing') => {
     const count = added === 'one' ? 1 : goal.target - amount;
 
     setHasFailed(false);
@@ -84,22 +84,24 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
 
     onAdd(amount + count >= goal.target);
 
-    try {
-      const { badges, ...undoable } = await addToday({ data: { goalId: goal.id, added } });
+    startTransition(async () => {
+      try {
+        const { badges, ...undoable } = await addToday({ data: { goalId: goal.id, added } });
 
-      setUndoableAdds(adds => [...adds, undoable]);
+        setUndoableAdds(adds => [...adds, undoable]);
 
-      announceBadges(badges);
-    } catch {
-      change(-count);
+        announceBadges(badges);
+      } catch {
+        change(-count);
 
-      onTakeBack();
+        onTakeBack();
 
-      setHasFailed(true);
-    }
+        setHasFailed(true);
+      }
+    });
   };
 
-  const undo = async (undoable: { day: string; amount: number }) => {
+  const undo = (undoable: { day: string; amount: number }) => {
     setHasFailed(false);
 
     change(-undoable.amount);
@@ -108,23 +110,17 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
 
     onTakeBack();
 
-    try {
-      await undoAdd({ data: { goalId: goal.id, ...undoable } });
-    } catch {
-      change(undoable.amount);
+    startTransition(async () => {
+      try {
+        await undoAdd({ data: { goalId: goal.id, ...undoable } });
+      } catch {
+        change(undoable.amount);
 
-      setUndoableAdds(adds => [...adds, undoable]);
+        setUndoableAdds(adds => [...adds, undoable]);
 
-      setHasFailed(true);
-    }
-  };
-
-  const finish = async () => {
-    setIsFinishing(true);
-
-    await add('missing');
-
-    setIsFinishing(false);
+        setHasFailed(true);
+      }
+    });
   };
 
   const lastAdd = undoableAdds.at(-1);
@@ -140,10 +136,10 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
         lastAdd !== undefined && (
           <Button
             variant="ghost"
-            disabled={isFinishing}
+            disabled={isPending}
             aria-label={`Annuler : ${goal.title}`}
             onClick={() => {
-              void undo(lastAdd);
+              undo(lastAdd);
             }}
           >
             Annuler
@@ -155,7 +151,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
         size="round"
         aria-label={`+1 : ${goal.title}`}
         onClick={() => {
-          void add('one');
+          add('one');
         }}
       >
         +1
@@ -165,7 +161,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
           size="lg"
           aria-label={`Fait : ${goal.title}`}
           onClick={() => {
-            void finish();
+            add('missing');
           }}
         >
           Fait
