@@ -3,7 +3,7 @@ import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-r
 import { type PropsWithChildren, useEffect } from 'react';
 
 import { BadgeAnnouncer } from '@/features/badges/components/badge-announcer';
-import { SITE_DESCRIPTION, SITE_NAME } from '@/lib/site';
+import { SITE_DESCRIPTION, SITE_NAME, previewImage } from '@/lib/site';
 
 import appCss from '@/styles.css?url';
 
@@ -17,6 +17,10 @@ export const Route = createRootRoute({
       { name: 'apple-mobile-web-app-title', content: SITE_NAME },
       { title: SITE_NAME },
       { name: 'description', content: SITE_DESCRIPTION },
+      { property: 'og:title', content: SITE_NAME },
+      { property: 'og:description', content: SITE_DESCRIPTION },
+      { property: 'og:image', content: previewImage() },
+      { name: 'twitter:card', content: 'summary_large_image' },
     ],
     links: [
       { rel: 'stylesheet', href: appCss },
