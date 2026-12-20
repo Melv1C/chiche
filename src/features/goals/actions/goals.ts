@@ -6,7 +6,7 @@ import { changeGoal } from '@/features/feed/lib/change-goal';
 import { finalScore } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
-import { insertGoal } from '@/features/goals/lib/insert-goal';
+import { insertNewGoal } from '@/features/goals/lib/insert-goal';
 import { periodOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
@@ -15,7 +15,6 @@ import { isCreatorOf, targetToKeep } from '@/features/groups/lib/new-year';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
-import { goalGroup } from '@/lib/db/group-schema';
 import { user } from '@/lib/db/schema';
 import { AddSchema, NewGoalSchema, UndoAddSchema } from '@/schemas/goal';
 
@@ -102,7 +101,7 @@ export const fetchOpenSeasons = createServerFn({ method: 'GET' }).handler(async 
 /** Create a goal, alone or with its group. Returns it with the badges this unlocks. */
 export const createGoal = createServerFn({ method: 'POST' })
   .validator(NewGoalSchema)
-  .handler(async ({ data: { target, year, membership, ...values } }) => {
+  .handler(async ({ data: { target, year, ...values } }) => {
     const { id: userId } = await requireUser();
 
     const today = brusselsDay(new Date());
@@ -115,18 +114,9 @@ export const createGoal = createServerFn({ method: 'POST' })
 
     const startDate = startDateIn(season, today);
 
-    const goalId = await db.transaction(async tx => {
-      const [group] =
-        membership === 'group'
-          ? await tx.insert(goalGroup).values({ code: crypto.randomUUID() }).returning()
-          : [];
-
-      return insertGoal(
-        { ...values, userId, groupId: group?.id, startDate },
-        [{ appliesFrom: startDate, target }],
-        tx,
-      );
-    });
+    const goalId = await insertNewGoal({ ...values, userId, startDate }, [
+      { appliesFrom: startDate, target },
+    ]);
 
     return { goalId, badges: await unlockBadges(userId) };
   });

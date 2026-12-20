@@ -1,10 +1,11 @@
 import '@tanstack/react-start/server-only';
 import { and, eq, inArray, isNull, type AnyColumn, type SQL } from 'drizzle-orm';
 
-import { isRunning, waitsForChoice } from '@/features/goals/lib/goal-season';
-import { currentProgress, currentStreak, targetOn } from '@/features/goals/lib/progress';
+import { challengeScore, currentChallenge } from '@/features/goals/lib/challenge';
+import { editableDays, isRunning, waitsForChoice } from '@/features/goals/lib/goal-season';
+import { currentProgress, currentStreak } from '@/features/goals/lib/progress';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
-import { isReached } from '@/features/goals/lib/target';
+import { isReached, shownTarget } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
@@ -21,7 +22,7 @@ export const groupsOf = (userId: string | AnyColumn) =>
     .from(goal)
     .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
 
-/** The members of the groups that match `filter`, in the order they joined: the first one of a group is its creator. */
+/** The members of the groups that match `filter`, in the order they joined: the first one of a group is its creator. Those of a challenge stay until its corrections are over. */
 export const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
   const goals = await tx.query.goal.findMany({
     where: and(filter, isNull(goal.droppedAt)),
@@ -33,10 +34,13 @@ export const findMembers = async (filter: SQL, today: string, tx: Database = db)
     },
   });
 
-  return goals.filter(item => isRunning(item, today) || waitsForChoice(item, today));
+  return goals.filter(
+    item =>
+      isRunning(item, today) || waitsForChoice(item, today) || editableDays(item, today).length > 0,
+  );
 };
 
-/** What a new member of a group gets, and whether the user may join: not twice, nor once the goal is over or the group full. */
+/** What a new member of a group gets, its `targets` never to be sent, and whether the user may join: not twice, nor once the goal is over or the group full. */
 export const groupToJoin = async (groupId: string, userId: string | undefined, tx?: Database) => {
   const today = brusselsDay(new Date());
 
@@ -58,7 +62,7 @@ export const groupToJoin = async (groupId: string, userId: string | undefined, t
     return { status: 'full' as const };
   }
 
-  const { title, unit, rhythm, targets } = model;
+  const { title, unit, rhythm, endDate } = model;
   const startDate = model.startDate > today ? model.startDate : today;
 
   return {
@@ -66,11 +70,20 @@ export const groupToJoin = async (groupId: string, userId: string | undefined, t
     creator: members[0].user.name,
     startDate,
     season: seasonOn(startDate, today),
-    target: targetOn(targets, startDate),
+    endDate,
+    hasStarted: model.startDate <= today,
+    target: shownTarget(model, today),
+    targets: model.targets.map(({ appliesFrom, target }) => ({ appliesFrom, target })),
     title,
     unit,
     rhythm,
   };
+};
+
+const scoreOf = (item: Parameters<typeof currentChallenge>[0], today: string) => {
+  const challenge = currentChallenge(item, today);
+
+  return challenge && challengeScore(challenge);
 };
 
 /** The group's link and its members with their progress: the user first, then the others by first name. */
@@ -86,13 +99,14 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
     isCreator: members[0]?.userId === userId,
     link: new URL(`/invitation/${code}`, env.BASE_URL).href,
     members: members
-      .filter(item => isRunning(item, today))
+      .filter(item => !waitsForChoice(item, today))
       .map(item => ({
         id: item.id,
         name: item.user.name,
         isMe: item.userId === userId,
-        progress: currentProgress(item, today),
+        progress: { amount: currentProgress(item, today).amount, target: shownTarget(item, today) },
         streak: currentStreak(item, today)?.streak ?? 0,
+        score: scoreOf(item, today),
       }))
       .toSorted((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name, 'fr')),
   };

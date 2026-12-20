@@ -37,6 +37,7 @@ const visibilityLabel = ({ visibility, group }: Goal) => {
 export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
   const isChallenge = goal.endDate !== null;
+  const isOver = goal.endDate !== null && goal.endDate < goal.today;
   const dropLabel = isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif';
 
   const close = () => {
@@ -62,7 +63,9 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
             isGroup={goal.group !== null}
             trigger={goal.group ? 'Quitter le groupe' : dropLabel}
           />
-          {goal.group?.isCreator === true && <StopGroup goalId={goalId} />}
+          {goal.group?.isCreator === true && !isOver && (
+            <StopGroup goalId={goalId} isChallenge={isChallenge} />
+          )}
         </>
       ) : (
         <Button
@@ -96,6 +99,7 @@ export function EditForm({
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
   const isMember = goal.group?.isCreator === false;
+  const shared = goal.endDate ? 'la promesse' : 'la promesse et l’objectif';
 
   const form = useValidatedForm(EditGoalSchema, async data => {
     setHasFailed(false);
@@ -138,9 +142,8 @@ export function EditForm({
       )}
       <VisibilityField defaultValue={goal.visibility} isGroup={goal.group !== null} />
       <p className="text-sm text-muted-foreground">
-        {isMember && 'Seul le créateur du groupe change la promesse et l’objectif.'}
-        {goal.group?.isCreator === true &&
-          'La promesse et l’objectif changent pour tout le groupe. '}
+        {isMember && `Seul le créateur du groupe change ${shared}. `}
+        {goal.group?.isCreator === true && `Tu changes ${shared} pour tout le groupe. `}
         {goal.endDate && 'Les jours et les quantités d’un défi ne changent pas.'}
         {!isMember && !goal.endDate && (
           <>
@@ -197,14 +200,14 @@ export function DropGoal({
   );
 }
 
-function StopGroup({ goalId }: { goalId: string }) {
+function StopGroup({ goalId, isChallenge }: { goalId: string; isChallenge: boolean }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
 
   return (
     <ConfirmAction
       trigger="Arrêter pour tout le monde"
-      question="On arrête tout ? L’objectif quitte la liste de chaque membre pour de bon."
+      question={`On arrête tout ? ${isChallenge ? 'Le défi' : 'L’objectif'} quitte la liste de chaque membre pour de bon.`}
       cancel="Non, on continue"
       confirm="Oui, on arrête"
       action={async () => {

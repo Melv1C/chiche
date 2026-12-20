@@ -15,6 +15,7 @@ import { challengeSundays, nextMondays } from '@/features/goals/lib/challenge-we
 import { addDays } from '@/features/goals/lib/season';
 import { ChallengePlanSchema, NewChallengeSchema } from '@/schemas/challenge';
 
+import { MembershipField } from './membership-field';
 import { VisibilityField } from './visibility-field';
 
 const previewText = (values: Record<string, unknown>) => {
@@ -73,6 +74,7 @@ export function NewChallengeForm({ today }: { today: string }) {
     min: 5,
     max: 20,
     restDays: 'no',
+    membership: 'solo',
   };
 
   const [values, setValues] = useState(defaults);
@@ -82,9 +84,13 @@ export function NewChallengeForm({ today }: { today: string }) {
     setHasFailed(false);
 
     try {
-      announceBadges(await createChallenge({ data }));
+      const { goalId, badges } = await createChallenge({ data });
 
-      await navigate({ to: '/' });
+      announceBadges(badges);
+
+      await (data.membership === 'group'
+        ? navigate({ to: '/objectifs/$goalId', params: { goalId } })
+        : navigate({ to: '/' }));
     } catch {
       setHasFailed(true);
     }
@@ -234,7 +240,8 @@ export function NewChallengeForm({ today }: { today: string }) {
           />
         </Fragment>
       )}
-      <VisibilityField />
+      <MembershipField />
+      <VisibilityField isGroup={values.membership === 'group'} />
       <p aria-live="polite" className="font-semibold wrap-break-word">
         {previewText(values)}
       </p>

@@ -10,11 +10,21 @@ import { AccountButtons } from '@/features/auth/components/account-buttons';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchInvitation } from '@/features/friends/actions/invitation';
 import { VisibilityField } from '@/features/goals/components/visibility-field';
-import { targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import { joinGroup } from '@/features/groups/actions/join-group';
 import { JoinGroupSchema } from '@/schemas/group';
 
 type Group = Extract<Awaited<ReturnType<typeof fetchInvitation>>, { status: 'group' }>['group'];
+
+const effortLabel = ({ target, unit, rhythm, hasStarted }: Extract<Group, { status: 'open' }>) => {
+  const isWeekly = rhythm === 'weekly';
+
+  if (!hasStarted) {
+    return `Un effort par ${isWeekly ? 'semaine' : 'jour'}, compté en ${unit}.`;
+  }
+
+  return `${isWeekly ? 'Cette semaine' : 'Aujourd’hui'} : ${target === 0 ? 'repos' : `${target} ${unit}`}.`;
+};
 
 /** What a group's link shows: the goal to join, or why the visitor cannot. */
 export function GroupInvitation({
@@ -65,8 +75,11 @@ export function GroupInvitation({
       actions={isSignedIn ? <JoinForm code={code} /> : <AccountButtons invitation={code} />}
     >
       <span className="block font-semibold wrap-break-word text-foreground">
-        {group.title} : {targetLabel(group)}
+        {group.endDate === null
+          ? `${group.title} : ${targetLabel(group)}`
+          : `${group.title}, du ${longDate(group.startDate)} au ${longDate(group.endDate)}`}
       </span>
+      {group.endDate !== null && <span className="block">{effortLabel(group)}</span>}
       Les membres du groupe voient ton prénom et ta progression sur cet objectif, rien d’autre.
     </FullPageMessage>
   );

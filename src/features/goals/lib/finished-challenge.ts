@@ -11,13 +11,14 @@ export const finalScore = (goal: Goal) => {
   return challenge && challengeScore(challenge);
 };
 
-/** Whether a challenge has reached its last day or week, with none missed. `targets` go from oldest to newest. */
+/** Whether a challenge has reached its last day or week, at least one reached and none missed. `targets` go from oldest to newest. */
 export const isPerfect = (goal: Goal, today: string) => {
   const challenge = currentChallenge(goal, today);
 
   return (
     challenge !== null &&
     challenge.periods.length === challenge.length &&
+    challenge.periods.some(isReached) &&
     challenge.periods.every(period => period.target === 0 || isReached(period))
   );
 };

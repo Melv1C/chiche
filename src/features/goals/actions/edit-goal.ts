@@ -81,6 +81,15 @@ export const editGoal = createServerFn({ method: 'POST' })
 
     const today = brusselsDay(new Date());
 
+    const hasWrongTarget =
+      found.endDate === null
+        ? found.groupId === null && edit.target === undefined
+        : edit.target !== undefined;
+
+    if (hasWrongTarget) {
+      throw new Error('Only a goal without an end date changes its target');
+    }
+
     if (found.groupId !== null && (edit.title !== undefined || edit.target !== undefined)) {
       return changeGroup(goalId, async (database, { members }) => {
         for (const member of members) {
@@ -100,10 +109,6 @@ export const editGoal = createServerFn({ method: 'POST' })
           );
         }
       });
-    }
-
-    if (found.groupId === null && (edit.target === undefined) !== (found.endDate !== null)) {
-      throw new Error('Only a goal without an end date changes its target');
     }
 
     await applyEdit(found, edit, { day: today });

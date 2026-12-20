@@ -38,7 +38,7 @@ export function ChallengeSummary({ summary }: { summary: Summary }) {
       <h2 id={`summary-${id}`} className="text-xl font-bold wrap-break-word">
         Défi terminé : {title}
       </h2>
-      <p className="font-display text-3xl">{scoreLabel(rhythm, score)}</p>
+      <p className="font-display text-3xl first-letter:uppercase">{scoreLabel(rhythm, score)}</p>
       <p className="text-muted-foreground">{lineForScore(score)}</p>
       {hasFailed && <Failure />}
       <div className="flex flex-wrap items-center gap-2">

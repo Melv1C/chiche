@@ -61,9 +61,9 @@ const RandomSchema = PeriodSchema.safeExtend({
 
 export const ChallengePlanSchema = z.discriminatedUnion('model', [IncreasingSchema, RandomSchema]);
 
-const { title, unit, visibility } = NewGoalSchema.shape;
+const { title, unit, visibility, membership } = NewGoalSchema.shape;
 
 export const NewChallengeSchema = z.discriminatedUnion('model', [
-  IncreasingSchema.safeExtend({ title, unit, visibility }),
-  RandomSchema.safeExtend({ title, unit, visibility }),
+  IncreasingSchema.safeExtend({ title, unit, visibility, membership }),
+  RandomSchema.safeExtend({ title, unit, visibility, membership }),
 ]);

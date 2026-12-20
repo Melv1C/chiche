@@ -2,6 +2,7 @@ import '@tanstack/react-start/server-only';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
+import { goalGroup } from '@/lib/db/group-schema';
 
 /** Save a new goal with its targets, from oldest to newest, and tell friends when it is public, and its group if any. Returns its id. */
 export const insertGoal = async (
@@ -23,4 +24,18 @@ export const insertGoal = async (
     }
 
     return goalId;
+  });
+
+/** Save a new goal, alone or with the group it starts. Returns its id. */
+export const insertNewGoal = async (
+  { membership, ...values }: typeof goal.$inferInsert & { membership: 'solo' | 'group' },
+  targets: Parameters<typeof insertGoal>[1],
+) =>
+  db.transaction(async tx => {
+    const [group] =
+      membership === 'group'
+        ? await tx.insert(goalGroup).values({ code: crypto.randomUUID() }).returning()
+        : [];
+
+    return insertGoal({ ...values, groupId: group?.id }, targets, tx);
   });

@@ -70,7 +70,7 @@ export const challengePreview = (plan: Plan) => {
 
 /**
  * The number of days or weeks of a challenge, the current one, and each one that has come, oldest
- * first. Null for another goal.
+ * first. Null for another goal. The week of a late arrival counts while it runs, then only if it is done.
  * `targets` go from oldest to newest.
  */
 export const currentChallenge = (
@@ -94,14 +94,16 @@ export const currentChallenge = (
   }
 
   const amounts = amountsByPeriod({ rhythm, entries });
-  const periods = periodsBetween(rhythm, startDate, endDate);
+  const current = PERIOD_START[rhythm](today);
+
+  const periods = periodsBetween(rhythm, PERIOD_START[rhythm](startDate), endDate)
+    .map(day => ({ day, amount: amounts.get(day) ?? 0, target: targetOn(targets, day) }))
+    .filter(period => period.day >= startDate || period.day === current || isReached(period));
 
   return {
     length: periods.length,
-    current: PERIOD_START[rhythm](today),
-    periods: periods
-      .filter(day => day <= today)
-      .map(day => ({ day, amount: amounts.get(day) ?? 0, target: targetOn(targets, day) })),
+    current,
+    periods: periods.filter(({ day }) => day <= today),
   };
 };
 

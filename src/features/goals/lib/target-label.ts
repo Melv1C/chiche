@@ -15,11 +15,14 @@ export const progressLabel = ({ target, unit, rhythm, season }: Goal, amount: nu
     ? 'Repos'
     : `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
 
-/** A score, such as « 27 jours sur 30 ». */
+/** A score, such as « 27 jours sur 30 ». A late member may have nothing that counts. */
 export const scoreLabel = (
   rhythm: Goal['rhythm'],
   { done, total }: { done: number; total: number },
-) => `${done} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${done > 1 ? 's' : ''} sur ${total}`;
+) =>
+  total === 0
+    ? 'rien à compter'
+    : `${done} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${done > 1 ? 's' : ''} sur ${total}`;
 
 /** A streak, such as « 3 jours de suite ». */
 export const streakLabel = (rhythm: Goal['rhythm'], streak: number) =>
