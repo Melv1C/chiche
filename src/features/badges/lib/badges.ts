@@ -1,3 +1,4 @@
+import { isPerfect } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import {
   currentProgress,
@@ -134,6 +135,15 @@ export const BADGES: Badge[] = [
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 1)),
   },
   {
+    id: 'defi-releve',
+    name: 'Défi relevé',
+    mark: 'FIN',
+    description:
+      'Termine un défi sans rien manquer. Les jours de repos sont permis, je ne suis pas un monstre.',
+    earnedBy: (goals, today) =>
+      goals.find(goal => isPerfect({ ...goal, endDate: goal.endDate ?? null }, today)),
+  },
+  {
     id: 'pois-sauteur',
     name: 'Pois sauteur',
     mark: '★',
@@ -155,10 +165,10 @@ export const BADGES: Badge[] = [
           targetOn(goal.targets, today) > 0,
       );
 
-      const isPerfect =
+      const areAllReached =
         current.length >= 3 && current.every(goal => isReached(currentProgress(goal, today)));
 
-      return isPerfect ? current.toReversed() : undefined;
+      return areAllReached ? current.toReversed() : undefined;
     },
   },
   {

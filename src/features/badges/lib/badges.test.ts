@@ -55,8 +55,8 @@ const keptYearly = (amount: number) =>
   });
 
 describe(earnedBadges, () => {
-  it('knows 12 badges, 3 of them secret', () => {
-    expect(new Set(BADGES.map(({ id }) => id)).size).toBe(12);
+  it('knows 13 badges, 3 of them secret', () => {
+    expect(new Set(BADGES.map(({ id }) => id)).size).toBe(13);
     expect(BADGES.filter(({ isSecret }) => isSecret)).toHaveLength(3);
   });
 
@@ -123,6 +123,25 @@ describe(earnedBadges, () => {
     expect(badges).not.toContain('une-semaine-pile');
     expect(badges).not.toContain('un-mois-sans-excuse');
     expect(badges).not.toContain('pois-sauteur');
+  });
+
+  it.each([
+    { title: 'every day done, rest days left out', last: 3, today: '2027-03-04', isEarned: true },
+    { title: 'a missed day', last: 1, today: '2027-03-05', isEarned: false },
+    { title: 'rest days still to come', last: 3, today: '2027-03-03', isEarned: false },
+  ])('gives « Défi relevé »: $title, $isEarned', ({ last, today, isEarned }) => {
+    const challenge = goal({
+      endDate: '2027-03-04',
+      targets: [
+        { appliesFrom: '2027-03-01', target: 2 },
+        { appliesFrom: '2027-03-02', target: 0 },
+        { appliesFrom: '2027-03-03', target: 3 },
+        { appliesFrom: '2027-03-04', target: 0 },
+      ],
+      entries: [...on(MONDAY, 2), ...on('2027-03-03', last)],
+    });
+
+    expect(badgesOf([challenge], today).includes('defi-releve')).toBe(isEarned);
   });
 
   it('gives « À mi-chemin » and « Mission accomplie » for a yearly target only', () => {

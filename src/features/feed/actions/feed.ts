@@ -17,6 +17,7 @@ import {
 import { alias } from 'drizzle-orm/pg-core';
 
 import { eventText, ownEventText } from '@/features/feed/lib/event-text';
+import { postFinalScores } from '@/features/feed/lib/post-final-scores';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { event, reaction } from '@/lib/db/event-schema';
@@ -60,6 +61,8 @@ export const fetchFeed = createServerFn({ method: 'GET' })
   .validator(FeedSchema)
   .handler(async ({ data: { before } }) => {
     const { id: userId } = await requireUser();
+
+    await postFinalScores(userId);
 
     const rows = await visibleEvents(
       userId,

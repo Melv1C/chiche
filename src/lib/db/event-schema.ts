@@ -26,10 +26,13 @@ export const event = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
-    kind: text({ enum: ['created', 'reached', 'retargeted', 'badge'] }).notNull(),
-    /** The first day of the period whose target was reached */
+    kind: text({ enum: ['created', 'reached', 'retargeted', 'badge', 'finished'] }).notNull(),
+    /** The first day of the period whose target was reached, or the day after a finished challenge */
     period: date(),
+    /** For a finished challenge, the number of its days or weeks, rest days left out */
     target: integer(),
+    /** The days or weeks done of a finished challenge */
+    done: integer(),
     previousTarget: integer(),
     badge: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -1,9 +1,10 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, gte, isNull, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
-import { acceptsEntries, waitsForChoice } from '@/features/goals/lib/goal-season';
+import { finalScore } from '@/features/goals/lib/finished-challenge';
+import { acceptsEntries, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { insertGoal } from '@/features/goals/lib/insert-goal';
 import { periodOn, targetOn } from '@/features/goals/lib/progress';
@@ -34,7 +35,29 @@ const goalsToChoose = async (userId: string, today: string) => {
     }));
 };
 
-/** The signed-in user's name, goals of this season and the next with today's progress, and goals of last year to keep or drop. */
+const openSummaries = async (userId: string, today: string) => {
+  const challenges = await db.query.goal.findMany({
+    where: and(
+      eq(goal.userId, userId),
+      lt(goal.endDate, today),
+      isNull(goal.summaryClosedAt),
+      isNull(goal.droppedAt),
+    ),
+    orderBy: goal.endDate,
+    with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
+  });
+
+  return challenges.flatMap(item => {
+    const score = finalScore(item);
+    const isEditable = editableDays(item, today).length > 0;
+
+    return score
+      ? [{ id: item.id, title: item.title, rhythm: item.rhythm, score, isEditable }]
+      : [];
+  });
+};
+
+/** The signed-in user's name, goals of this season and the next with today's progress, goals of last year to keep or drop, and finished challenges whose summary is open. */
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
   const user = await requireUser();
 
@@ -45,6 +68,7 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
     today,
     goals: await goalsWithProgress(user.id, today),
     toChoose: await goalsToChoose(user.id, today),
+    summaries: await openSummaries(user.id, today),
   };
 });
 
