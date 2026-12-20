@@ -3,3 +3,15 @@ self.addEventListener('push', event => {
 
   event.waitUntil(self.registration.showNotification(title, { body, icon: '/icon-192.png' }));
 });
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: 'window' })
+      .then(([client]) =>
+        client ? Promise.all([client.focus(), client.navigate('/')]) : self.clients.openWindow('/'),
+      ),
+  );
+});

@@ -50,7 +50,7 @@ export const lint = {
       files: ['src/lib/env/**', 'scripts/**', '*.config.ts'],
       rules: { 'node/no-process-env': 'off' },
     },
-    { files: ['*.config.ts'], rules: { 'import/no-default-export': 'off' } },
+    { files: ['*.config.ts', 'src/server/**'], rules: { 'import/no-default-export': 'off' } },
     { files: ['scripts/**'], rules: { 'node/no-sync': 'off' } },
     { files: ['e2e/**', 'scripts/**'], rules: { 'eslint/no-await-in-loop': 'off' } },
     {
