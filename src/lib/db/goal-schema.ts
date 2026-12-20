@@ -27,9 +27,9 @@ export const goal = pgTable(
       .notNull()
       .default('more'),
     startDate: date().notNull(),
-    /** The last day of a challenge. Other goals have none. */
+    /** The last day of a challenge, or of a shared total between two dates, whose rhythm is yearly. Other goals have none. */
     endDate: date(),
-    /** When the user closed the summary of a finished challenge */
+    /** When the user closed the summary of a finished challenge or total */
     summaryClosedAt: timestamp({ withTimezone: true }),
     droppedAt: timestamp({ withTimezone: true }),
     /** Who stopped this group goal for everyone, until its owner closes the message that says so */

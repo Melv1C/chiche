@@ -1,24 +1,19 @@
 import { addMonths } from '@/features/goals/lib/challenge';
 import { challengeSundays } from '@/features/goals/lib/challenge-weeks';
 import { mondayOf } from '@/features/goals/lib/periods';
-import { addDays, brusselsDay } from '@/features/goals/lib/season';
+import { addDays } from '@/features/goals/lib/season';
 import { z } from '@/lib/zod';
 
 import { NewGoalSchema } from './goal';
+import { DatesSchema } from './new-goal';
 
-const DatesSchema = z.object({
-  rhythm: z.enum(['daily', 'weekly']),
-  startDate: z.iso
-    .date('Choisis un jour')
-    .refine(day => day >= brusselsDay(new Date()), 'Choisis un jour à partir d’aujourd’hui'),
-  endDate: z.iso.date('Choisis un jour'),
-});
+const PlanDatesSchema = DatesSchema.extend({ rhythm: z.enum(['daily', 'weekly']) });
 
 const AmountSchema = NewGoalSchema.shape.target.max(100_000, 'Entre 100 000 au plus');
 
-const hasDates = ({ value }: { value: unknown }) => DatesSchema.safeParse(value).success;
+const hasDates = ({ value }: { value: unknown }) => PlanDatesSchema.safeParse(value).success;
 
-const PeriodSchema = DatesSchema.refine(
+const PeriodSchema = PlanDatesSchema.refine(
   ({ rhythm, startDate, endDate }) => rhythm === 'weekly' || endDate >= addDays(startDate, 6),
   { path: ['endDate'], error: 'Un défi dure au moins 7 jours', when: hasDates },
 )

@@ -126,15 +126,14 @@ export const BADGES: Badge[] = [
     id: 'a-mi-chemin',
     name: 'À mi-chemin',
     mark: '½',
-    description: 'Atteins la moitié d’un objectif annuel, seul ou avec ton groupe.',
+    description: 'Atteins la moitié d’un objectif annuel ou d’un total commun.',
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 0.5)),
   },
   {
     id: 'mission-accomplie',
     name: 'Mission accomplie',
     mark: 'OK',
-    description:
-      'Atteins un objectif annuel en entier, seul ou avec ton groupe. Je demande à voir.',
+    description: 'Atteins un objectif annuel ou un total commun en entier. Je demande à voir.',
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 1)),
   },
   {

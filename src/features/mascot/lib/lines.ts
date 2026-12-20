@@ -52,3 +52,18 @@ export const lineForScore = ({ done, total }: { done: number; total: number }) =
     ? 'Presque. Le mot préféré de ceux qui ratent.'
     : 'Tu as surtout relevé le défi de ne pas le faire.';
 };
+
+/** What the mascot says about a finished total of a group. */
+export const lineForTotal = ({ amount, target }: { amount: number; target: number }) => {
+  if (amount >= target) {
+    return 'Vous l’avez fait. À plusieurs, d’accord, mais quand même.';
+  }
+
+  if (amount === 0) {
+    return 'Zéro, et à plusieurs. Ça, c’est du travail d’équipe.';
+  }
+
+  return amount * 2 >= target
+    ? 'Presque. Chacun comptait sur les autres, j’imagine.'
+    : 'Tout un groupe, et si peu d’élan.';
+};

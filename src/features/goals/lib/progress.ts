@@ -12,15 +12,20 @@ export const targetOn = (targets: Target[], day: string) =>
 
 interface ProgressGoal {
   rhythm: Rhythm;
+  /** The last day of a challenge or of a total between two dates */
+  endDate?: string | null;
   targets: Target[];
   entries: { day: string; amount: number }[];
   /** For a shared total, the entries of the whole group, those of `entries` included */
   groupEntries?: { day: string; amount: number }[];
 }
 
+const periodStart = ({ rhythm, endDate, targets }: ProgressGoal) =>
+  rhythm === 'yearly' && endDate ? () => targets[0].appliesFrom : PERIOD_START[rhythm];
+
 /** The amount and the target of the current day, week or year, for the whole group when they share a total. `targets` go from oldest to newest. */
 export const currentProgress = (goal: ProgressGoal, today: string) => {
-  const start = PERIOD_START[goal.rhythm](today);
+  const start = periodStart(goal)(today);
 
   return {
     amount: (goal.groupEntries ?? goal.entries)
@@ -32,7 +37,7 @@ export const currentProgress = (goal: ProgressGoal, today: string) => {
 
 /** The day, week or year that holds `day`, with its amount and the last target set for it. `targets` go from oldest to newest. */
 export const periodOn = (goal: ProgressGoal, day: string) => {
-  const startOf = PERIOD_START[goal.rhythm];
+  const startOf = periodStart(goal);
   const period = startOf(day);
 
   return {

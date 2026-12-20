@@ -6,15 +6,16 @@ import { user } from '@/lib/db/schema';
 
 import { dayFromNow, open, type Database } from './fixtures';
 
-/** A group with the same daily goal, private, whose target is 2, or the same yearly total, whose target is 10. Each name makes a new user, beside the existing users. They joined in the order of `people`. */
+/** A group with the same daily goal, private, whose target is 2, or the same shared total, whose target is 10, over the year or until `endDate`. Each name makes a new user, beside the existing users. They joined in the order of `people`. */
 export const insertGroup = async (
   db: Database,
   people: (string | { id: string })[],
   {
     startDate = dayFromNow(0),
+    endDate,
     droppedAt,
     isShared = false,
-  }: { startDate?: string; droppedAt?: Date; isShared?: boolean } = {},
+  }: { startDate?: string; endDate?: string; droppedAt?: Date; isShared?: boolean } = {},
 ) => {
   const code = crypto.randomUUID();
 
@@ -47,6 +48,7 @@ export const insertGroup = async (
         createdAt,
         droppedAt,
         startDate,
+        endDate,
         title: isShared ? 'Vélo' : 'Pompes',
         unit: isShared ? 'km' : 'pompes',
         rhythm: isShared ? ('yearly' as const) : ('daily' as const),

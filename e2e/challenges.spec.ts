@@ -224,7 +224,7 @@ test('a user changes only the title and the visibility of a challenge, then drop
     data: withTarget,
   });
 
-  expect(await response.text()).toContain('Only a goal without an end date changes its target');
+  expect(await response.text()).toContain('The target of this goal cannot change');
 
   await page.getByRole('button', { name: 'Changer le défi' }).click();
 

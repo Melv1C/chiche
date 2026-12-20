@@ -4,7 +4,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
-import { editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
+import { canChangeTarget, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
@@ -14,7 +14,7 @@ import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
-/** A goal of the signed-in user, with the amount of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when a challenge is over for good. */
+/** A goal of the signed-in user, with the amount of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when it is over for good. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
@@ -46,6 +46,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       startDate,
       endDate,
       isShared: goal.group?.isShared,
+      hasFixedTarget: !canChangeTarget(goal, today),
       season: seasonOn(startDate, today),
       today,
       group: groupId === null ? null : await fetchGroup(groupId, userId, today),
