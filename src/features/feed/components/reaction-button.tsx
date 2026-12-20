@@ -42,7 +42,11 @@ export function ReactionButton({ eventId, reaction }: { eventId: number; reactio
       <Button variant={isOn ? 'default' : 'outline'} aria-pressed={isOn} onClick={toggle}>
         {emoji} {total > 0 && total}
       </Button>
-      {hasFailed && <Failure />}
+      {hasFailed && (
+        <div className="order-last w-full">
+          <Failure />
+        </div>
+      )}
     </>
   );
 }
