@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { editableDays } from '@/features/goals/lib/season';
+import { editableDays } from '@/features/goals/lib/goal-season';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { dayFromNow, goalCard, open, signInAsNewUser, test, type Database } from './fixtures';
@@ -135,7 +135,7 @@ test('a user corrects a past day, and the home page follows', async ({
   signedInUser,
 }) => {
   const startDate = `${dayFromNow(0).slice(0, 4)}-01-01`;
-  const days = editableDays(startDate, dayFromNow(0));
+  const days = editableDays({ startDate, targets: [{ appliesFrom: startDate }] }, dayFromNow(0));
 
   const goalId = await insertGoal(db, signedInUser.id, startDate);
 

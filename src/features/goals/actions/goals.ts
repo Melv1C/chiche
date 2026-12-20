@@ -1,29 +1,51 @@
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
+import { acceptsEntries, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
+import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
-import {
-  acceptsEntries,
-  brusselsDay,
-  seasonsOpenOn,
-  startDateIn,
-} from '@/features/goals/lib/season';
+import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 import { GoalIdSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
 
-/** The signed-in user's name and goals of this season and the next, with today's progress. */
+const goalsToChoose = async (userId: string, today: string) => {
+  const goals = await db.query.goal.findMany({
+    where: and(eq(goal.userId, userId), isNull(goal.droppedAt)),
+    orderBy: goal.createdAt,
+    with: { targets: { orderBy: goalTarget.appliesFrom } },
+  });
+
+  return goals
+    .filter(item => waitsForChoice(item, today))
+    .map(({ id, title, unit, rhythm, visibility, targets }) => ({
+      id,
+      title,
+      unit,
+      rhythm,
+      visibility,
+      target: targetOn(targets, today),
+      season: yearOf(today) - 1,
+    }));
+};
+
+/** The signed-in user's name, goals of this season and the next with today's progress, and goals of last year to keep or drop. */
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
   const user = await requireUser();
 
   const today = brusselsDay(new Date());
 
-  return { name: user.name, today, goals: await goalsWithProgress(user.id, today) };
+  return {
+    name: user.name,
+    today,
+    goals: await goalsWithProgress(user.id, today),
+    toChoose: await goalsToChoose(user.id, today),
+  };
 });
 
 /** The years the signed-in user may create a goal for. */
@@ -69,11 +91,11 @@ export const createGoal = createServerFn({ method: 'POST' })
 export const addOne = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
-    const { startDate, userId } = await requireOwnGoal(goalId);
+    const found = await requireOwnGoal(goalId);
 
     const day = brusselsDay(new Date());
 
-    if (!acceptsEntries(startDate, day)) {
+    if (!acceptsEntries(found, day)) {
       throw new Error('This goal takes no entry today');
     }
 
@@ -87,7 +109,7 @@ export const addOne = createServerFn({ method: 'POST' })
         });
     });
 
-    return { day, badges: await unlockBadges(userId) };
+    return { day, badges: await unlockBadges(found.userId) };
   });
 
 /** Take back the 1 that `addOne` added on `day`. */

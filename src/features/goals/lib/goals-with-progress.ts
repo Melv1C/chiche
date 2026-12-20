@@ -1,22 +1,23 @@
 import '@tanstack/react-start/server-only';
-import { and, eq, gte, isNull, type SQL } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, type SQL } from 'drizzle-orm';
 
+import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import { currentProgress, currentStreak, currentWeek } from '@/features/goals/lib/progress';
-import { acceptsEntries } from '@/features/goals/lib/season';
+import { seasonOn } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
-/** A user's goals of this season and the next that match `filter`, with today's progress. */
+/** A user's goals of this season and the next that match `filter`, with today's progress. A goal of last year counts once kept. */
 export const goalsWithProgress = async (userId: string, today: string, filter?: SQL) => {
   const seasonStart = `${today.slice(0, 4)}-01-01`;
 
+  const inSeason = db
+    .select({ id: goalTarget.goalId })
+    .from(goalTarget)
+    .where(gte(goalTarget.appliesFrom, seasonStart));
+
   const goals = await db.query.goal.findMany({
-    where: and(
-      eq(goal.userId, userId),
-      gte(goal.startDate, seasonStart),
-      isNull(goal.droppedAt),
-      filter,
-    ),
+    where: and(eq(goal.userId, userId), inArray(goal.id, inSeason), isNull(goal.droppedAt), filter),
     orderBy: goal.createdAt,
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });
@@ -30,7 +31,8 @@ export const goalsWithProgress = async (userId: string, today: string, filter?: 
       unit: item.unit,
       rhythm: item.rhythm,
       startDate: item.startDate,
-      hasStarted: acceptsEntries(item.startDate, today),
+      season: seasonOn(item.startDate, today),
+      hasStarted: acceptsEntries(item, today),
       amount,
       target,
       streak: currentStreak(item, today),

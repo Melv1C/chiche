@@ -1,10 +1,12 @@
+import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import {
   currentProgress,
   currentStreak,
   hasBouncedBack,
+  periodOn,
   targetOn,
 } from '@/features/goals/lib/progress';
-import { acceptsEntries, addDays } from '@/features/goals/lib/season';
+import { addDays } from '@/features/goals/lib/season';
 
 interface Goal {
   id: string;
@@ -38,10 +40,13 @@ const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infin
   goal.rhythm !== 'yearly' &&
   (currentStreak(goal, today)?.record ?? 0) >= { daily, weekly }[goal.rhythm];
 
-const hasYearlyShare = (goal: Goal, today: string, share: number) =>
+const hasYearlyShare = (goal: Goal, share: number) =>
   goal.rhythm === 'yearly' &&
-  goal.entries.reduce((total, { amount }) => total + amount, 0) >=
-    targetOn(goal.targets, today) * share;
+  [...new Set(goal.entries.map(({ day }) => day.slice(0, 4)))].some(year => {
+    const { amount, target } = periodOn(goal, `${year}-12-31`);
+
+    return amount >= target * share;
+  });
 
 const isLateFebruary = (day: string) =>
   day.slice(5, 7) === '02' && addDays(day, 7).slice(5, 7) === '03';
@@ -106,9 +111,10 @@ export const BADGES: Badge[] = [
     description:
       'Commence un objectif au plus tard le 1er février, et note encore quelque chose les 7 derniers jours du mois.',
     earnedBy: goals =>
-      goals.find(
-        goal =>
-          goal.startDate.slice(5) <= '02-01' && loggedDays(goal).some(day => isLateFebruary(day)),
+      goals.find(goal =>
+        loggedDays(goal).some(
+          day => isLateFebruary(day) && goal.startDate <= `${day.slice(0, 4)}-02-01`,
+        ),
       ),
   },
   {
@@ -116,14 +122,14 @@ export const BADGES: Badge[] = [
     name: 'À mi-chemin',
     mark: '½',
     description: 'Atteins la moitié d’un objectif annuel.',
-    earnedBy: (goals, today) => goals.find(goal => hasYearlyShare(goal, today, 0.5)),
+    earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 0.5)),
   },
   {
     id: 'mission-accomplie',
     name: 'Mission accomplie',
     mark: 'OK',
     description: 'Atteins un objectif annuel en entier. Je demande à voir.',
-    earnedBy: (goals, today) => goals.find(goal => hasYearlyShare(goal, today, 1)),
+    earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 1)),
   },
   {
     id: 'pois-sauteur',
@@ -140,9 +146,7 @@ export const BADGES: Badge[] = [
     description: 'Au moins 3 objectifs, tous atteints en même temps. C’est vexant.',
     isSecret: true,
     earnedBy: (goals, today) => {
-      const current = goals.filter(
-        goal => goal.rhythm !== 'yearly' && acceptsEntries(goal.startDate, today),
-      );
+      const current = goals.filter(goal => goal.rhythm !== 'yearly' && acceptsEntries(goal, today));
 
       const isPerfect =
         current.length >= 3 &&

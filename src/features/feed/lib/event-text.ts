@@ -1,10 +1,21 @@
 import { BADGES } from '@/features/badges/lib/badges';
+import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
 import { targetLabel } from '@/features/goals/lib/target-label';
 import type { event } from '@/lib/db/event-schema';
 import type { goal } from '@/lib/db/goal-schema';
 
-type Event = Pick<typeof event.$inferSelect, 'kind' | 'target' | 'previousTarget' | 'badge'> &
+type Event = Pick<
+  typeof event.$inferSelect,
+  'kind' | 'period' | 'target' | 'previousTarget' | 'badge' | 'createdAt'
+> &
   Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate'>;
+
+const labelOf = ({ startDate, period, createdAt, target, ...goal }: Event) =>
+  targetLabel({
+    ...goal,
+    target: target ?? 0,
+    season: seasonOn(startDate, period ?? brusselsDay(createdAt)),
+  });
 
 const badgeText = (id: string | null) => {
   const badge = BADGES.find(item => item.id === id);
@@ -15,8 +26,9 @@ const badgeText = (id: string | null) => {
 };
 
 /** What the user did, to read after « Tu ». */
-export const ownEventText = ({ kind, previousTarget, badge, title, ...goal }: Event) => {
-  const label = targetLabel({ ...goal, target: goal.target ?? 0 });
+export const ownEventText = (row: Event) => {
+  const { kind, previousTarget, badge, title } = row;
+  const label = labelOf(row);
 
   return {
     created: `promets : ${title}, ${label}`,
@@ -27,8 +39,9 @@ export const ownEventText = ({ kind, previousTarget, badge, title, ...goal }: Ev
 };
 
 /** What a friend did, to read after their name. It never names a secret badge. */
-export const eventText = ({ kind, previousTarget, badge, title, ...goal }: Event) => {
-  const label = targetLabel({ ...goal, target: goal.target ?? 0 });
+export const eventText = (row: Event) => {
+  const { kind, previousTarget, badge, title } = row;
+  const label = labelOf(row);
 
   return {
     created: `promet : ${title}, ${label}`,
