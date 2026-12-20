@@ -34,7 +34,10 @@ function FriendPage() {
           {goals.map(goal => (
             <li key={goal.id} className="py-4">
               <h2 className="text-xl font-bold wrap-break-word">{goal.title}</h2>
-              <p className="text-muted-foreground">{progressLabel(goal, goal.amount)}</p>
+              <p className="text-muted-foreground">
+                {progressLabel(goal, goal.amount)}
+                {goal.share !== null && `, dont ${goal.share} par ${name}`}
+              </p>
               <Streak goal={goal} amount={goal.amount} />
               <Score goal={goal} amount={goal.amount} />
               <div className="mt-3 flex">

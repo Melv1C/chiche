@@ -10,6 +10,8 @@ export const NewGoalSchema = z.object({
   visibility: z.enum(['private', 'public']),
   year: z.coerce.number().int().optional(),
   membership: z.enum(['solo', 'group']).default('solo'),
+  /** Whether each member has their own progress, or all add to one total: only for a yearly goal in a group */
+  progress: z.enum(['own', 'shared']).default('own'),
 });
 
 /** A challenge leaves `target` out: only its title and its visibility change. For a group goal, only the creator gives them. */

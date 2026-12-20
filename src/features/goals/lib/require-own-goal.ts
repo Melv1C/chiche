@@ -11,7 +11,10 @@ export const requireOwnGoal = async (goalId: string) => {
 
   const found = await db.query.goal.findFirst({
     where: and(eq(goal.id, goalId), eq(goal.userId, userId), isNull(goal.droppedAt)),
-    with: { targets: { orderBy: goalTarget.appliesFrom } },
+    with: {
+      targets: { orderBy: goalTarget.appliesFrom },
+      group: { columns: { isShared: true } },
+    },
   });
 
   if (!found) {

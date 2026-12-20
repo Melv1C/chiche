@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 
 import { currentProgress, currentStreak, currentWeek, periodOn } from './progress';
+import { currentShare } from './share';
 
 const ENTRIES = [
   { day: '2027-01-01', amount: 10 },
@@ -51,6 +52,31 @@ describe(currentProgress, () => {
     expect(
       currentProgress({ rhythm: 'daily', entries: [], targets: TARGETS }, '2026-12-19').target,
     ).toBe(3);
+  });
+});
+
+describe('a shared total', () => {
+  const mine = [
+    { day: '2026-12-31', amount: 7 },
+    { day: '2027-01-02', amount: 80 },
+  ];
+
+  const goal = {
+    rhythm: 'yearly' as const,
+    targets: [{ appliesFrom: '2026-06-01', target: 1000 }],
+    entries: mine,
+    groupEntries: [...mine, { day: '2026-12-30', amount: 500 }, { day: '2027-01-02', amount: 332 }],
+  };
+
+  it('adds up the entries of the whole group, from 0 each year', () => {
+    expect(currentProgress(goal, '2027-01-02')).toStrictEqual({ amount: 412, target: 1000 });
+    expect(periodOn(goal, '2026-12-31').amount).toBe(507);
+    expect(currentProgress(goal, '2028-01-01').amount).toBe(0);
+  });
+
+  it('keeps apart the share of the owner, which no other goal has', () => {
+    expect(currentShare(goal, '2027-01-02')).toBe(80);
+    expect(currentShare({ ...goal, groupEntries: undefined }, '2027-01-02')).toBeNull();
   });
 });
 

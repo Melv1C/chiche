@@ -177,6 +177,22 @@ describe(earnedBadges, () => {
     expect(keptYearly(5)).toContain('mission-accomplie');
   });
 
+  it('gives the badges of a shared total to who added something that year', () => {
+    const shared = {
+      ...KEPT,
+      rhythm: 'yearly' as const,
+      groupEntries: [...on('2026-12-31', 5), ...on('2027-01-01', 5)],
+    };
+
+    const lastYear = badgesFor({ ...shared, entries: on('2026-12-31') });
+    const thisYear = badgesFor({ ...shared, entries: on('2027-01-01') });
+
+    expect(lastYear).toContain('mission-accomplie');
+    expect(thisYear).toContain('a-mi-chemin');
+    expect(thisYear).not.toContain('mission-accomplie');
+    expect(badgesFor({ ...shared, entries: on('2027-01-01', 0) })).not.toContain('a-mi-chemin');
+  });
+
   it('counts a kept goal in its new season', () => {
     expect(badgesFor({ ...KEPT, entries: on('2027-02-28') })).toContain('survivant-de-fevrier');
 

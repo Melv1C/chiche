@@ -8,7 +8,9 @@ type Event = Pick<
   typeof event.$inferSelect,
   'kind' | 'period' | 'target' | 'done' | 'previousTarget' | 'badge' | 'createdAt'
 > &
-  Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate' | 'endDate'>;
+  Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate' | 'endDate'> & {
+    isShared: boolean | null;
+  };
 
 const labelOf = ({ startDate, period, createdAt, target, ...goal }: Event) =>
   targetLabel({
@@ -43,7 +45,7 @@ export const ownEventText = (row: Event) => {
     created: challenge ? `te lances un défi : ${challenge}` : `promets : ${title}, ${label}`,
     reached: challenge
       ? `as tenu ton défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
-      : `as atteint ton objectif : ${title}, ${label}`,
+      : `as ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint ton objectif'} : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
     finished: `as fini ton défi : ${finalScoreLabel(row)}`,
@@ -60,7 +62,7 @@ export const eventText = (row: Event) => {
     created: challenge ? `se lance un défi : ${challenge}` : `promet : ${title}, ${label}`,
     reached: challenge
       ? `a tenu son défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
-      : `a atteint son objectif : ${title}, ${label}`,
+      : `a ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint son objectif'} : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),
     finished: `a fini son défi : ${finalScoreLabel(row)}`,

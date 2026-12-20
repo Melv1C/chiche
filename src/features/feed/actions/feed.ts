@@ -26,6 +26,7 @@ import { db } from '@/lib/db/db';
 import { event, reaction } from '@/lib/db/event-schema';
 import { friendship } from '@/lib/db/friend-schema';
 import { goal } from '@/lib/db/goal-schema';
+import { goalGroup } from '@/lib/db/group-schema';
 import { user } from '@/lib/db/schema';
 import { EMOJIS, FeedSchema, ReactionSchema } from '@/schemas/feed';
 
@@ -55,10 +56,11 @@ const visibleEvents = (userId: string, condition?: SQL) => {
   );
 
   return db
-    .select({ event, goal, name: user.name })
+    .select({ event, goal, isShared: goalGroup.isShared, name: user.name })
     .from(event)
     .innerJoin(goal, eq(goal.id, event.goalId))
     .innerJoin(user, eq(user.id, goal.userId))
+    .leftJoin(goalGroup, eq(goalGroup.id, goal.groupId))
     .where(and(or(isForFriends, isForGroup), isNull(goal.droppedAt), condition))
     .orderBy(desc(event.id));
 };
@@ -102,7 +104,7 @@ export const fetchFeed = createServerFn({ method: 'GET' })
       events: page.map(row => ({
         id: row.event.id,
         name: row.name,
-        text: eventText({ ...row.goal, ...row.event }),
+        text: eventText({ ...row.goal, ...row.event, isShared: row.isShared }),
         createdAt: row.event.createdAt,
         reactions: EMOJIS.map(emoji => {
           const found = reactions.find(
@@ -149,6 +151,7 @@ export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(
     .select({
       event,
       goal,
+      isShared: goalGroup.isShared,
       reactions: sql<
         { emoji: string; name: string }[]
       >`json_agg(json_build_object('emoji', ${reaction.emoji}, 'name', ${user.name}) order by ${reaction.createdAt})`,
@@ -157,14 +160,15 @@ export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(
     .innerJoin(goal, eq(goal.id, event.goalId))
     .innerJoin(reaction, eq(reaction.eventId, event.id))
     .innerJoin(user, eq(user.id, reaction.userId))
+    .leftJoin(goalGroup, eq(goalGroup.id, goal.groupId))
     .where(and(eq(goal.userId, userId), isNull(goal.droppedAt), or(isByFriend, isByMember)))
-    .groupBy(event.id, goal.id)
+    .groupBy(event.id, goal.id, goalGroup.id)
     .orderBy(desc(max(reaction.createdAt)))
     .limit(PAGE_SIZE);
 
   return rows.map(row => ({
     id: row.event.id,
-    text: ownEventText({ ...row.goal, ...row.event }),
+    text: ownEventText({ ...row.goal, ...row.event, isShared: row.isShared }),
     reactions: EMOJIS.map(emoji => ({
       emoji,
       names: row.reactions.filter(item => item.emoji === emoji).map(item => item.name),

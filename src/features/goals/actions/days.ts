@@ -45,6 +45,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       target: shownTarget(goal, today),
       startDate,
       endDate,
+      isShared: goal.group?.isShared,
       season: seasonOn(startDate, today),
       today,
       group: groupId === null ? null : await fetchGroup(groupId, userId, today),

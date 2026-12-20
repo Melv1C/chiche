@@ -2,6 +2,7 @@ import '@tanstack/react-start/server-only';
 import { and, eq, isNull } from 'drizzle-orm';
 
 import { brusselsDay } from '@/features/goals/lib/season';
+import { withGroupEntries } from '@/features/groups/lib/group-entries';
 import { badge } from '@/lib/db/badge-schema';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
@@ -10,11 +11,13 @@ import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { BADGES, earnedBadges } from './badges';
 
 const saveBadges = async (userId: string) => {
-  const goals = await db.query.goal.findMany({
+  const found = await db.query.goal.findMany({
     where: and(eq(goal.userId, userId), isNull(goal.droppedAt)),
     orderBy: goal.createdAt,
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });
+
+  const goals = await withGroupEntries(found);
 
   const earned = earnedBadges(goals, brusselsDay(new Date()));
 

@@ -10,19 +10,20 @@ interface Target {
 export const targetOn = (targets: Target[], day: string) =>
   (targets.findLast(({ appliesFrom }) => appliesFrom <= day) ?? targets[0]).target;
 
-/** The amount and the target of the current day, week or year. `targets` go from oldest to newest. */
-export const currentProgress = (
-  goal: {
-    rhythm: Rhythm;
-    targets: Target[];
-    entries: { day: string; amount: number }[];
-  },
-  today: string,
-) => {
+interface ProgressGoal {
+  rhythm: Rhythm;
+  targets: Target[];
+  entries: { day: string; amount: number }[];
+  /** For a shared total, the entries of the whole group, those of `entries` included */
+  groupEntries?: { day: string; amount: number }[];
+}
+
+/** The amount and the target of the current day, week or year, for the whole group when they share a total. `targets` go from oldest to newest. */
+export const currentProgress = (goal: ProgressGoal, today: string) => {
   const start = PERIOD_START[goal.rhythm](today);
 
   return {
-    amount: goal.entries
+    amount: (goal.groupEntries ?? goal.entries)
       .filter(entry => entry.day >= start)
       .reduce((total, entry) => total + entry.amount, 0),
     target: targetOn(goal.targets, today),
@@ -30,13 +31,13 @@ export const currentProgress = (
 };
 
 /** The day, week or year that holds `day`, with its amount and the last target set for it. `targets` go from oldest to newest. */
-export const periodOn = (goal: Parameters<typeof currentProgress>[0], day: string) => {
+export const periodOn = (goal: ProgressGoal, day: string) => {
   const startOf = PERIOD_START[goal.rhythm];
   const period = startOf(day);
 
   return {
     period,
-    amount: goal.entries
+    amount: (goal.groupEntries ?? goal.entries)
       .filter(entry => startOf(entry.day) === period)
       .reduce((total, entry) => total + entry.amount, 0),
     target: targetOn(
