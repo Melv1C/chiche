@@ -1,3 +1,4 @@
+import { challengeScore, withAmount, type currentChallenge } from '@/features/goals/lib/challenge';
 import { cn } from '@/lib/utils';
 
 const MAX_PEAS = 52;
@@ -10,7 +11,13 @@ interface Day {
 }
 
 interface PodProps {
-  goal: { unit: string; target: number; startDate: string; week: Day[] | null };
+  goal: {
+    unit: string;
+    target: number;
+    startDate: string;
+    week: Day[] | null;
+    challenge: ReturnType<typeof currentChallenge>;
+  };
   amount: number;
   today: string;
 }
@@ -20,11 +27,45 @@ const weekday = (day: string) =>
 
 /**
  * The progress of the current period: a pea per day of the week for a daily goal, a pea per unit
- * of the target for the others. Over 52 units, each pea stands for several of them.
+ * of the target for the others, a pea per day for a challenge. Over 52 units or days, each pea
+ * stands for several of them.
  */
 export function Pod({ goal, amount, today }: PodProps) {
+  if (goal.challenge) {
+    const { length } = goal.challenge;
+    const days = withAmount(goal.challenge.days, today, amount);
+    const { done, total } = challengeScore(days, today);
+    const missed = total - done;
+    const count = Math.min(length, MAX_PEAS);
+
+    return (
+      <PodShell
+        isPacked={count > 7}
+        label={`jour ${days.length} sur ${length}, ${done} fait${done > 1 ? 's' : ''}, ${missed} manqué${missed > 1 ? 's' : ''}`}
+      >
+        {Array.from({ length: count }, (_, index) => {
+          const first = Math.floor((index * length) / count);
+          const end = Math.floor(((index + 1) * length) / count);
+
+          const filled = days
+            .slice(first, end)
+            .reduce((sum, item) => sum + Math.min(item.amount / item.target, 1), 0);
+
+          return (
+            <Pea
+              key={first}
+              fill={filled / (end - first)}
+              isSmall={count > 7}
+              isToday={days.length > first && days.length <= end}
+            />
+          );
+        })}
+      </PodShell>
+    );
+  }
+
   if (goal.week) {
-    const days = goal.week.map(item => (item.day === today ? { ...item, amount } : item));
+    const days = withAmount(goal.week, today, amount);
 
     const label = days
       .filter(({ day }) => day >= goal.startDate && day <= today)

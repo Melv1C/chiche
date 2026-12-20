@@ -18,6 +18,7 @@ Without `RESEND_API_KEY`, the confirmation and password links are logged in the 
 
 - **Audience**: a small circle of friends. Sign-up is open. French only, with a teasing tone.
 - **Goals**: each one has a target, a unit and a rhythm: daily, weekly or a yearly total. One tap adds 1. An entry can be added or fixed up to 7 days back. A goal can change during the year: the past stays as it was, and friends see the change on a public goal.
+- **Challenges**: a goal with a first and a last day, from 7 days to one year, whose daily target increases. One tap logs the whole day. A missed day stays missed: a challenge has a score, and no streak, record or joker. It crosses the new year, and only its title and visibility can change.
 - **Visibility**: a goal is private or public. Public means visible to friends. A private goal never shows anywhere, its badges and the shared wrapped image included.
 - **Friends**: added through a personal link or QR code, never by search. They react with emojis only.
 - **Streaks**: for daily and weekly goals. Jokers save a missed period automatically, per goal: 2 a month for a daily goal, 1 a month for a weekly one.

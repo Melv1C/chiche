@@ -17,6 +17,7 @@ import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oubl
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as AmisIndexRouteImport } from './routes/amis/index'
 import { Route as AmisFriendIdRouteImport } from './routes/amis/$friendId'
+import { Route as DefisNouveauRouteImport } from './routes/defis/nouveau'
 import { Route as InvitationCodeRouteImport } from './routes/invitation.$code'
 import { Route as ObjectifsGoalIdRouteImport } from './routes/objectifs/$goalId'
 import { Route as ObjectifsNouveauRouteImport } from './routes/objectifs/nouveau'
@@ -62,6 +63,11 @@ const AmisFriendIdRoute = AmisFriendIdRouteImport.update({
   path: '/amis/$friendId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DefisNouveauRoute = DefisNouveauRouteImport.update({
+  id: '/defis/nouveau',
+  path: '/defis/nouveau',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvitationCodeRoute = InvitationCodeRouteImport.update({
   id: '/invitation/$code',
   path: '/invitation/$code',
@@ -91,6 +97,7 @@ export interface FileRoutesByFullPath {
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
   '/objectifs/nouveau': typeof ObjectifsNouveauRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe-oublie'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
     | '/objectifs/nouveau'
@@ -179,6 +191,7 @@ export interface RootRouteChildren {
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   AmisFriendIdRoute: typeof AmisFriendIdRoute
+  DefisNouveauRoute: typeof DefisNouveauRoute
   InvitationCodeRoute: typeof InvitationCodeRoute
   ObjectifsGoalIdRoute: typeof ObjectifsGoalIdRoute
   ObjectifsNouveauRoute: typeof ObjectifsNouveauRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AmisFriendIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/defis/nouveau': {
+      id: '/defis/nouveau'
+      path: '/defis/nouveau'
+      fullPath: '/defis/nouveau'
+      preLoaderRoute: typeof DefisNouveauRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invitation/$code': {
       id: '/invitation/$code'
       path: '/invitation/$code'
@@ -283,6 +303,7 @@ const rootRouteChildren: RootRouteChildren = {
   MotDePasseOublieRoute: MotDePasseOublieRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   AmisFriendIdRoute: AmisFriendIdRoute,
+  DefisNouveauRoute: DefisNouveauRoute,
   InvitationCodeRoute: InvitationCodeRoute,
   ObjectifsGoalIdRoute: ObjectifsGoalIdRoute,
   ObjectifsNouveauRoute: ObjectifsNouveauRoute,

@@ -5,12 +5,12 @@ import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
 import { acceptsEntries, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
+import { insertGoal } from '@/features/goals/lib/insert-goal';
 import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
-import { event } from '@/lib/db/event-schema';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 import { GoalIdSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
 
@@ -71,18 +71,7 @@ export const createGoal = createServerFn({ method: 'POST' })
 
     const startDate = startDateIn(season, today);
 
-    await db.transaction(async tx => {
-      const [{ goalId }] = await tx
-        .insert(goal)
-        .values({ ...values, userId, startDate })
-        .returning({ goalId: goal.id });
-
-      await tx.insert(goalTarget).values({ goalId, appliesFrom: startDate, target });
-
-      if (values.visibility === 'public') {
-        await tx.insert(event).values({ goalId, kind: 'created', target });
-      }
-    });
+    await insertGoal({ ...values, userId, startDate }, [{ appliesFrom: startDate, target }]);
 
     return unlockBadges(userId);
   });

@@ -3,6 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router';
 import { fetchGoal } from '@/features/goals/actions/days';
 import { DayList } from '@/features/goals/components/day-list';
 import { GoalSettings } from '@/features/goals/components/goal-settings';
+import { longDate } from '@/features/goals/lib/target-label';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
 import { pageTitle } from '@/lib/site';
 
@@ -26,7 +27,7 @@ function GoalPage() {
         <h1 className="font-display text-3xl wrap-break-word">{title}</h1>
         <p className="mt-2 text-muted-foreground">
           {startDate > today
-            ? `Commence le 1er janvier ${startDate.slice(0, 4)}. D’ici là, rien à corriger.`
+            ? `Commence le ${longDate(startDate)}. D’ici là, rien à corriger.`
             : 'Un oubli ? Corrige les 7 derniers jours. Avant, c’est de l’histoire ancienne.'}
         </p>
       </div>

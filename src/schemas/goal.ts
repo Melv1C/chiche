@@ -11,11 +11,11 @@ export const NewGoalSchema = z.object({
   year: z.coerce.number().int().optional(),
 });
 
+/** A challenge leaves `target` out: only its title and its visibility change. */
 export const EditGoalSchema = NewGoalSchema.pick({
   title: true,
-  target: true,
   visibility: true,
-}).extend({ goalId: z.uuid() });
+}).extend({ goalId: z.uuid(), target: NewGoalSchema.shape.target.optional() });
 
 export const GoalIdSchema = z.object({ goalId: z.uuid() });
 

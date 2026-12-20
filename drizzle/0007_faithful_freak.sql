@@ -1,0 +1,1 @@
+ALTER TABLE "goal" ADD COLUMN "end_date" date;

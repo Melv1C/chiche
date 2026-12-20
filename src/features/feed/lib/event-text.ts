@@ -1,6 +1,6 @@
 import { BADGES } from '@/features/badges/lib/badges';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
-import { targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import type { event } from '@/lib/db/event-schema';
 import type { goal } from '@/lib/db/goal-schema';
 
@@ -8,7 +8,7 @@ type Event = Pick<
   typeof event.$inferSelect,
   'kind' | 'period' | 'target' | 'previousTarget' | 'badge' | 'createdAt'
 > &
-  Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate'>;
+  Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate' | 'endDate'>;
 
 const labelOf = ({ startDate, period, createdAt, target, ...goal }: Event) =>
   targetLabel({
@@ -25,14 +25,20 @@ const badgeText = (id: string | null) => {
     : `a débloqué le badge « ${badge.name} »`;
 };
 
+const challengeLabel = ({ title, startDate, endDate }: Event) =>
+  endDate && `${title}, du ${longDate(startDate)} au ${longDate(endDate)}`;
+
 /** What the user did, to read after « Tu ». */
 export const ownEventText = (row: Event) => {
   const { kind, previousTarget, badge, title } = row;
   const label = labelOf(row);
+  const challenge = challengeLabel(row);
 
   return {
-    created: `promets : ${title}, ${label}`,
-    reached: `as atteint ton objectif : ${title}, ${label}`,
+    created: challenge ? `te lances un défi : ${challenge}` : `promets : ${title}, ${label}`,
+    reached: challenge
+      ? `as tenu ton défi du jour : ${title}, ${row.target} ${row.unit}`
+      : `as atteint ton objectif : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
   }[kind];
@@ -42,10 +48,13 @@ export const ownEventText = (row: Event) => {
 export const eventText = (row: Event) => {
   const { kind, previousTarget, badge, title } = row;
   const label = labelOf(row);
+  const challenge = challengeLabel(row);
 
   return {
-    created: `promet : ${title}, ${label}`,
-    reached: `a atteint son objectif : ${title}, ${label}`,
+    created: challenge ? `se lance un défi : ${challenge}` : `promet : ${title}, ${label}`,
+    reached: challenge
+      ? `a tenu son défi du jour : ${title}, ${row.target} ${row.unit}`
+      : `a atteint son objectif : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),
   }[kind];

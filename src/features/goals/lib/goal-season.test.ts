@@ -77,6 +77,39 @@ describe(editableDays, () => {
   });
 });
 
+describe('a challenge', () => {
+  const challenge = { ...goalFrom('2026-12-20', '2027-01-01'), endDate: '2027-01-18' };
+
+  it('takes entries from its first to its last day, over the new year', () => {
+    expect(acceptsEntries(challenge, '2026-12-19')).toBe(false);
+    expect(acceptsEntries(challenge, '2027-01-18')).toBe(true);
+    expect(acceptsEntries(challenge, '2027-01-19')).toBe(false);
+  });
+
+  it('never waits for a choice', () => {
+    expect(waitsForChoice({ ...goalFrom('2026-12-20'), endDate: '2026-12-31' }, '2027-01-01')).toBe(
+      false,
+    );
+
+    expect(waitsForChoice({ ...goalFrom('2026-12-20'), endDate: '2027-01-18' }, '2027-01-01')).toBe(
+      false,
+    );
+  });
+
+  it('stays editable within its days for 7 days after the last one', () => {
+    expect(editableDays(challenge, '2027-01-23')).toStrictEqual([
+      '2027-01-18',
+      '2027-01-17',
+      '2027-01-16',
+    ]);
+
+    expect(editableDays(challenge, '2027-01-25')).toStrictEqual(['2027-01-18']);
+    expect(editableDays(challenge, '2027-01-26')).toStrictEqual([]);
+    expect(editableDays(challenge, '2026-12-21')).toStrictEqual(['2026-12-21', '2026-12-20']);
+    expect(editableDays(challenge, '2026-12-19')).toStrictEqual([]);
+  });
+});
+
 describe('a kept goal', () => {
   it('starts a kept yearly goal again from 0, with its new target', () => {
     const goal = {

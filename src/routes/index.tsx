@@ -50,6 +50,7 @@ function HomePage() {
           <Button asChild size="lg">
             <Link to="/objectifs/nouveau">Créer mon premier objectif</Link>
           </Button>
+          <ChallengeLink />
         </div>
         <InstallCard />
         <ReceivedReactions events={received} />
@@ -120,6 +121,7 @@ function MainScreen() {
           <Button asChild variant="outline" size="lg">
             <Link to="/objectifs/nouveau">Ajouter un objectif</Link>
           </Button>
+          <ChallengeLink />
           <InstallCard />
           <ReceivedReactions events={received} />
           <Feed firstPage={feed} />
@@ -127,6 +129,14 @@ function MainScreen() {
         </div>
       </main>
     </AppPage>
+  );
+}
+
+function ChallengeLink() {
+  return (
+    <Button asChild variant="outline" size="lg">
+      <Link to="/defis/nouveau">Lancer un défi</Link>
+    </Button>
   );
 }
 

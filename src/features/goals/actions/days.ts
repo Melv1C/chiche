@@ -12,20 +12,21 @@ import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
-/** A goal of the signed-in user, with the amount of each day they may still change. Sends them home when it waits for a choice. */
+/** A goal of the signed-in user, with the amount of each day they may still change. Sends them home when it waits for a choice, or when a challenge is over for good. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const goal = await requireOwnGoal(goalId);
 
-    const { title, unit, rhythm, visibility, startDate, targets } = goal;
+    const { title, unit, rhythm, visibility, startDate, endDate, targets } = goal;
     const today = brusselsDay(new Date());
 
-    if (waitsForChoice(goal, today)) {
+    const days = editableDays(goal, today);
+    const isOver = endDate !== null && endDate < today && days.length === 0;
+
+    if (waitsForChoice(goal, today) || isOver) {
       throw redirect({ to: '/' });
     }
-
-    const days = editableDays(goal, today);
 
     const entries = await db
       .select({ day: entry.day, amount: entry.amount })
@@ -41,9 +42,14 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       visibility,
       target: targetOn(targets, today),
       startDate,
+      endDate,
       season: seasonOn(startDate, today),
       today,
-      days: days.map(day => ({ day, amount: amounts.get(day) ?? 0 })),
+      days: days.map(day => ({
+        day,
+        amount: amounts.get(day) ?? 0,
+        target: targetOn(targets, day),
+      })),
     };
   });
 

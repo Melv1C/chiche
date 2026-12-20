@@ -116,6 +116,15 @@ describe(earnedBadges, () => {
     },
   );
 
+  it('gives no streak badge for a challenge', () => {
+    const badges = badgesFor({ endDate: '2027-04-30', entries: reachedEvery(1, 40, [20]) });
+
+    expect(badges).toContain('premier-pois');
+    expect(badges).not.toContain('une-semaine-pile');
+    expect(badges).not.toContain('un-mois-sans-excuse');
+    expect(badges).not.toContain('pois-sauteur');
+  });
+
   it('gives « À mi-chemin » and « Mission accomplie » for a yearly target only', () => {
     expect(afterYearly(2)).not.toContain('a-mi-chemin');
     expect(afterYearly(3)).toContain('a-mi-chemin');

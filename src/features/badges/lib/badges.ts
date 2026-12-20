@@ -13,6 +13,7 @@ interface Goal {
   rhythm: 'daily' | 'weekly' | 'yearly';
   visibility: 'private' | 'public';
   startDate: string;
+  endDate?: string | null;
   targets: { appliesFrom: string; target: number }[];
   entries: { day: string; amount: number }[];
 }
