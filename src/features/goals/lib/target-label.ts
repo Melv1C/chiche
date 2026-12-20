@@ -21,6 +21,17 @@ export const scoreLabel = (
   { done, total }: { done: number; total: number },
 ) => `${done} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${done > 1 ? 's' : ''} sur ${total}`;
 
+/** A streak, such as « 3 jours de suite ». */
+export const streakLabel = (rhythm: Goal['rhythm'], streak: number) =>
+  `${streak} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${streak > 1 ? 's' : ''} de suite`;
+
+/** How many members of a group reached their target, such as « 3 sur 4 l’ont fait aujourd’hui ». */
+export const groupLabel = (
+  { rhythm, season }: Pick<Goal, 'rhythm' | 'season'>,
+  { done, total }: { done: number; total: number },
+) =>
+  `${done} sur ${total} ${done > 1 ? 'l’ont' : 'l’a'} fait ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
+
 /** A day in full, such as « 1er janvier 2027 ». */
 export const longDate = (day: string) =>
   new Date(day)

@@ -41,15 +41,19 @@ export const keepGoal = createServerFn({ method: 'POST' })
 
 /**
  * Change a goal. Its new target applies from the current period on: earlier ones keep theirs.
- * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets. Returns the badges this unlocks.
+ * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets, and a group goal its title too. Returns the badges this unlocks.
  */
 export const editGoal = createServerFn({ method: 'POST' })
   .validator(EditGoalSchema)
-  .handler(async ({ data: { goalId, target, ...values } }) => {
+  .handler(async ({ data: { goalId, title, target, visibility } }) => {
     const found = await requireOwnGoal(goalId);
 
-    if ((target === undefined) !== (found.endDate !== null)) {
+    if (found.groupId === null && (target === undefined) !== (found.endDate !== null)) {
       throw new Error('Only a goal without an end date changes its target');
+    }
+
+    if (found.groupId !== null && (title !== undefined || target !== undefined)) {
+      throw new Error('A member cannot change the title or the target of a group goal');
     }
 
     const today = brusselsDay(new Date());
@@ -57,7 +61,7 @@ export const editGoal = createServerFn({ method: 'POST' })
     const appliesFrom = found.startDate > firstDay ? found.startDate : firstDay;
 
     await changeGoal(goalId, today, async tx => {
-      await tx.update(goal).set(values).where(eq(goal.id, goalId));
+      await tx.update(goal).set({ title, visibility }).where(eq(goal.id, goalId));
 
       if (target !== undefined) {
         await tx

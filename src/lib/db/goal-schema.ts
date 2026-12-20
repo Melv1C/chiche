@@ -10,13 +10,15 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { timestamps, userId } from './schema';
+import { goalGroup } from './group-schema';
+import { timestamps, user, userId } from './schema';
 
 export const goal = pgTable(
   'goal',
   {
     id: uuid().primaryKey().defaultRandom(),
     userId: userId(),
+    groupId: uuid().references(() => goalGroup.id),
     title: text().notNull(),
     unit: text().notNull(),
     rhythm: text({ enum: ['daily', 'weekly', 'yearly'] }).notNull(),
@@ -32,7 +34,7 @@ export const goal = pgTable(
     droppedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },
-  table => [index().on(table.userId)],
+  table => [index().on(table.userId), index().on(table.groupId)],
 );
 
 const goalId = () =>
@@ -52,7 +54,8 @@ export const entry = pgTable(
   table => [primaryKey({ columns: [table.goalId, table.day] })],
 );
 
-export const goalRelations = relations(goal, ({ many }) => ({
+export const goalRelations = relations(goal, ({ one, many }) => ({
+  user: one(user, { fields: [goal.userId], references: [user.id] }),
   targets: many(goalTarget),
   entries: many(entry),
 }));

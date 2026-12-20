@@ -18,14 +18,19 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
+  const [isGroup, setIsGroup] = useState(false);
 
   const form = useValidatedForm(NewGoalSchema, async data => {
     setHasFailed(false);
 
     try {
-      announceBadges(await createGoal({ data }));
+      const { goalId, badges } = await createGoal({ data });
 
-      await navigate({ to: '/' });
+      announceBadges(badges);
+
+      await (data.membership === 'group'
+        ? navigate({ to: '/objectifs/$goalId', params: { goalId } })
+        : navigate({ to: '/' }));
     } catch {
       setHasFailed(true);
     }
@@ -34,7 +39,14 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
   });
 
   return (
-    <form noValidate onSubmit={form.onSubmit} className="grid gap-5">
+    <form
+      noValidate
+      onSubmit={form.onSubmit}
+      onChange={event => {
+        setIsGroup(new FormData(event.currentTarget).get('membership') === 'group');
+      }}
+      className="grid gap-5"
+    >
       {hasFailed && (
         <Alert variant="destructive">
           <AlertDescription>{UNEXPECTED_ERROR}</AlertDescription>
@@ -75,7 +87,15 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
           }))}
         />
       )}
-      <VisibilityField />
+      <RadioField
+        name="membership"
+        legend="Avec qui ?"
+        options={[
+          { value: 'solo', label: 'Seul' },
+          { value: 'group', label: 'En groupe' },
+        ]}
+      />
+      <VisibilityField isGroup={isGroup} />
       <Button type="submit" size="lg" disabled={form.isPending}>
         Chiche !
       </Button>

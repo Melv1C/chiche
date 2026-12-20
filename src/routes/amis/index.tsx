@@ -2,8 +2,8 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router';
 
 import { ConfirmAction } from '@/components/confirm-action';
 import { AppPage } from '@/components/layout/app-page';
+import { ShareLink } from '@/components/share-link';
 import { fetchFriends, removeFriend, replaceLink } from '@/features/friends/actions/friends';
-import { PersonalLink } from '@/features/friends/components/personal-link';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/amis/')({
@@ -65,7 +65,7 @@ function FriendsPage() {
               Envoie ton lien ou fais scanner le code. Chiche ?
             </p>
           </div>
-          <PersonalLink key={link} link={link} />
+          <ShareLink key={link} link={link} label="Ton lien" />
           <ConfirmAction
             trigger="Remplacer mon lien"
             question="L’ancien lien ne marchera plus. Tes amis actuels restent."

@@ -9,7 +9,12 @@ import { addToday, undoAdd, type fetchHome } from '@/features/goals/actions/goal
 import { Pod } from '@/features/goals/components/pod';
 import { Score } from '@/features/goals/components/score';
 import { Streak } from '@/features/goals/components/streak';
-import { longDate, progressLabel, targetLabel } from '@/features/goals/lib/target-label';
+import {
+  groupLabel,
+  longDate,
+  progressLabel,
+  targetLabel,
+} from '@/features/goals/lib/target-label';
 
 type Goal = Awaited<ReturnType<typeof fetchHome>>['goals'][number];
 
@@ -237,6 +242,14 @@ function ProgressLayout({
           </p>
           <Streak goal={goal} amount={amount} />
           <Score goal={goal} amount={amount} />
+          {goal.others && (
+            <p className="text-sm text-muted-foreground">
+              {groupLabel(goal, {
+                done: goal.others.done + (amount >= goal.target ? 1 : 0),
+                total: goal.others.count + 1,
+              })}
+            </p>
+          )}
           {hasFailed && (
             <p role="alert" className="text-sm text-destructive">
               {UNEXPECTED_ERROR}

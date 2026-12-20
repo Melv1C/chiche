@@ -1,4 +1,5 @@
 import type { currentStreak } from '@/features/goals/lib/progress';
+import { streakLabel } from '@/features/goals/lib/target-label';
 
 interface StreakProps {
   goal: {
@@ -22,10 +23,7 @@ export function Streak({ goal, amount }: StreakProps) {
 
   return (
     <>
-      <p className="font-semibold">
-        {current} {goal.rhythm === 'daily' ? 'jour' : 'semaine'}
-        {current > 1 && 's'} de suite
-      </p>
+      <p className="font-semibold">{streakLabel(goal.rhythm, current)}</p>
       <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
         <span>Record : {Math.max(record, current)}</span>
         <span>

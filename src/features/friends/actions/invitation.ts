@@ -3,25 +3,37 @@ import { getRequestHeaders } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
 
 import { findInviter } from '@/features/friends/lib/find-inviter';
+import { groupToJoin } from '@/features/groups/lib/members';
 import { requireUser } from '@/lib/auth/require-user';
 import { auth } from '@/lib/auth/server-auth';
 import { db } from '@/lib/db/db';
 import { friendship } from '@/lib/db/friend-schema';
+import { goalGroup } from '@/lib/db/group-schema';
 import { InvitationCodeSchema } from '@/schemas/friend';
 
-/** Who a link invites to befriend, and where the visitor stands with them. Open to signed-out visitors. */
+/** Who a link invites to befriend, or the group goal it invites to join, and where the visitor stands with them. Open to signed-out visitors. */
 export const fetchInvitation = createServerFn({ method: 'GET' })
   .validator(InvitationCodeSchema)
   .handler(async ({ data: { code } }) => {
     const inviter = await findInviter(code);
 
+    const session = await auth.api.getSession({ headers: getRequestHeaders() });
+
     if (!inviter) {
-      return { status: 'unknown' as const };
+      const groups = await db.select().from(goalGroup).where(eq(goalGroup.code, code));
+
+      const group = groups.at(0);
+
+      return group
+        ? {
+            status: 'group' as const,
+            isSignedIn: session !== null,
+            group: await groupToJoin(group.id, session?.user.id),
+          }
+        : { status: 'unknown' as const };
     }
 
     const { name } = inviter;
-
-    const session = await auth.api.getSession({ headers: getRequestHeaders() });
 
     if (!session) {
       return { status: 'signed-out' as const, name };

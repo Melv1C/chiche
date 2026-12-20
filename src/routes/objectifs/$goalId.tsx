@@ -5,6 +5,7 @@ import { DayList } from '@/features/goals/components/day-list';
 import { GoalSettings } from '@/features/goals/components/goal-settings';
 import { longDate } from '@/features/goals/lib/target-label';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
+import { GroupSection } from '@/features/groups/components/group-section';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/objectifs/$goalId')({
@@ -32,6 +33,7 @@ function GoalPage() {
         </p>
       </div>
       <DayList goalId={goalId} goal={goal} />
+      {goal.group && <GroupSection goal={goal} group={goal.group} />}
       <GoalSettings goalId={goalId} goal={goal} />
       <Link to="/" className="text-center font-semibold underline">
         Retour à mes objectifs

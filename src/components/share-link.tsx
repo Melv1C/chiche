@@ -5,8 +5,8 @@ import { FormField } from '@/components/form-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-/** The user's personal link, to copy or to scan. */
-export function PersonalLink({ link }: { link: string }) {
+/** A link, to copy or to scan. */
+export function ShareLink({ link, label }: { link: string; label: string }) {
   const [isCopied, setIsCopied] = useState(false);
 
   const copy = async () => {
@@ -19,12 +19,12 @@ export function PersonalLink({ link }: { link: string }) {
     <div className="grid gap-5">
       <QRCodeSVG
         value={link}
-        title="QR code de ton lien"
+        title="QR code"
         size={200}
         fgColor="currentColor"
         className="mx-auto"
       />
-      <FormField id="link" label="Ton lien" error={null}>
+      <FormField id="link" label={label} error={null}>
         <Input id="link" readOnly value={link} />
       </FormField>
       <Button

@@ -1,0 +1,118 @@
+import '@tanstack/react-start/server-only';
+import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+
+import { isRunning, waitsForChoice } from '@/features/goals/lib/goal-season';
+import { currentProgress, currentStreak, targetOn } from '@/features/goals/lib/progress';
+import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
+import { isReached } from '@/features/goals/lib/target';
+import { db } from '@/lib/db/db';
+import { goal, goalTarget } from '@/lib/db/goal-schema';
+import { goalGroup } from '@/lib/db/group-schema';
+import { env } from '@/lib/env/env';
+
+const MAX_MEMBERS = 20;
+
+type Database = Pick<typeof db, 'query'>;
+
+const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
+  const goals = await tx.query.goal.findMany({
+    where: and(filter, isNull(goal.droppedAt)),
+    orderBy: goal.createdAt,
+    with: {
+      user: { columns: { name: true } },
+      targets: { orderBy: goalTarget.appliesFrom },
+      entries: true,
+    },
+  });
+
+  return goals.filter(item => isRunning(item, today) || waitsForChoice(item, today));
+};
+
+/** What a new member of a group gets, and whether the user may join: not twice, nor once the goal is over or the group full. */
+export const groupToJoin = async (groupId: string, userId: string | undefined, tx?: Database) => {
+  const today = brusselsDay(new Date());
+
+  const members = await findMembers(eq(goal.groupId, groupId), today, tx);
+
+  const mine = members.find(item => item.userId === userId);
+
+  if (mine) {
+    return { status: 'member' as const, goalId: mine.id };
+  }
+
+  const model = members.find(item => isRunning(item, today));
+
+  if (!model) {
+    return { status: 'over' as const };
+  }
+
+  if (members.length >= MAX_MEMBERS) {
+    return { status: 'full' as const };
+  }
+
+  const { title, unit, rhythm, targets } = model;
+  const startDate = model.startDate > today ? model.startDate : today;
+
+  return {
+    status: 'open' as const,
+    creator: members[0].user.name,
+    startDate,
+    season: seasonOn(startDate, today),
+    target: targetOn(targets, startDate),
+    title,
+    unit,
+    rhythm,
+  };
+};
+
+/** The group's link and its members with their progress: the user first, then the others by first name. */
+export const fetchGroup = async (groupId: string, userId: string, today: string) => {
+  const [{ code }] = await db
+    .select({ code: goalGroup.code })
+    .from(goalGroup)
+    .where(eq(goalGroup.id, groupId));
+
+  const members = await findMembers(eq(goal.groupId, groupId), today);
+
+  return {
+    link: new URL(`/invitation/${code}`, env.BASE_URL).href,
+    members: members
+      .filter(item => isRunning(item, today))
+      .map(item => ({
+        id: item.id,
+        name: item.user.name,
+        isMe: item.userId === userId,
+        progress: currentProgress(item, today),
+        streak: currentStreak(item, today)?.streak ?? 0,
+      }))
+      .toSorted((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name, 'fr')),
+  };
+};
+
+/** For each group goal of the user, by its id: how many others are in the group, and how many reached their target. */
+export const countOthers = async (userId: string, today: string) => {
+  const mine = db
+    .select({ groupId: goal.groupId })
+    .from(goal)
+    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
+
+  const members = await findMembers(inArray(goal.groupId, mine), today);
+
+  const running = members.filter(item => isRunning(item, today));
+
+  return new Map(
+    running
+      .filter(item => item.userId === userId)
+      .map(({ id, groupId }) => {
+        const others = running.filter(item => item.groupId === groupId && item.id !== id);
+
+        return [
+          id,
+          {
+            count: others.length,
+            done: others.filter(item => isReached(currentProgress(item, today))).length,
+          },
+        ];
+      }),
+  );
+};
