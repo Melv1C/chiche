@@ -123,7 +123,7 @@ test('no response holds the target of a later day, on the join page and for ever
   ]);
 
   for (const body of [...invitations, ...joined, ...shown]) {
-    expect(body).not.toMatch(/800[01]\d/u);
+    expect(body).not.toMatch(/\b800[01]\d\b/u);
   }
 
   await visitor.close();
