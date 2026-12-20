@@ -53,7 +53,7 @@ export function Pod({ goal, amount, today }: PodProps) {
   const filled = (amount / goal.target) * count;
 
   return (
-    <PodShell label={`${amount} sur ${goal.target} ${goal.unit}`}>
+    <PodShell isPacked={count > 7} label={`${amount} sur ${goal.target} ${goal.unit}`}>
       {Array.from({ length: count }, (_, index) => (
         <Pea key={index} fill={filled - index} isSmall={count > 7} />
       ))}
@@ -61,11 +61,22 @@ export function Pod({ goal, amount, today }: PodProps) {
   );
 }
 
-function PodShell({ label, children }: { label: string; children: React.ReactNode }) {
+function PodShell({
+  label,
+  isPacked = false,
+  children,
+}: {
+  label: string;
+  isPacked?: boolean;
+  children: React.ReactNode;
+}) {
   return (
     <figure
       aria-label={`Cosse : ${label}`}
-      className="flex min-h-13 min-w-0 flex-1 flex-wrap items-center justify-around gap-1 rounded-tl-xl rounded-tr-4xl rounded-br-xl rounded-bl-4xl bg-pod px-3 py-2"
+      className={cn(
+        'flex min-h-13 min-w-0 flex-1 flex-wrap content-center items-center gap-1 rounded-tl-xl rounded-tr-4xl rounded-br-xl rounded-bl-4xl bg-pod px-3 py-2',
+        !isPacked && 'justify-around',
+      )}
     >
       {children}
     </figure>
