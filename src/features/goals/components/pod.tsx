@@ -28,7 +28,7 @@ const weekday = (day: string) =>
 /**
  * The progress of the current period: a pea per day of the week for a daily goal, a pea per unit
  * of the target for the others, a pea per day for a challenge. Over 52 units or days, each pea
- * stands for several of them.
+ * stands for several of them. A rest day is an empty ring.
  */
 export function Pod({ goal, amount, today }: PodProps) {
   if (goal.challenge) {
@@ -36,25 +36,31 @@ export function Pod({ goal, amount, today }: PodProps) {
     const days = withAmount(goal.challenge.days, today, amount);
     const { done, total } = challengeScore(days, today);
     const missed = total - done;
+    const rests = days.filter(({ target }) => target === 0).length;
     const count = Math.min(length, MAX_PEAS);
 
     return (
       <PodShell
         isPacked={count > 7}
-        label={`jour ${days.length} sur ${length}, ${done} fait${done > 1 ? 's' : ''}, ${missed} manqué${missed > 1 ? 's' : ''}`}
+        label={`jour ${days.length} sur ${length}, ${done} fait${done > 1 ? 's' : ''}, ${missed} manqué${missed > 1 ? 's' : ''}${rests > 0 ? `, ${rests} de repos` : ''}`}
       >
         {Array.from({ length: count }, (_, index) => {
           const first = Math.floor((index * length) / count);
           const end = Math.floor(((index + 1) * length) / count);
 
-          const filled = days
-            .slice(first, end)
-            .reduce((sum, item) => sum + Math.min(item.amount / item.target, 1), 0);
+          const efforts = days.slice(first, end).filter(({ target }) => target > 0);
+          const restCount = days.slice(first, end).length - efforts.length;
+
+          const filled = efforts.reduce(
+            (sum, item) => sum + Math.min(item.amount / item.target, 1),
+            0,
+          );
 
           return (
             <Pea
               key={first}
-              fill={filled / (end - first)}
+              fill={filled / Math.max(end - first - restCount, 1)}
+              isRest={restCount === end - first}
               isSmall={count > 7}
               isToday={days.length > first && days.length <= end}
             />
@@ -128,12 +134,14 @@ function Pea({
   fill,
   letter,
   hasJoker = false,
+  isRest = false,
   isToday = false,
   isSmall = false,
 }: {
   fill: number;
   letter?: string;
   hasJoker?: boolean;
+  isRest?: boolean;
   isToday?: boolean;
   isSmall?: boolean;
 }) {
@@ -146,7 +154,8 @@ function Pea({
       className={cn(
         'rounded-full',
         isSmall ? 'size-3.5' : 'max-w-8 min-w-0 flex-1',
-        hasJoker ? 'bg-joker' : 'bg-pod-hole',
+        hasJoker ? 'bg-joker' : !isRest && 'bg-pod-hole',
+        isRest && 'border-2 border-pod-hole',
         isToday && 'ring-2 ring-background',
       )}
     >

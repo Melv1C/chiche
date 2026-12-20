@@ -9,9 +9,11 @@ interface Goal {
 export const targetLabel = ({ target, unit, rhythm, season }: Goal) =>
   `${target} ${unit} ${{ daily: 'par jour', weekly: 'par semaine', yearly: `en ${season}` }[rhythm]}`;
 
-/** Where the current period stands, such as « 2 sur 3 séances cette semaine ». */
+/** Where the current period stands, such as « 2 sur 3 séances cette semaine », or « Repos » on a rest day. */
 export const progressLabel = ({ target, unit, rhythm, season }: Goal, amount: number) =>
-  `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
+  target === 0
+    ? 'Repos'
+    : `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
 
 /** A day in full, such as « 1er janvier 2027 ». */
 export const longDate = (day: string) =>

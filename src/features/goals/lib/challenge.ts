@@ -1,5 +1,7 @@
+import { daysBetween } from './days-between';
 import { targetOn } from './progress';
 import { addDays } from './season';
+import { isReached } from './target';
 
 interface Plan {
   startDate: string;
@@ -32,11 +34,6 @@ const INCREASE_DAY: Record<Plan['every'], (startDate: string, index: number) => 
   week: (startDate, index) => addDays(startDate, index * 7),
   month: addMonths,
 };
-
-const daysBetween = (first: string, last: string) =>
-  Array.from({ length: (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1 }, (_, index) =>
-    addDays(first, index),
-  );
 
 /** Every target of a challenge, from oldest to newest: the first day's, then one per increase. */
 export const challengeTargets = ({ startDate, endDate, amount, step, every }: Plan) =>
@@ -98,12 +95,8 @@ export const currentChallenge = (
 export const withAmount = <T extends Day>(days: T[], today: string, amount: number) =>
   days.map(item => (item.day === today ? { ...item, amount } : item));
 
-/** The days done, out of those that are over or done: the current day is never a miss. */
-export const challengeScore = (days: Day[], today: string) => {
-  const isDone = ({ amount, target }: Day) => amount >= target;
-
-  return {
-    done: days.filter(day => isDone(day)).length,
-    total: days.filter(day => isDone(day) || day.day < today).length,
-  };
-};
+/** The days done, out of those that are over or done: the current day is never a miss. Rest days count in neither. */
+export const challengeScore = (days: Day[], today: string) => ({
+  done: days.filter(day => isReached(day)).length,
+  total: days.filter(day => isReached(day) || (day.target > 0 && day.day < today)).length,
+});

@@ -2,6 +2,7 @@ import '@tanstack/react-start/server-only';
 import { and, eq } from 'drizzle-orm';
 
 import { periodOn } from '@/features/goals/lib/progress';
+import { isReached } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
@@ -14,9 +15,14 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });
 
-  const { period, amount, target } = periodOn(found, day);
+  const progress = periodOn(found, day);
 
-  return { isPublic: found.visibility === 'public', period, target, isReached: amount >= target };
+  return {
+    isPublic: found.visibility === 'public',
+    period: progress.period,
+    target: progress.target,
+    hasReached: isReached(progress),
+  };
 };
 
 /** Run a change to a goal's targets or entries on `day`, and keep its events in step. */
@@ -32,9 +38,9 @@ export const changeGoal = async (
 
     await change(tx);
 
-    const { isPublic, period, target, isReached } = await readGoal(tx, goalId, day);
+    const { isPublic, period, target, hasReached } = await readGoal(tx, goalId, day);
 
-    if (!isReached) {
+    if (!hasReached) {
       await tx.delete(event).where(and(eq(event.goalId, goalId), eq(event.period, period)));
     }
 
@@ -48,7 +54,7 @@ export const changeGoal = async (
         .values({ goalId, kind: 'retargeted', target, previousTarget: before.target });
     }
 
-    if (isReached && !before.isReached) {
+    if (hasReached && !before.hasReached) {
       await tx.insert(event).values({ goalId, kind: 'reached', period, target });
     }
   });

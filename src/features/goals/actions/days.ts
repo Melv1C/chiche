@@ -8,6 +8,7 @@ import { editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
+import { shownTarget } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
@@ -40,7 +41,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       unit,
       rhythm,
       visibility,
-      target: targetOn(targets, today),
+      target: shownTarget(goal, today),
       startDate,
       endDate,
       season: seasonOn(startDate, today),
@@ -59,7 +60,9 @@ export const setDay = createServerFn({ method: 'POST' })
   .handler(async ({ data: { goalId, day, amount } }) => {
     const goal = await requireOwnGoal(goalId);
 
-    if (!editableDays(goal, brusselsDay(new Date())).includes(day)) {
+    const isEditable = editableDays(goal, brusselsDay(new Date())).includes(day);
+
+    if (!isEditable || targetOn(goal.targets, day) === 0) {
       throw new Error('This day cannot be changed');
     }
 

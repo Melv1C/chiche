@@ -7,6 +7,7 @@ import {
   targetOn,
 } from '@/features/goals/lib/progress';
 import { addDays } from '@/features/goals/lib/season';
+import { isReached } from '@/features/goals/lib/target';
 
 interface Goal {
   id: string;
@@ -147,15 +148,15 @@ export const BADGES: Badge[] = [
     description: 'Au moins 3 objectifs, tous atteints en même temps. C’est vexant.',
     isSecret: true,
     earnedBy: (goals, today) => {
-      const current = goals.filter(goal => goal.rhythm !== 'yearly' && acceptsEntries(goal, today));
+      const current = goals.filter(
+        goal =>
+          goal.rhythm !== 'yearly' &&
+          acceptsEntries(goal, today) &&
+          targetOn(goal.targets, today) > 0,
+      );
 
       const isPerfect =
-        current.length >= 3 &&
-        current.every(goal => {
-          const { amount, target } = currentProgress(goal, today);
-
-          return amount >= target;
-        });
+        current.length >= 3 && current.every(goal => isReached(currentProgress(goal, today)));
 
       return isPerfect ? current.toReversed() : undefined;
     },
@@ -170,7 +171,9 @@ export const BADGES: Badge[] = [
       goals.find(
         goal =>
           goal.rhythm === 'daily' &&
-          goal.entries.some(({ day, amount }) => amount >= 2 * targetOn(goal.targets, day)),
+          goal.entries.some(({ day, amount }) =>
+            isReached({ amount, target: 2 * targetOn(goal.targets, day) }),
+          ),
       ),
   },
 ];

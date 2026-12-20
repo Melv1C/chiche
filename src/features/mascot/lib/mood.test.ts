@@ -24,6 +24,14 @@ describe(moodOn, () => {
     expect(moodOn([goal(3, 'yearly')])).toBe('proud');
   });
 
+  it('ignores a rest day', () => {
+    const rest = { ...goal(0), target: 0 };
+
+    expect(moodOn([goal(3), rest])).toBe('proud');
+    expect(moodOn([goal(0), rest])).toBe('sulking');
+    expect(moodOn([rest])).toBe('mocking');
+  });
+
   it('ignores the goals that have not started', () => {
     const nextYear = { ...goal(0), hasStarted: false };
 

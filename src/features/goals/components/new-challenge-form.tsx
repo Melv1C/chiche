@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { Failure } from '@/components/failure';
 import { FormField } from '@/components/form-field';
@@ -22,11 +22,20 @@ const previewText = (values: Record<string, unknown>) => {
     return 'Complète le défi pour voir ce qui t’attend.';
   }
 
-  const { first, last, total } = challengePreview(plan.data);
   const unit = typeof values.unit === 'string' ? values.unit.trim() : '';
-  const range = first === last ? `${first} ${unit}`.trim() : `De ${first} à ${last} ${unit}`.trim();
 
-  return `${range}${first === last ? ' par jour' : ''}. ${total} au total.`;
+  const rangeText = (first: number, last: number) =>
+    first === last
+      ? `${`${first} ${unit}`.trim()} par jour.`
+      : `${`De ${first} à ${last} ${unit}`.trim()}.`;
+
+  if (plan.data.model === 'random') {
+    return rangeText(plan.data.min, plan.data.max);
+  }
+
+  const { first, last, total } = challengePreview(plan.data);
+
+  return `${rangeText(first, last)} ${total} au total.`;
 };
 
 export function NewChallengeForm({ today }: { today: string }) {
@@ -34,9 +43,19 @@ export function NewChallengeForm({ today }: { today: string }) {
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
 
-  const defaults = { startDate: today, endDate: addDays(today, 29), amount: 1, step: 1 };
+  const defaults = {
+    startDate: today,
+    endDate: addDays(today, 29),
+    model: 'increasing',
+    amount: 1,
+    step: 1,
+    every: 'day',
+    min: 5,
+    max: 20,
+    restDays: 'no',
+  };
 
-  const [values, setValues] = useState<Record<string, unknown>>({ ...defaults, every: 'day' });
+  const [values, setValues] = useState<Record<string, unknown>>(defaults);
 
   const form = useValidatedForm(NewChallengeSchema, async data => {
     setHasFailed(false);
@@ -57,7 +76,7 @@ export function NewChallengeForm({ today }: { today: string }) {
       noValidate
       onSubmit={form.onSubmit}
       onChange={event => {
-        setValues(Object.fromEntries(new FormData(event.currentTarget)));
+        setValues({ ...defaults, ...Object.fromEntries(new FormData(event.currentTarget)) });
       }}
       className="grid gap-5"
     >
@@ -89,32 +108,78 @@ export function NewChallengeForm({ today }: { today: string }) {
             defaultValue={defaults.endDate}
           />
         </FormField>
-        <FormField id="amount" label="Quantité au départ" error={form.fieldError('amount')}>
-          <Input
-            {...form.field('amount')}
-            type="number"
-            inputMode="numeric"
-            defaultValue={defaults.amount}
-          />
-        </FormField>
-        <FormField id="step" label="Augmentation" error={form.fieldError('step')}>
-          <Input
-            {...form.field('step')}
-            type="number"
-            inputMode="numeric"
-            defaultValue={defaults.step}
-          />
-        </FormField>
       </div>
       <RadioField
-        name="every"
-        legend="Ça augmente quand ?"
+        name="model"
+        legend="Quel genre de défi ?"
         options={[
-          { value: 'day', label: 'Chaque jour' },
-          { value: 'week', label: 'Chaque semaine' },
-          { value: 'month', label: 'Chaque mois' },
+          { value: 'increasing', label: 'De plus en plus' },
+          { value: 'random', label: 'Au hasard' },
         ]}
       />
+      {values.model === 'random' ? (
+        <Fragment key="random">
+          <div className="grid grid-cols-2 items-start gap-3">
+            <FormField id="min" label="Minimum" error={form.fieldError('min')}>
+              <Input
+                {...form.field('min')}
+                type="number"
+                inputMode="numeric"
+                defaultValue={defaults.min}
+              />
+            </FormField>
+            <FormField id="max" label="Maximum" error={form.fieldError('max')}>
+              <Input
+                {...form.field('max')}
+                type="number"
+                inputMode="numeric"
+                defaultValue={defaults.max}
+              />
+            </FormField>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            L’effort de chaque jour est tiré au sort. Tu le découvres le jour même.
+          </p>
+          <RadioField
+            name="restDays"
+            legend="Des jours de repos ?"
+            options={[
+              { value: 'no', label: 'Non' },
+              { value: 'yes', label: 'Un jour sur quatre' },
+            ]}
+          />
+        </Fragment>
+      ) : (
+        <Fragment key="increasing">
+          <div className="grid grid-cols-2 items-start gap-3">
+            <FormField id="amount" label="Quantité au départ" error={form.fieldError('amount')}>
+              <Input
+                {...form.field('amount')}
+                type="number"
+                inputMode="numeric"
+                defaultValue={defaults.amount}
+              />
+            </FormField>
+            <FormField id="step" label="Augmentation" error={form.fieldError('step')}>
+              <Input
+                {...form.field('step')}
+                type="number"
+                inputMode="numeric"
+                defaultValue={defaults.step}
+              />
+            </FormField>
+          </div>
+          <RadioField
+            name="every"
+            legend="Ça augmente quand ?"
+            options={[
+              { value: 'day', label: 'Chaque jour' },
+              { value: 'week', label: 'Chaque semaine' },
+              { value: 'month', label: 'Chaque mois' },
+            ]}
+          />
+        </Fragment>
+      )}
       <VisibilityField />
       <p aria-live="polite" className="font-semibold wrap-break-word">
         {previewText(values)}

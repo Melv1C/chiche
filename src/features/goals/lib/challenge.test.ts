@@ -114,4 +114,15 @@ describe(challengeScore, () => {
     expect(scoreOn('2027-01-02')).toStrictEqual({ done: 2, total: 3 });
     expect(scoreOn('2027-01-03')).toStrictEqual({ done: 2, total: 4 });
   });
+
+  it('leaves the rest days out of both numbers', () => {
+    const days = [
+      { day: '2027-01-01', amount: 0, target: 0 },
+      { day: '2027-01-02', amount: 3, target: 3 },
+      { day: '2027-01-03', amount: 0, target: 2 },
+      { day: '2027-01-04', amount: 0, target: 0 },
+    ];
+
+    expect(challengeScore(days, '2027-01-04')).toStrictEqual({ done: 1, total: 2 });
+  });
 });

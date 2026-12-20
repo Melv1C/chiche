@@ -5,6 +5,7 @@ import { currentChallenge } from '@/features/goals/lib/challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import { currentProgress, currentStreak, currentWeek } from '@/features/goals/lib/progress';
 import { seasonOn } from '@/features/goals/lib/season';
+import { shownTarget } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
@@ -26,22 +27,18 @@ export const goalsWithProgress = async (userId: string, today: string, filter?: 
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });
 
-  return goals.map(item => {
-    const { amount, target } = currentProgress(item, today);
-
-    return {
-      id: item.id,
-      title: item.title,
-      unit: item.unit,
-      rhythm: item.rhythm,
-      startDate: item.startDate,
-      season: seasonOn(item.startDate, today),
-      hasStarted: acceptsEntries(item, today),
-      amount,
-      target,
-      streak: currentStreak(item, today),
-      week: currentWeek(item, today),
-      challenge: currentChallenge(item, today),
-    };
-  });
+  return goals.map(item => ({
+    id: item.id,
+    title: item.title,
+    unit: item.unit,
+    rhythm: item.rhythm,
+    startDate: item.startDate,
+    season: seasonOn(item.startDate, today),
+    hasStarted: acceptsEntries(item, today),
+    amount: currentProgress(item, today).amount,
+    target: shownTarget(item, today),
+    streak: currentStreak(item, today),
+    week: currentWeek(item, today),
+    challenge: currentChallenge(item, today),
+  }));
 };

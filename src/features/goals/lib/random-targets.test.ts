@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { randomTargets } from './random-targets';
+
+const cycle = (values: number[]) => {
+  let turn = -1;
+
+  return () => {
+    turn += 1;
+
+    return values[turn % values.length];
+  };
+};
+
+describe(randomTargets, () => {
+  const draw = {
+    startDate: '2026-12-29',
+    endDate: '2027-01-04',
+    min: 5,
+    max: 8,
+    restDays: 'no' as const,
+  };
+
+  it('draws a whole number for each day, from the minimum to the maximum', () => {
+    expect(randomTargets(draw, cycle([0, 0.25, 0.5, 0.999]))).toStrictEqual([
+      { appliesFrom: '2026-12-29', target: 5 },
+      { appliesFrom: '2026-12-30', target: 6 },
+      { appliesFrom: '2026-12-31', target: 7 },
+      { appliesFrom: '2027-01-01', target: 8 },
+      { appliesFrom: '2027-01-02', target: 5 },
+      { appliesFrom: '2027-01-03', target: 6 },
+      { appliesFrom: '2027-01-04', target: 7 },
+    ]);
+  });
+
+  it.each([
+    { endDate: '2027-01-04', rests: 2 },
+    { endDate: '2027-01-27', rests: 8 },
+  ])('rests one day in four until $endDate', ({ endDate, rests }) => {
+    const targets = randomTargets(
+      { ...draw, endDate, restDays: 'yes' },
+      cycle([0.3, 0.9, 0.1, 0.7, 0.5]),
+    );
+
+    const efforts = targets.map(({ target }) => target).filter(target => target > 0);
+
+    expect(targets.length - efforts.length).toBe(rests);
+    expect(Math.min(...efforts)).toBeGreaterThanOrEqual(5);
+    expect(Math.max(...efforts)).toBeLessThanOrEqual(8);
+  });
+});
