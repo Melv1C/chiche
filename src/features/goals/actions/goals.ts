@@ -4,19 +4,25 @@ import { and, eq, gte, isNull, lt, sql } from 'drizzle-orm';
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
 import { finalScore } from '@/features/goals/lib/finished-challenge';
-import { acceptsEntries, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
+import {
+  acceptsEntries,
+  editableDays,
+  isChallenge,
+  waitsForChoice,
+} from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { insertNewGoal } from '@/features/goals/lib/insert-goal';
-import { periodOn } from '@/features/goals/lib/progress';
+import { periodOn, targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
-import { countOthers } from '@/features/groups/lib/members';
+import { countOthers, fetchGroup } from '@/features/groups/lib/members';
 import { isCreatorOf, targetToKeep } from '@/features/groups/lib/new-year';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 import { user } from '@/lib/db/schema';
-import { AddSchema, NewGoalSchema, UndoAddSchema } from '@/schemas/goal';
+import { AddSchema, UndoAddSchema } from '@/schemas/goal';
+import { CreateGoalSchema } from '@/schemas/new-goal';
 
 const goalsToChoose = async (userId: string, today: string) => {
   const goals = await db.query.goal.findMany({
@@ -45,6 +51,8 @@ const goalsToChoose = async (userId: string, today: string) => {
   );
 };
 
+type FinishedGoal = typeof goal.$inferSelect & { targets: Parameters<typeof targetOn>[0] };
+
 const stoppedGoals = async (userId: string) =>
   db
     .select({ id: goal.id, title: goal.title, name: user.name })
@@ -53,8 +61,28 @@ const stoppedGoals = async (userId: string) =>
     .where(eq(goal.userId, userId))
     .orderBy(goal.droppedAt);
 
+const finalTotal = async ({ groupId, userId, rhythm, endDate, targets }: FinishedGoal) => {
+  if (groupId === null || endDate === null || isChallenge({ rhythm, endDate })) {
+    return null;
+  }
+
+  const { total, members, formerShare } = await fetchGroup(groupId, userId, endDate);
+
+  return {
+    amount: total ?? 0,
+    target: targetOn(targets, endDate),
+    formerShare,
+    shares: members.map(({ id, name, isMe, progress }) => ({
+      id,
+      name,
+      isMe,
+      amount: progress.amount,
+    })),
+  };
+};
+
 const openSummaries = async (userId: string, today: string) => {
-  const challenges = await db.query.goal.findMany({
+  const finished = await db.query.goal.findMany({
     where: and(
       eq(goal.userId, userId),
       lt(goal.endDate, today),
@@ -65,17 +93,20 @@ const openSummaries = async (userId: string, today: string) => {
     with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
   });
 
-  return challenges.flatMap(item => {
-    const score = finalScore(item);
-    const isEditable = editableDays(item, today).length > 0;
-
-    return score
-      ? [{ id: item.id, title: item.title, rhythm: item.rhythm, score, isEditable }]
-      : [];
-  });
+  return Promise.all(
+    finished.map(async item => ({
+      id: item.id,
+      title: item.title,
+      unit: item.unit,
+      rhythm: item.rhythm,
+      isEditable: editableDays(item, today).length > 0,
+      score: finalScore(item),
+      total: await finalTotal(item),
+    })),
+  );
 };
 
-/** The signed-in user's name, goals of this season and the next with today's progress, goals of last year to keep or drop, finished challenges whose summary is open, and group goals that someone else stopped. */
+/** The signed-in user's name, goals of this season and the next with today's progress, goals of last year to keep or drop, finished challenges and totals whose summary is open, and group goals that someone else stopped. */
 export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
   const { id: userId, name } = await requireUser();
 
@@ -95,17 +126,10 @@ export const fetchHome = createServerFn({ method: 'GET' }).handler(async () => {
   };
 });
 
-/** The years the signed-in user may create a goal for. */
-export const fetchOpenSeasons = createServerFn({ method: 'GET' }).handler(async () => {
-  await requireUser();
-
-  return seasonsOpenOn(brusselsDay(new Date()));
-});
-
 /** Create a goal, alone or with its group. Returns it with the badges this unlocks. */
 export const createGoal = createServerFn({ method: 'POST' })
-  .validator(NewGoalSchema)
-  .handler(async ({ data: { target, year, progress, ...values } }) => {
+  .validator(CreateGoalSchema)
+  .handler(async ({ data: { target, year, progress, startDate, endDate, ...values } }) => {
     const { id: userId } = await requireUser();
 
     const today = brusselsDay(new Date());
@@ -122,11 +146,16 @@ export const createGoal = createServerFn({ method: 'POST' })
       throw new Error('Only a yearly goal in a group has a shared total');
     }
 
-    const startDate = startDateIn(season, today);
+    if ((startDate === undefined) !== (endDate === undefined) || (endDate && !isShared)) {
+      throw new Error('Only a shared total goes from one date to another');
+    }
 
-    const goalId = await insertNewGoal({ ...values, isShared, userId, startDate }, [
-      { appliesFrom: startDate, target },
-    ]);
+    const firstDay = startDate ?? startDateIn(season, today);
+
+    const goalId = await insertNewGoal(
+      { ...values, isShared, userId, startDate: firstDay, endDate },
+      [{ appliesFrom: firstDay, target }],
+    );
 
     return { goalId, badges: await unlockBadges(userId) };
   });

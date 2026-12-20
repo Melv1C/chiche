@@ -49,14 +49,22 @@ const visibleEvents = (userId: string, condition?: SQL) => {
     notExists(hiddenGoals),
   );
 
+  const isInGroup = inArray(goal.groupId, groupsOf(userId));
+  const isFinalTotal = and(eq(event.kind, 'finished'), eq(goalGroup.isShared, true));
+
   const isForGroup = and(
-    inArray(goal.groupId, groupsOf(userId)),
-    ne(goal.userId, userId),
+    isInGroup,
+    or(ne(goal.userId, userId), isFinalTotal),
     sql`${event.goalId} = all(${event.otherGoalIds})`,
   );
 
   return db
-    .select({ event, goal, isShared: goalGroup.isShared, name: user.name })
+    .select({
+      event,
+      goal,
+      isShared: goalGroup.isShared,
+      name: sql<string>`case when ${and(isInGroup, isFinalTotal)} then 'Ton groupe' else ${user.name} end`,
+    })
     .from(event)
     .innerJoin(goal, eq(goal.id, event.goalId))
     .innerJoin(user, eq(user.id, goal.userId))
@@ -65,7 +73,7 @@ const visibleEvents = (userId: string, condition?: SQL) => {
     .orderBy(desc(event.id));
 };
 
-/** What the signed-in user's friends and the members of their groups did on goals they may see, newest first, older than `before` if given. */
+/** What the signed-in user's friends and the members of their groups did on goals they may see, and the final totals of those groups, newest first, older than `before` if given. */
 export const fetchFeed = createServerFn({ method: 'GET' })
   .validator(FeedSchema)
   .handler(async ({ data: { before } }) => {
@@ -161,7 +169,14 @@ export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(
     .innerJoin(reaction, eq(reaction.eventId, event.id))
     .innerJoin(user, eq(user.id, reaction.userId))
     .leftJoin(goalGroup, eq(goalGroup.id, goal.groupId))
-    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt), or(isByFriend, isByMember)))
+    .where(
+      and(
+        eq(goal.userId, userId),
+        ne(reaction.userId, userId),
+        isNull(goal.droppedAt),
+        or(isByFriend, isByMember),
+      ),
+    )
     .groupBy(event.id, goal.id, goalGroup.id)
     .orderBy(desc(max(reaction.createdAt)))
     .limit(PAGE_SIZE);

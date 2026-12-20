@@ -193,6 +193,20 @@ describe(earnedBadges, () => {
     expect(badgesFor({ ...shared, entries: on('2027-01-01', 0) })).not.toContain('a-mi-chemin');
   });
 
+  it('gives the badges of a shared total between two dates, but not the one of a challenge', () => {
+    const total = {
+      rhythm: 'yearly' as const,
+      startDate: '2026-12-20',
+      endDate: '2027-01-18',
+      targets: [{ appliesFrom: '2026-12-20', target: 10 }],
+      entries: on('2027-01-02', 5),
+      groupEntries: [...on('2026-12-31', 5), ...on('2027-01-02', 5)],
+    };
+
+    expect(badgesFor(total)).toContain('mission-accomplie');
+    expect(badgesFor(total)).not.toContain('defi-releve');
+  });
+
   it('counts a kept goal in its new season', () => {
     expect(badgesFor({ ...KEPT, entries: on('2027-02-28') })).toContain('survivant-de-fevrier');
 

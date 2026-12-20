@@ -13,7 +13,7 @@ import { goal } from '@/lib/db/goal-schema';
 import { NewChallengeSchema } from '@/schemas/challenge';
 import { GoalIdSchema } from '@/schemas/goal';
 
-/** Today, for the signed-in user to choose the days of a challenge. */
+/** Today, for the signed-in user to choose the year or the days of a goal. */
 export const fetchToday = createServerFn({ method: 'GET' }).handler(async () => {
   await requireUser();
 
@@ -36,14 +36,14 @@ export const createChallenge = createServerFn({ method: 'POST' })
     return { goalId, badges: await unlockBadges(userId) };
   });
 
-/** Close the summary of a finished challenge for good. Returns the badges this unlocks: a last day of rest leaves no other action to earn one. */
+/** Close the summary of a finished challenge or total for good. Returns the badges this unlocks: a last day of rest leaves no other action to earn one. */
 export const closeSummary = createServerFn({ method: 'POST' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const { userId, endDate } = await requireOwnGoal(goalId);
 
     if (endDate === null || endDate >= brusselsDay(new Date())) {
-      throw new Error('This challenge is not over');
+      throw new Error('This goal is not over');
     }
 
     await db.update(goal).set({ summaryClosedAt: new Date() }).where(eq(goal.id, goalId));

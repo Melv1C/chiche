@@ -65,7 +65,7 @@ test('the score of a late member starts on their arrival, and the creator change
     data: request.postData()?.replace(soloId, goalId),
   });
 
-  expect(await replay.text()).toContain('Only a goal without an end date changes its target');
+  expect(await replay.text()).toContain('The target of this goal cannot change');
 
   await open(page, `/objectifs/${goalId}`);
 

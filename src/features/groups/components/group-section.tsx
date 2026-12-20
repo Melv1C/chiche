@@ -9,7 +9,7 @@ import { removeMember, replaceLink } from '@/features/groups/actions/manage-grou
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-/** The members of a group goal with their progress, or their share of a shared total, and the link to join it. The creator can remove a member and replace the link. Once a challenge is over, only the scores stay. */
+/** The members of a group goal with their progress, or their share of a shared total, and the link to join it. The creator can remove a member and replace the link. Once a goal is over, only the scores or the shares stay. */
 export function GroupSection({
   goalId,
   goal,
@@ -36,7 +36,7 @@ export function GroupSection({
           <li key={id} className="flex flex-wrap items-center justify-between gap-x-2 py-3">
             <div className="min-w-0">
               <h3 className="font-bold wrap-break-word">{isMe ? 'Toi' : name}</h3>
-              {goal.startDate <= goal.today && !isOver && (
+              {goal.startDate <= goal.today && (!isOver || total !== null) && (
                 <p className="wrap-break-word text-muted-foreground">
                   {total === null
                     ? progressLabel({ ...goal, target: progress.target }, progress.amount)

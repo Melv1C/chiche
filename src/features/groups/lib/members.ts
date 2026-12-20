@@ -25,7 +25,7 @@ export const groupsOf = (userId: string | AnyColumn) =>
     .from(goal)
     .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
 
-/** The members of the groups that match `filter`, in the order they joined: the first one of a group is its creator. Those of a challenge stay until its corrections are over. */
+/** The members of the groups that match `filter`, in the order they joined: the first one of a group is its creator. Those of a goal with an end date stay until its corrections are over. */
 export const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
   const goals = await tx.query.goal.findMany({
     where: and(filter, isNull(goal.droppedAt)),

@@ -10,6 +10,7 @@ import { useValidatedForm } from '@/components/validated-form';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
+import { isChallenge as isChallengeGoal } from '@/features/goals/lib/goal-season';
 import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import { stopGroup } from '@/features/groups/actions/manage-group';
 import { EditGoalSchema } from '@/schemas/goal';
@@ -18,8 +19,9 @@ import { VisibilityField } from './visibility-field';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'> & {
+type EditableGoal = Pick<Goal, 'title' | 'unit' | 'rhythm' | 'target' | 'visibility'> & {
   endDate?: string | null;
+  hasFixedTarget?: boolean;
   group: { isCreator: boolean } | null;
 };
 
@@ -36,7 +38,7 @@ const visibilityLabel = ({ visibility, group }: Goal) => {
 /** The goal's target and visibility. « Changer » opens the form that edits or drops it. */
 export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
-  const isChallenge = goal.endDate !== null;
+  const isChallenge = isChallengeGoal(goal);
   const isOver = goal.endDate !== null && goal.endDate < goal.today;
   const dropLabel = isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif';
 
@@ -49,9 +51,9 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
       <div>
         <h2 className="text-xl font-bold">{isChallenge ? 'Ton défi' : 'Ton objectif'}</h2>
         <p className="wrap-break-word text-muted-foreground">
-          {goal.endDate === null
-            ? targetLabel(goal)
-            : `Du ${longDate(goal.startDate)} au ${longDate(goal.endDate)}`}
+          {goal.endDate !== null && isChallenge
+            ? `Du ${longDate(goal.startDate)} au ${longDate(goal.endDate)}`
+            : targetLabel(goal)}
         </p>
         <p className="text-muted-foreground">{visibilityLabel(goal)}</p>
       </div>
@@ -85,7 +87,7 @@ const focus = (element: HTMLElement | null) => {
   element?.focus();
 };
 
-/** The form that changes a goal's title, target and visibility. The targets of a challenge never change. In a group, only the creator changes the title and the target. */
+/** The form that changes a goal's title, target and visibility. The targets of a challenge never change, nor that of a total that is over. In a group, only the creator changes the title and the target. */
 export function EditForm({
   goalId,
   goal,
@@ -99,7 +101,8 @@ export function EditForm({
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
   const isMember = goal.group?.isCreator === false;
-  const shared = goal.endDate ? 'la promesse' : 'la promesse et l’objectif';
+  const isChallenge = isChallengeGoal(goal);
+  const shared = goal.hasFixedTarget === true ? 'la promesse' : 'la promesse et l’objectif';
 
   const form = useValidatedForm(EditGoalSchema, async data => {
     setHasFailed(false);
@@ -130,7 +133,7 @@ export function EditForm({
           />
         </FormField>
       )}
-      {!goal.endDate && !isMember && (
+      {goal.hasFixedTarget !== true && !isMember && (
         <FormField id="target" label={`Objectif (${goal.unit})`} error={form.fieldError('target')}>
           <Input
             {...form.field('target')}
@@ -144,10 +147,10 @@ export function EditForm({
       <p className="text-sm text-muted-foreground">
         {isMember && `Seul le créateur du groupe change ${shared}. `}
         {goal.group?.isCreator === true && `Tu changes ${shared} pour tout le groupe. `}
-        {goal.endDate && 'Les jours et les quantités d’un défi ne changent pas.'}
-        {!isMember && !goal.endDate && (
+        {isChallenge && 'Les jours et les quantités d’un défi ne changent pas.'}
+        {!isMember && !isChallenge && (
           <>
-            L’unité et le rythme ne changent pas. Pour ça,{' '}
+            L’unité et {goal.endDate ? 'les dates' : 'le rythme'} ne changent pas. Pour ça,{' '}
             <Link to="/objectifs/nouveau" className="font-semibold underline">
               crée un nouvel objectif
             </Link>

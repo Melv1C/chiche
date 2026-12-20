@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
-import { waitsForChoice } from '@/features/goals/lib/goal-season';
+import { canChangeTarget, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, yearOf } from '@/features/goals/lib/season';
 import { changeGroup, lockGroup } from '@/features/groups/lib/change-group';
@@ -71,7 +71,7 @@ const applyEdit = async (
 
 /**
  * Change a goal. Its new target applies from the current period on: earlier ones keep theirs.
- * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets.
+ * A goal of last year is kept, with its new target from 1 January. A challenge keeps its targets, and so does a total between two dates once it is over.
  * The creator of a group changes the title and the target of every member. One who has yet to choose for this year gets the target once they keep the goal. Returns the badges this unlocks.
  */
 export const editGoal = createServerFn({ method: 'POST' })
@@ -81,13 +81,12 @@ export const editGoal = createServerFn({ method: 'POST' })
 
     const today = brusselsDay(new Date());
 
-    const hasWrongTarget =
-      found.endDate === null
-        ? found.groupId === null && edit.target === undefined
-        : edit.target !== undefined;
+    const hasWrongTarget = canChangeTarget(found, today)
+      ? found.groupId === null && edit.target === undefined
+      : edit.target !== undefined;
 
     if (hasWrongTarget) {
-      throw new Error('Only a goal without an end date changes its target');
+      throw new Error('The target of this goal cannot change');
     }
 
     if (found.groupId !== null && (edit.title !== undefined || edit.target !== undefined)) {

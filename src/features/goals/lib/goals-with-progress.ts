@@ -11,7 +11,7 @@ import { withGroupEntries } from '@/features/groups/lib/group-entries';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
-/** A user's goals of this season and the next that match `filter`, with today's progress, and the user's share of a shared total. A goal of last year counts once kept, a challenge until its last day. */
+/** A user's goals of this season and the next that match `filter`, with today's progress, and the user's share of a shared total. A goal of last year counts once kept, one with an end date until its last day. */
 export const goalsWithProgress = async (userId: string, today: string, filter?: SQL) => {
   const seasonStart = `${today.slice(0, 4)}-01-01`;
 
@@ -37,6 +37,7 @@ export const goalsWithProgress = async (userId: string, today: string, filter?: 
     unit: item.unit,
     rhythm: item.rhythm,
     startDate: item.startDate,
+    endDate: item.endDate,
     season: seasonOn(item.startDate, today),
     hasStarted: acceptsEntries(item, today),
     amount: currentProgress(item, today).amount,

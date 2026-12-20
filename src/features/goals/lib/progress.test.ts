@@ -267,3 +267,28 @@ describe(currentWeek, () => {
     ]);
   });
 });
+
+describe('a total between two dates', () => {
+  const goal = {
+    rhythm: 'yearly' as const,
+    endDate: '2027-01-18',
+    targets: [
+      { appliesFrom: '2026-12-20', target: 200 },
+      { appliesFrom: '2027-01-05', target: 100 },
+    ],
+    entries: [{ day: '2027-01-02', amount: 30 }],
+    groupEntries: [
+      { day: '2026-12-31', amount: 50 },
+      { day: '2027-01-02', amount: 30 },
+    ],
+  };
+
+  it('crosses the new year without starting again', () => {
+    expect(currentProgress(goal, '2027-01-04')).toStrictEqual({ amount: 80, target: 200 });
+
+    const whole = { period: '2026-12-20', amount: 80, target: 100 };
+
+    expect(periodOn(goal, '2026-12-31')).toStrictEqual(whole);
+    expect(periodOn(goal, '2027-01-18')).toStrictEqual(whole);
+  });
+});

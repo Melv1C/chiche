@@ -89,7 +89,7 @@ export const currentChallenge = (
   },
   today: string,
 ) => {
-  if (endDate === null) {
+  if (endDate === null || rhythm === 'yearly') {
     return null;
   }
 

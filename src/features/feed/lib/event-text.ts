@@ -1,4 +1,5 @@
 import { BADGES } from '@/features/badges/lib/badges';
+import { isChallenge } from '@/features/goals/lib/goal-season';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
 import { longDate, scoreLabel, targetLabel } from '@/features/goals/lib/target-label';
 import type { event } from '@/lib/db/event-schema';
@@ -27,11 +28,16 @@ const badgeText = (id: string | null) => {
     : `a débloqué le badge « ${badge.name} »`;
 };
 
-const challengeLabel = ({ title, startDate, endDate }: Event) =>
-  endDate && `${title}, du ${longDate(startDate)} au ${longDate(endDate)}`;
+const challengeLabel = ({ title, rhythm, startDate, endDate }: Event) =>
+  endDate !== null && isChallenge({ rhythm, endDate })
+    ? `${title}, du ${longDate(startDate)} au ${longDate(endDate)}`
+    : null;
 
 const finalScoreLabel = ({ title, rhythm, done, target }: Event) =>
   `${title}, ${scoreLabel(rhythm, { done: done ?? 0, total: target ?? 0 })}`;
+
+const finalTotalLabel = ({ title, unit, done, target }: Event) =>
+  `${title}, ${done} sur ${target} ${unit} à nous tous`;
 
 const periodName = ({ rhythm }: Event) => (rhythm === 'weekly' ? 'de la semaine' : 'du jour');
 
@@ -48,7 +54,10 @@ export const ownEventText = (row: Event) => {
       : `as ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint ton objectif'} : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
-    finished: `as fini ton défi : ${finalScoreLabel(row)}`,
+    finished:
+      row.isShared === true
+        ? `as fini avec ton groupe : ${finalTotalLabel(row)}`
+        : `as fini ton défi : ${finalScoreLabel(row)}`,
   }[kind];
 };
 
@@ -65,6 +74,9 @@ export const eventText = (row: Event) => {
       : `a ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint son objectif'} : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),
-    finished: `a fini son défi : ${finalScoreLabel(row)}`,
+    finished:
+      row.isShared === true
+        ? `a fini : ${finalTotalLabel(row)}`
+        : `a fini son défi : ${finalScoreLabel(row)}`,
   }[kind];
 };

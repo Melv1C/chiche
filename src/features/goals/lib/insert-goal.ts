@@ -1,4 +1,5 @@
 import '@tanstack/react-start/server-only';
+import { targetOn } from '@/features/goals/lib/progress';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
@@ -18,9 +19,12 @@ export const insertGoal = async (
     const isPublic = values.visibility === 'public';
 
     if (isPublic || values.groupId) {
-      await tx
-        .insert(event)
-        .values({ goalId, isPublic, kind: 'created', target: targets[0].target });
+      await tx.insert(event).values({
+        goalId,
+        isPublic,
+        kind: 'created',
+        target: targetOn(targets, values.startDate),
+      });
     }
 
     return goalId;

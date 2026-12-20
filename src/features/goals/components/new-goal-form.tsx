@@ -10,19 +10,25 @@ import { useValidatedForm } from '@/components/validated-form';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { createGoal } from '@/features/goals/actions/goals';
-import { NewGoalSchema } from '@/schemas/goal';
+import { addDays, seasonsOpenOn } from '@/features/goals/lib/season';
+import { CreateGoalSchema } from '@/schemas/new-goal';
 
 import { MembershipField } from './membership-field';
 import { VisibilityField } from './visibility-field';
 
-export function NewGoalForm({ seasons }: { seasons: number[] }) {
+export function NewGoalForm({ today }: { today: string }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
-  const [isGroup, setIsGroup] = useState(false);
-  const [isYearly, setIsYearly] = useState(false);
+  const [values, setValues] = useState<Record<string, unknown>>({});
 
-  const form = useValidatedForm(NewGoalSchema, async data => {
+  const seasons = seasonsOpenOn(today);
+  const isGroup = values.membership === 'group';
+  const canShare = isGroup && values.rhythm === 'yearly';
+  const isShared = canShare && values.progress === 'shared';
+  const hasDates = isShared && values.period === 'dates';
+
+  const form = useValidatedForm(CreateGoalSchema, async data => {
     setHasFailed(false);
 
     try {
@@ -45,11 +51,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
       noValidate
       onSubmit={form.onSubmit}
       onChange={event => {
-        const data = new FormData(event.currentTarget);
-
-        setIsGroup(data.get('membership') === 'group');
-
-        setIsYearly(data.get('rhythm') === 'yearly');
+        setValues(Object.fromEntries(new FormData(event.currentTarget)));
       }}
       className="grid gap-5"
     >
@@ -83,7 +85,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
           { value: 'yearly', label: 'Sur l’année' },
         ]}
       />
-      {seasons.length > 1 && (
+      {seasons.length > 1 && !hasDates && (
         <RadioField
           name="year"
           legend="Pour quelle année ?"
@@ -94,7 +96,7 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
         />
       )}
       <MembershipField />
-      {isGroup && isYearly && (
+      {canShare && (
         <RadioField
           name="progress"
           legend="Comment on compte ?"
@@ -103,6 +105,31 @@ export function NewGoalForm({ seasons }: { seasons: number[] }) {
             { value: 'shared', label: 'Un total commun' },
           ]}
         />
+      )}
+      {isShared && (
+        <RadioField
+          name="period"
+          legend="Sur quelle période ?"
+          options={[
+            { value: 'year', label: 'Toute l’année' },
+            { value: 'dates', label: 'Entre deux dates' },
+          ]}
+        />
+      )}
+      {hasDates && (
+        <div className="grid grid-cols-2 items-start gap-3">
+          <FormField id="startDate" label="Premier jour" error={form.fieldError('startDate')}>
+            <Input {...form.field('startDate')} type="date" min={today} defaultValue={today} />
+          </FormField>
+          <FormField id="endDate" label="Dernier jour" error={form.fieldError('endDate')}>
+            <Input
+              {...form.field('endDate')}
+              type="date"
+              min={today}
+              defaultValue={addDays(today, 29)}
+            />
+          </FormField>
+        </div>
       )}
       <VisibilityField isGroup={isGroup} />
       <Button type="submit" size="lg" disabled={form.isPending}>

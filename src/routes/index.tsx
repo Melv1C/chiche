@@ -7,8 +7,8 @@ import { fetchFeed, fetchReceivedReactions } from '@/features/feed/actions/feed'
 import { Feed } from '@/features/feed/components/feed';
 import { ReceivedReactions } from '@/features/feed/components/received-reactions';
 import { fetchHome } from '@/features/goals/actions/goals';
-import { ChallengeSummary } from '@/features/goals/components/challenge-summary';
 import { GoalCard } from '@/features/goals/components/goal-card';
+import { GoalSummary } from '@/features/goals/components/goal-summary';
 import { PastGoals } from '@/features/goals/components/past-goals';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
 import { StoppedGoal } from '@/features/groups/components/stopped-goal';
@@ -112,7 +112,7 @@ function MainScreen() {
           ))}
           <PastGoals goals={toChoose} />
           {summaries.map(summary => (
-            <ChallengeSummary key={summary.id} summary={summary} />
+            <GoalSummary key={summary.id} summary={summary} />
           ))}
           <ul className="divide-y">
             {goals.map(goal => (
