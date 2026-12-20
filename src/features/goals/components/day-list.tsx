@@ -57,7 +57,8 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
                       'Repos'
                     ) : (
                       <>
-                        {amount} {goal.endDate !== null && `sur ${target} `}
+                        {amount}{' '}
+                        {goal.endDate !== null && goal.rhythm === 'daily' && `sur ${target} `}
                         {goal.unit}
                       </>
                     )}

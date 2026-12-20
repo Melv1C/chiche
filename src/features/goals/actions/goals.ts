@@ -6,13 +6,13 @@ import { changeGoal } from '@/features/feed/lib/change-goal';
 import { acceptsEntries, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { insertGoal } from '@/features/goals/lib/insert-goal';
-import { targetOn } from '@/features/goals/lib/progress';
+import { periodOn, targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonsOpenOn, startDateIn, yearOf } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
-import { GoalIdSchema, NewGoalSchema, UndoOneSchema } from '@/schemas/goal';
+import { AddSchema, NewGoalSchema, UndoAddSchema } from '@/schemas/goal';
 
 const goalsToChoose = async (userId: string, today: string) => {
   const goals = await db.query.goal.findMany({
@@ -76,10 +76,10 @@ export const createGoal = createServerFn({ method: 'POST' })
     return unlockBadges(userId);
   });
 
-/** Add 1 to today's entry. Returns the badges this unlocks, and the day, which an undo needs: midnight may pass in between. */
-export const addOne = createServerFn({ method: 'POST' })
-  .validator(GoalIdSchema)
-  .handler(async ({ data: { goalId } }) => {
+/** Add to today's entry. Returns the badges this unlocks, and what an undo needs: the amount added, and the day, since midnight may pass in between. */
+export const addToday = createServerFn({ method: 'POST' })
+  .validator(AddSchema)
+  .handler(async ({ data: { goalId, added } }) => {
     const found = await requireOwnGoal(goalId);
 
     const day = brusselsDay(new Date());
@@ -88,29 +88,39 @@ export const addOne = createServerFn({ method: 'POST' })
       throw new Error('This goal takes no entry today');
     }
 
+    let amount = 1;
+
     await changeGoal(goalId, day, async tx => {
+      if (added === 'missing') {
+        const entries = await tx.select().from(entry).where(eq(entry.goalId, goalId));
+
+        const progress = periodOn({ ...found, entries }, day);
+
+        amount = Math.max(progress.target - progress.amount, 0);
+      }
+
       await tx
         .insert(entry)
-        .values({ goalId, day, amount: 1 })
+        .values({ goalId, day, amount })
         .onConflictDoUpdate({
           target: [entry.goalId, entry.day],
-          set: { amount: sql`${entry.amount} + 1` },
+          set: { amount: sql`${entry.amount} + ${amount}` },
         });
     });
 
-    return { day, badges: await unlockBadges(found.userId) };
+    return { day, amount, badges: await unlockBadges(found.userId) };
   });
 
-/** Take back the 1 that `addOne` added on `day`. */
-export const undoOne = createServerFn({ method: 'POST' })
-  .validator(UndoOneSchema)
-  .handler(async ({ data: { goalId, day } }) => {
+/** Take back the amount that `addToday` added on `day`. */
+export const undoAdd = createServerFn({ method: 'POST' })
+  .validator(UndoAddSchema)
+  .handler(async ({ data: { goalId, day, amount } }) => {
     await requireOwnGoal(goalId);
 
     await changeGoal(goalId, day, async tx => {
       await tx
         .update(entry)
-        .set({ amount: sql`${entry.amount} - 1` })
-        .where(and(eq(entry.goalId, goalId), eq(entry.day, day), gte(entry.amount, 1)));
+        .set({ amount: sql`${entry.amount} - ${amount}` })
+        .where(and(eq(entry.goalId, goalId), eq(entry.day, day), gte(entry.amount, amount)));
     });
   });

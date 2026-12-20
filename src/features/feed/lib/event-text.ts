@@ -28,6 +28,8 @@ const badgeText = (id: string | null) => {
 const challengeLabel = ({ title, startDate, endDate }: Event) =>
   endDate && `${title}, du ${longDate(startDate)} au ${longDate(endDate)}`;
 
+const periodName = ({ rhythm }: Event) => (rhythm === 'weekly' ? 'de la semaine' : 'du jour');
+
 /** What the user did, to read after « Tu ». */
 export const ownEventText = (row: Event) => {
   const { kind, previousTarget, badge, title } = row;
@@ -37,7 +39,7 @@ export const ownEventText = (row: Event) => {
   return {
     created: challenge ? `te lances un défi : ${challenge}` : `promets : ${title}, ${label}`,
     reached: challenge
-      ? `as tenu ton défi du jour : ${title}, ${row.target} ${row.unit}`
+      ? `as tenu ton défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
       : `as atteint ton objectif : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
@@ -53,7 +55,7 @@ export const eventText = (row: Event) => {
   return {
     created: challenge ? `se lance un défi : ${challenge}` : `promet : ${title}, ${label}`,
     reached: challenge
-      ? `a tenu son défi du jour : ${title}, ${row.target} ${row.unit}`
+      ? `a tenu son défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
       : `a atteint son objectif : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),

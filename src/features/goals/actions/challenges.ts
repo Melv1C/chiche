@@ -21,10 +21,10 @@ export const createChallenge = createServerFn({ method: 'POST' })
   .handler(async ({ data }) => {
     const { id: userId } = await requireUser();
 
-    const { title, unit, visibility, startDate, endDate } = data;
+    const { title, unit, visibility, rhythm, startDate, endDate } = data;
 
     await insertGoal(
-      { userId, title, unit, visibility, startDate, endDate, rhythm: 'daily' },
+      { userId, title, unit, visibility, startDate, endDate, rhythm },
       data.model === 'random' ? randomTargets(data, Math.random) : challengeTargets(data),
     );
 

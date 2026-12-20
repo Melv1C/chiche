@@ -36,7 +36,7 @@ function FriendPage() {
               <h2 className="text-xl font-bold wrap-break-word">{goal.title}</h2>
               <p className="text-muted-foreground">{progressLabel(goal, goal.amount)}</p>
               <Streak goal={goal} amount={goal.amount} />
-              <Score goal={goal} amount={goal.amount} today={today} />
+              <Score goal={goal} amount={goal.amount} />
               <div className="mt-3 flex">
                 <Pod goal={goal} amount={goal.amount} today={today} />
               </div>

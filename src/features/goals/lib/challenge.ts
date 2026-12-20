@@ -1,9 +1,11 @@
 import { daysBetween } from './days-between';
+import { amountsByPeriod, mondayOf, PERIOD_START, periodsBetween, type Rhythm } from './periods';
 import { targetOn } from './progress';
 import { addDays } from './season';
 import { isReached } from './target';
 
 interface Plan {
+  rhythm: 'daily' | 'weekly';
   startDate: string;
   endDate: string;
   /** The target of the first day */
@@ -13,7 +15,8 @@ interface Plan {
   every: 'day' | 'week' | 'month';
 }
 
-interface Day {
+interface Period {
+  /** The day itself, or the Monday of the week */
   day: string;
   amount: number;
   target: number;
@@ -35,23 +38,30 @@ const INCREASE_DAY: Record<Plan['every'], (startDate: string, index: number) => 
   month: addMonths,
 };
 
-/** Every target of a challenge, from oldest to newest: the first day's, then one per increase. */
-export const challengeTargets = ({ startDate, endDate, amount, step, every }: Plan) =>
+/**
+ * Every target of a challenge, from oldest to newest: the first day's, then one per increase. With an
+ * effort each week, an increase waits for the next Monday.
+ */
+export const challengeTargets = ({ rhythm, startDate, endDate, amount, step, every }: Plan) =>
   daysBetween(startDate, endDate)
-    .map((_, index) => ({
-      appliesFrom: INCREASE_DAY[every](startDate, index),
-      target: amount + index * step,
-    }))
+    .map((_, index) => {
+      const day = INCREASE_DAY[every](startDate, index);
+
+      return {
+        appliesFrom: rhythm === 'weekly' ? mondayOf(addDays(day, 6)) : day,
+        target: amount + index * step,
+      };
+    })
     .filter(({ appliesFrom }) => appliesFrom <= endDate);
 
-/** What a challenge asks for: its first and last targets, and the total of all its days. */
+/** What a challenge asks for: its first and last targets, and the total of all its days or weeks. */
 export const challengePreview = (plan: Plan) => {
   const targets = challengeTargets(plan);
 
   return {
     first: plan.amount,
     last: targetOn(targets, plan.endDate),
-    total: daysBetween(plan.startDate, plan.endDate).reduce(
+    total: periodsBetween(plan.rhythm, plan.startDate, plan.endDate).reduce(
       (total, day) => total + targetOn(targets, day),
       0,
     ),
@@ -59,16 +69,19 @@ export const challengePreview = (plan: Plan) => {
 };
 
 /**
- * The number of days of a challenge, and each day that has come, oldest first. Null for another goal.
+ * The number of days or weeks of a challenge, the current one, and each one that has come, oldest
+ * first. Null for another goal.
  * `targets` go from oldest to newest.
  */
 export const currentChallenge = (
   {
+    rhythm,
     startDate,
     endDate,
     targets,
     entries,
   }: {
+    rhythm: Rhythm;
     startDate: string;
     endDate: string | null;
     targets: { appliesFrom: string; target: number }[];
@@ -80,23 +93,25 @@ export const currentChallenge = (
     return null;
   }
 
-  const amounts = new Map(entries.map(({ day, amount }) => [day, amount]));
-  const days = daysBetween(startDate, endDate);
+  const amounts = amountsByPeriod({ rhythm, entries });
+  const periods = periodsBetween(rhythm, startDate, endDate);
 
   return {
-    length: days.length,
-    days: days
+    length: periods.length,
+    current: PERIOD_START[rhythm](today),
+    periods: periods
       .filter(day => day <= today)
       .map(day => ({ day, amount: amounts.get(day) ?? 0, target: targetOn(targets, day) })),
   };
 };
 
-/** The days of a goal, with today's amount replaced by `amount`. */
-export const withAmount = <T extends Day>(days: T[], today: string, amount: number) =>
-  days.map(item => (item.day === today ? { ...item, amount } : item));
+/** The days or weeks of a goal, with the amount of the current one replaced by `amount`. */
+export const withAmount = <T extends Period>(periods: T[], current: string, amount: number) =>
+  periods.map(item => (item.day === current ? { ...item, amount } : item));
 
-/** The days done, out of those that are over or done: the current day is never a miss. Rest days count in neither. */
-export const challengeScore = (days: Day[], today: string) => ({
-  done: days.filter(day => isReached(day)).length,
-  total: days.filter(day => isReached(day) || (day.target > 0 && day.day < today)).length,
+/** The days or weeks done, out of those that are over or done: the current one is never a miss. Rest days count in neither. */
+export const challengeScore = ({ current, periods }: { current: string; periods: Period[] }) => ({
+  done: periods.filter(period => isReached(period)).length,
+  total: periods.filter(period => isReached(period) || (period.target > 0 && period.day < current))
+    .length,
 });

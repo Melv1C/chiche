@@ -14,6 +14,7 @@ const cycle = (values: number[]) => {
 
 describe(randomTargets, () => {
   const draw = {
+    rhythm: 'daily' as const,
     startDate: '2026-12-29',
     endDate: '2027-01-04',
     min: 5,
@@ -30,6 +31,19 @@ describe(randomTargets, () => {
       { appliesFrom: '2027-01-02', target: 5 },
       { appliesFrom: '2027-01-03', target: 6 },
       { appliesFrom: '2027-01-04', target: 7 },
+    ]);
+  });
+
+  it('draws one target a week for an effort each week', () => {
+    expect(
+      randomTargets(
+        { ...draw, rhythm: 'weekly', startDate: '2026-12-28', endDate: '2027-01-17' },
+        cycle([0, 0.25, 0.999]),
+      ),
+    ).toStrictEqual([
+      { appliesFrom: '2026-12-28', target: 5 },
+      { appliesFrom: '2027-01-04', target: 6 },
+      { appliesFrom: '2027-01-11', target: 8 },
     ]);
   });
 

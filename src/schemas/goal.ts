@@ -19,7 +19,14 @@ export const EditGoalSchema = NewGoalSchema.pick({
 
 export const GoalIdSchema = z.object({ goalId: z.uuid() });
 
-export const UndoOneSchema = z.object({ goalId: z.uuid(), day: z.iso.date() });
+/** What to add to today: 1, or all that is missing to reach the target. */
+export const AddSchema = z.object({ goalId: z.uuid(), added: z.enum(['one', 'missing']) });
+
+export const UndoAddSchema = z.object({
+  goalId: z.uuid(),
+  day: z.iso.date(),
+  amount: z.int().min(0),
+});
 
 const AMOUNT_MESSAGE = 'Entre un nombre entier à partir de 0';
 
