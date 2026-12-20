@@ -8,6 +8,7 @@ import { Feed } from '@/features/feed/components/feed';
 import { ReceivedReactions } from '@/features/feed/components/received-reactions';
 import { fetchHome } from '@/features/goals/actions/goals';
 import { GoalCard } from '@/features/goals/components/goal-card';
+import { PastGoals } from '@/features/goals/components/past-goals';
 import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day';
 import { Mascot } from '@/features/mascot/components/mascot';
 import { lineFor } from '@/features/mascot/lib/lines';
@@ -30,11 +31,11 @@ export const Route = createFileRoute('/')({
 });
 
 function HomePage() {
-  const { name, today, goals, received, feed } = Route.useLoaderData();
+  const { name, today, goals, toChoose, received, feed } = Route.useLoaderData();
 
   useRefreshOnNewDay(today);
 
-  if (goals.length > 0) {
+  if (goals.length > 0 || toChoose.length > 0) {
     return <MainScreen key={today} />;
   }
 
@@ -58,7 +59,7 @@ function HomePage() {
 }
 
 function MainScreen() {
-  const { today, goals, received, feed, firstLine } = Route.useLoaderData();
+  const { today, goals, toChoose, received, feed, firstLine } = Route.useLoaderData();
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
   const [turn, setTurn] = useState(0);
 
@@ -98,6 +99,7 @@ function MainScreen() {
         <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 bg-background px-6 pt-6 pb-10">
           <span className="absolute -top-3 left-1/4 h-6 w-8 rounded-full bg-pea-shade" />
           <span className="absolute -top-3 right-1/4 h-6 w-8 rounded-full bg-pea-shade" />
+          <PastGoals goals={toChoose} />
           <ul className="divide-y">
             {goals.map(goal => (
               <GoalCard

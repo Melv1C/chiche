@@ -19,6 +19,14 @@ const goal = ({ target = 2, ...values }: Partial<Goal> & { target?: number } = {
     ...values,
   }) satisfies Goal;
 
+const KEPT = {
+  startDate: '2026-03-01',
+  targets: [
+    { appliesFrom: '2026-03-01', target: 5 },
+    { appliesFrom: '2027-01-01', target: 10 },
+  ],
+};
+
 const badgesOf = (goals: Goal[], today = '2027-12-31') =>
   earnedBadges(goals, today).map(({ badge }) => badge);
 
@@ -38,6 +46,13 @@ const weeksInARow = (count: number) =>
 
 const afterYearly = (amount: number) =>
   badgesFor({ rhythm: 'yearly', target: 5, entries: on(MONDAY, amount) });
+
+const keptYearly = (amount: number) =>
+  badgesFor({
+    ...KEPT,
+    rhythm: 'yearly',
+    entries: [...on('2026-12-31', amount), ...on('2027-01-01', 2)],
+  });
 
 describe(earnedBadges, () => {
   it('knows 12 badges, 3 of them secret', () => {
@@ -107,6 +122,21 @@ describe(earnedBadges, () => {
     expect(afterYearly(4)).not.toContain('mission-accomplie');
     expect(afterYearly(5)).toContain('mission-accomplie');
     expect(daysInARow(1)).not.toContain('a-mi-chemin');
+  });
+
+  it('judges each year of a kept yearly goal on its own', () => {
+    expect(keptYearly(2)).not.toContain('a-mi-chemin');
+    expect(keptYearly(4)).toContain('a-mi-chemin');
+    expect(keptYearly(4)).not.toContain('mission-accomplie');
+    expect(keptYearly(5)).toContain('mission-accomplie');
+  });
+
+  it('counts a kept goal in its new season', () => {
+    expect(badgesFor({ ...KEPT, entries: on('2027-02-28') })).toContain('survivant-de-fevrier');
+
+    const reached = goal({ ...KEPT, entries: on('2027-01-01', 10) });
+
+    expect(badgesOf([reached, reached, reached], '2027-01-01')).toContain('rien-a-te-reprocher');
   });
 
   it.each([

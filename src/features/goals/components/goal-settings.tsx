@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouter } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ConfirmAction } from '@/components/confirm-action';
 import { Failure } from '@/components/failure';
@@ -16,6 +16,8 @@ import { EditGoalSchema } from '@/schemas/goal';
 import { VisibilityField } from './visibility-field';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
+
+type EditableGoal = Pick<Goal, 'title' | 'unit' | 'target' | 'visibility'>;
 
 /** The goal's target and visibility. « Changer l’objectif » opens the form that edits or drops it. */
 export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
@@ -37,7 +39,7 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
       {isOpen ? (
         <>
           <EditForm goalId={goalId} goal={goal} onClose={close} />
-          <DropGoal goalId={goalId} />
+          <DropGoal goalId={goalId} trigger="Abandonner l’objectif" />
         </>
       ) : (
         <Button
@@ -57,7 +59,16 @@ const focus = (element: HTMLElement | null) => {
   element?.focus();
 };
 
-function EditForm({ goalId, goal, onClose }: { goalId: string; goal: Goal; onClose: () => void }) {
+/** The form that changes a goal's title, target and visibility. */
+export function EditForm({
+  goalId,
+  goal,
+  onClose,
+}: {
+  goalId: string;
+  goal: EditableGoal;
+  onClose: () => void;
+}) {
   const router = useRouter();
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
@@ -113,13 +124,14 @@ function EditForm({ goalId, goal, onClose }: { goalId: string; goal: Goal; onClo
   );
 }
 
-function DropGoal({ goalId }: { goalId: string }) {
+/** Drop a goal after a confirmation, then go to the home page. */
+export function DropGoal({ goalId, trigger }: { goalId: string; trigger: ReactNode }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
 
   return (
     <ConfirmAction
-      trigger="Abandonner l’objectif"
+      trigger={trigger}
       question="Déjà ? L’objectif quitte ta liste pour de bon, et tu ne pourras plus rien y noter."
       cancel="Non, je continue"
       confirm="Oui, j’abandonne"

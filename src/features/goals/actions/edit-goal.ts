@@ -3,20 +3,54 @@ import { eq } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
+import { waitsForChoice } from '@/features/goals/lib/goal-season';
+import { targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
-import { brusselsDay } from '@/features/goals/lib/season';
+import { brusselsDay, yearOf } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { EditGoalSchema, GoalIdSchema } from '@/schemas/goal';
 
-/** Change a goal. Its new target applies from the current period on: earlier ones keep theirs. Returns the badges this unlocks. */
+const newYearOf = (today: string) => `${yearOf(today)}-01-01`;
+
+/** Continue a goal of last year in this one, as it is. Returns the badges this unlocks. */
+export const keepGoal = createServerFn({ method: 'POST' })
+  .validator(GoalIdSchema)
+  .handler(async ({ data: { goalId } }) => {
+    const found = await requireOwnGoal(goalId);
+
+    const today = brusselsDay(new Date());
+
+    if (!waitsForChoice(found, today)) {
+      throw new Error('This goal does not wait for a choice');
+    }
+
+    await changeGoal(goalId, today, async tx => {
+      await tx
+        .insert(goalTarget)
+        .values({
+          goalId,
+          appliesFrom: newYearOf(today),
+          target: targetOn(found.targets, today),
+        })
+        .onConflictDoNothing();
+    });
+
+    return unlockBadges(found.userId);
+  });
+
+/**
+ * Change a goal. Its new target applies from the current period on: earlier ones keep theirs.
+ * A goal of last year is kept, with its new target from 1 January. Returns the badges this unlocks.
+ */
 export const editGoal = createServerFn({ method: 'POST' })
   .validator(EditGoalSchema)
   .handler(async ({ data: { goalId, target, ...values } }) => {
-    const { startDate, userId } = await requireOwnGoal(goalId);
+    const found = await requireOwnGoal(goalId);
 
     const today = brusselsDay(new Date());
-    const appliesFrom = startDate > today ? startDate : today;
+    const firstDay = waitsForChoice(found, today) ? newYearOf(today) : today;
+    const appliesFrom = found.startDate > firstDay ? found.startDate : firstDay;
 
     await changeGoal(goalId, today, async tx => {
       await tx.update(goal).set(values).where(eq(goal.id, goalId));
@@ -30,7 +64,7 @@ export const editGoal = createServerFn({ method: 'POST' })
         });
     });
 
-    return unlockBadges(userId);
+    return unlockBadges(found.userId);
   });
 
 /** Hide a goal for good. Its entries stay in the database. Returns the badges this unlocks. */

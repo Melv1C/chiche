@@ -1,4 +1,4 @@
-const yearOf = (day: string) => Number(day.slice(0, 4));
+export const yearOf = (day: string) => Number(day.slice(0, 4));
 
 /** The calendar day in Brussels, as YYYY-MM-DD: days follow that time zone for everyone. */
 export const brusselsDay = (date: Date) =>
@@ -15,9 +15,9 @@ export const seasonsOpenOn = (today: string) => {
 export const startDateIn = (year: number, today: string) =>
   year === yearOf(today) ? today : `${year}-01-01`;
 
-/** Whether a goal has started and has not ended: it ends on 31 December of the year it starts. */
-export const acceptsEntries = (startDate: string, today: string) =>
-  startDate <= today && yearOf(startDate) === yearOf(today);
+/** The year a goal is shown for on `day`: a goal that has not started shows its first one. */
+export const seasonOn = (startDate: string, day: string) =>
+  yearOf(startDate > day ? startDate : day);
 
 export const addDays = (day: string, count: number) => {
   const date = new Date(day);
@@ -26,9 +26,3 @@ export const addDays = (day: string, count: number) => {
 
   return date.toISOString().slice(0, 10);
 };
-
-/** The days whose amount can be changed, newest first: today and the 7 days before, within the goal's season. */
-export const editableDays = (startDate: string, today: string) =>
-  Array.from({ length: 8 }, (_, age) => addDays(today, -age)).filter(day =>
-    acceptsEntries(startDate, day),
-  );
