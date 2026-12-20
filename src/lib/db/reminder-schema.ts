@@ -1,4 +1,4 @@
-import { pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
+import { date, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 
 import { timestamps, userId } from './schema';
 
@@ -14,3 +14,9 @@ export const pushDevice = pgTable(
   },
   table => [primaryKey({ columns: [table.userId, table.endpoint] })],
 );
+
+/** The day of the user's last reminder, so that they never get two the same day. */
+export const reminder = pgTable('reminder', {
+  userId: userId().primaryKey(),
+  lastSentOn: date().notNull(),
+});

@@ -3,6 +3,7 @@
   "entry": [
     "src/routes/**/*.tsx",
     "src/routes/**/*.ts",
+    "src/server/*.ts",
     "scripts/{preflight,worktree-setup,e2e-database,migrate}.ts"
   ],
   "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.ts", "e2e/**/*.ts"],
