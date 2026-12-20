@@ -1,22 +1,28 @@
 import { challengeScore, withAmount, type currentChallenge } from '@/features/goals/lib/challenge';
+import type { Rhythm } from '@/features/goals/lib/periods';
 
 interface ScoreProps {
-  goal: { challenge: ReturnType<typeof currentChallenge> };
+  goal: { rhythm: Rhythm; challenge: ReturnType<typeof currentChallenge> };
   amount: number;
-  today: string;
 }
 
-/** The score of a challenge whose amount today may have changed to `amount`. Nothing for another goal, or before a first day counts. */
-export function Score({ goal, amount, today }: ScoreProps) {
+/** The score of a challenge whose current amount may have changed to `amount`. Nothing for another goal, or before a first day or week counts. */
+export function Score({ goal, amount }: ScoreProps) {
   if (!goal.challenge) {
     return null;
   }
 
-  const { done, total } = challengeScore(withAmount(goal.challenge.days, today, amount), today);
+  const { current, periods } = goal.challenge;
+
+  const { done, total } = challengeScore({
+    current,
+    periods: withAmount(periods, current, amount),
+  });
 
   return total > 0 ? (
     <p className="font-semibold">
-      {done} jour{done > 1 && 's'} sur {total}
+      {done} {goal.rhythm === 'weekly' ? 'semaine' : 'jour'}
+      {done > 1 && 's'} sur {total}
     </p>
   ) : null;
 }

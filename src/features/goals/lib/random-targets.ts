@@ -1,6 +1,7 @@
-import { daysBetween } from './days-between';
+import { periodsBetween } from './periods';
 
 interface Draw {
+  rhythm: 'daily' | 'weekly';
   startDate: string;
   endDate: string;
   min: number;
@@ -9,14 +10,14 @@ interface Draw {
 }
 
 /**
- * A target drawn for each day of a challenge, from `min` to `max`, from oldest to newest. With rest
+ * A target drawn for each day or week of a challenge, from `min` to `max`, from oldest to newest. With rest
  * days, one day in four has a target of 0. `random` gives a number from 0 to 1, 1 excluded.
  */
 export const randomTargets = (
-  { startDate, endDate, min, max, restDays }: Draw,
+  { rhythm, startDate, endDate, min, max, restDays }: Draw,
   random: () => number,
 ) => {
-  const days = daysBetween(startDate, endDate);
+  const days = periodsBetween(rhythm, startDate, endDate);
 
   const shuffled =
     restDays === 'yes'

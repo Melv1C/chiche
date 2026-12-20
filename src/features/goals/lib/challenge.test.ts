@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { challengePreview, challengeScore, challengeTargets, currentChallenge } from './challenge';
 
 const plan = {
+  rhythm: 'daily' as const,
   startDate: '2026-12-20',
   endDate: '2027-01-18',
   amount: 1,
@@ -33,6 +34,7 @@ describe(challengeTargets, () => {
   it('increases on the same day of each month, or on the last day of a shorter one', () => {
     expect(
       challengeTargets({
+        rhythm: 'daily',
         startDate: '2027-12-31',
         endDate: '2028-04-30',
         amount: 10,
@@ -47,6 +49,23 @@ describe(challengeTargets, () => {
       { appliesFrom: '2028-04-30', target: 18 },
     ]);
   });
+
+  it('keeps the target in force on the Monday for the whole week', () => {
+    expect(
+      challengeTargets({
+        rhythm: 'weekly',
+        startDate: '2026-12-28',
+        endDate: '2027-03-07',
+        amount: 10,
+        step: 2,
+        every: 'month',
+      }),
+    ).toStrictEqual([
+      { appliesFrom: '2026-12-28', target: 10 },
+      { appliesFrom: '2027-02-01', target: 12 },
+      { appliesFrom: '2027-03-01', target: 14 },
+    ]);
+  });
 });
 
 describe(challengePreview, () => {
@@ -57,6 +76,7 @@ describe(challengePreview, () => {
   it('counts each target for every day it applies to', () => {
     expect(
       challengePreview({
+        rhythm: 'daily',
         startDate: '2027-03-01',
         endDate: '2027-03-10',
         amount: 10,
@@ -65,9 +85,23 @@ describe(challengePreview, () => {
       }),
     ).toStrictEqual({ first: 10, last: 15, total: 115 });
   });
+
+  it('counts each target once a week for an effort each week', () => {
+    expect(
+      challengePreview({
+        rhythm: 'weekly',
+        startDate: '2026-12-28',
+        endDate: '2027-01-24',
+        amount: 10,
+        step: 2,
+        every: 'week',
+      }),
+    ).toStrictEqual({ first: 10, last: 16, total: 52 });
+  });
 });
 
 const challenge = {
+  rhythm: 'daily' as const,
   startDate: '2026-12-30',
   endDate: '2027-01-05',
   targets: [
@@ -83,14 +117,42 @@ const challenge = {
   ],
 };
 
+const weekly = {
+  rhythm: 'weekly' as const,
+  startDate: '2026-12-28',
+  endDate: '2027-01-17',
+  targets: [
+    { appliesFrom: '2026-12-28', target: 10 },
+    { appliesFrom: '2027-01-04', target: 12 },
+    { appliesFrom: '2027-01-11', target: 14 },
+  ],
+  entries: [
+    { day: '2026-12-29', amount: 4 },
+    { day: '2027-01-03', amount: 6 },
+    { day: '2027-01-05', amount: 5 },
+  ],
+};
+
 describe(currentChallenge, () => {
   it('gives its length and the days that have come, never a later target', () => {
     expect(currentChallenge(challenge, '2027-01-01')).toStrictEqual({
       length: 7,
-      days: [
+      current: '2027-01-01',
+      periods: [
         { day: '2026-12-30', amount: 1, target: 1 },
         { day: '2026-12-31', amount: 1, target: 2 },
         { day: '2027-01-01', amount: 4, target: 3 },
+      ],
+    });
+  });
+
+  it('adds up the days of each week for an effort each week', () => {
+    expect(currentChallenge(weekly, '2027-01-06')).toStrictEqual({
+      length: 3,
+      current: '2027-01-04',
+      periods: [
+        { day: '2026-12-28', amount: 10, target: 10 },
+        { day: '2027-01-04', amount: 5, target: 12 },
       ],
     });
   });
@@ -100,8 +162,11 @@ describe(currentChallenge, () => {
   });
 });
 
-const scoreOn = (today: string) =>
-  challengeScore(currentChallenge(challenge, today)?.days ?? [], today);
+const scoreOn = (today: string, goal: Parameters<typeof currentChallenge>[0] = challenge) => {
+  const current = currentChallenge(goal, today);
+
+  return current && challengeScore(current);
+};
 
 describe(challengeScore, () => {
   it('counts the days done, out of those that are over or done', () => {
@@ -115,14 +180,19 @@ describe(challengeScore, () => {
     expect(scoreOn('2027-01-03')).toStrictEqual({ done: 2, total: 4 });
   });
 
+  it('leaves the current week out until its last day', () => {
+    expect(scoreOn('2027-01-10', weekly)).toStrictEqual({ done: 1, total: 1 });
+    expect(scoreOn('2027-01-11', weekly)).toStrictEqual({ done: 1, total: 2 });
+  });
+
   it('leaves the rest days out of both numbers', () => {
-    const days = [
+    const periods = [
       { day: '2027-01-01', amount: 0, target: 0 },
       { day: '2027-01-02', amount: 3, target: 3 },
       { day: '2027-01-03', amount: 0, target: 2 },
       { day: '2027-01-04', amount: 0, target: 0 },
     ];
 
-    expect(challengeScore(days, '2027-01-04')).toStrictEqual({ done: 1, total: 2 });
+    expect(challengeScore({ periods, current: '2027-01-04' })).toStrictEqual({ done: 1, total: 2 });
   });
 });

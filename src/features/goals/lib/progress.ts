@@ -1,19 +1,10 @@
+import { amountsByPeriod, mondayOf, PERIOD_START, type Rhythm } from './periods';
 import { addDays } from './season';
-
-type Rhythm = 'daily' | 'weekly' | 'yearly';
 
 interface Target {
   appliesFrom: string;
   target: number;
 }
-
-const mondayOf = (day: string) => addDays(day, -((new Date(day).getUTCDay() + 6) % 7));
-
-const PERIOD_START: Record<Rhythm, (today: string) => string> = {
-  daily: today => today,
-  weekly: mondayOf,
-  yearly: today => `${today.slice(0, 4)}-01-01`,
-};
 
 /** The target in force on `day`, or the first one before any applies. `targets` go from oldest to newest. */
 export const targetOn = (targets: Target[], day: string) =>
@@ -77,15 +68,8 @@ const replay = (
   today: string,
 ) => {
   const startOf = PERIOD_START[goal.rhythm];
-  const currentPeriod = startOf(today);
-
-  const amounts = new Map<string, number>();
-
-  for (const { day, amount } of goal.entries) {
-    const period = startOf(day);
-
-    amounts.set(period, (amounts.get(period) ?? 0) + amount);
-  }
+  const current = startOf(today);
+  const amounts = amountsByPeriod(goal);
 
   let streak = 0;
   let record = 0;
@@ -96,7 +80,7 @@ const replay = (
 
   for (
     let period = startOf(goal.startDate);
-    period <= currentPeriod;
+    period <= current;
     period = addDays(period, periodDays)
   ) {
     if (period.slice(0, 7) !== month) {
@@ -105,7 +89,7 @@ const replay = (
       jokersLeft = jokersPerMonth;
     }
 
-    const lastDay = period === currentPeriod ? today : addDays(period, periodDays - 1);
+    const lastDay = period === current ? today : addDays(period, periodDays - 1);
 
     if ((amounts.get(period) ?? 0) >= targetOn(goal.targets, lastDay)) {
       streak += 1;
@@ -113,7 +97,7 @@ const replay = (
       record = Math.max(record, streak);
 
       hasBouncedBack ||= jokerPeriods.has(addDays(period, -periodDays));
-    } else if (period !== currentPeriod) {
+    } else if (period !== current) {
       if (streak > 0 && jokersLeft > 0) {
         jokersLeft -= 1;
 

@@ -1,4 +1,5 @@
 import { challengeScore, withAmount, type currentChallenge } from '@/features/goals/lib/challenge';
+import type { Rhythm } from '@/features/goals/lib/periods';
 import { cn } from '@/lib/utils';
 
 const MAX_PEAS = 52;
@@ -12,6 +13,7 @@ interface Day {
 
 interface PodProps {
   goal: {
+    rhythm: Rhythm;
     unit: string;
     target: number;
     startDate: string;
@@ -27,29 +29,30 @@ const weekday = (day: string) =>
 
 /**
  * The progress of the current period: a pea per day of the week for a daily goal, a pea per unit
- * of the target for the others, a pea per day for a challenge. Over 52 units or days, each pea
- * stands for several of them. A rest day is an empty ring.
+ * of the target for the others, a pea per day or week for a challenge. Over 52 of them, each
+ * pea stands for several of them. A rest day is an empty ring.
  */
 export function Pod({ goal, amount, today }: PodProps) {
   if (goal.challenge) {
-    const { length } = goal.challenge;
-    const days = withAmount(goal.challenge.days, today, amount);
-    const { done, total } = challengeScore(days, today);
+    const { length, current } = goal.challenge;
+    const periods = withAmount(goal.challenge.periods, current, amount);
+    const { done, total } = challengeScore({ current, periods });
+    const [name, e] = goal.rhythm === 'weekly' ? ['semaine', 'e'] : ['jour', ''];
     const missed = total - done;
-    const rests = days.filter(({ target }) => target === 0).length;
+    const rests = periods.filter(({ target }) => target === 0).length;
     const count = Math.min(length, MAX_PEAS);
 
     return (
       <PodShell
         isPacked={count > 7}
-        label={`jour ${days.length} sur ${length}, ${done} fait${done > 1 ? 's' : ''}, ${missed} manqué${missed > 1 ? 's' : ''}${rests > 0 ? `, ${rests} de repos` : ''}`}
+        label={`${name} ${periods.length} sur ${length}, ${done} fait${e}${done > 1 ? 's' : ''}, ${missed} manqué${e}${missed > 1 ? 's' : ''}${rests > 0 ? `, ${rests} de repos` : ''}`}
       >
         {Array.from({ length: count }, (_, index) => {
           const first = Math.floor((index * length) / count);
           const end = Math.floor(((index + 1) * length) / count);
 
-          const efforts = days.slice(first, end).filter(({ target }) => target > 0);
-          const restCount = days.slice(first, end).length - efforts.length;
+          const efforts = periods.slice(first, end).filter(({ target }) => target > 0);
+          const restCount = periods.slice(first, end).length - efforts.length;
 
           const filled = efforts.reduce(
             (sum, item) => sum + Math.min(item.amount / item.target, 1),
@@ -62,7 +65,7 @@ export function Pod({ goal, amount, today }: PodProps) {
               fill={filled / Math.max(end - first - restCount, 1)}
               isRest={restCount === end - first}
               isSmall={count > 7}
-              isToday={days.length > first && days.length <= end}
+              isToday={periods.length > first && periods.length <= end}
             />
           );
         })}

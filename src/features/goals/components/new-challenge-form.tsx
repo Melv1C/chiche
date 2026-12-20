@@ -1,16 +1,19 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ComponentProps } from 'react';
 
 import { Failure } from '@/components/failure';
 import { FormField } from '@/components/form-field';
 import { RadioField } from '@/components/radio-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { useValidatedForm } from '@/components/validated-form';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { createChallenge } from '@/features/goals/actions/challenges';
 import { challengePreview } from '@/features/goals/lib/challenge';
+import { challengeSundays, nextMondays } from '@/features/goals/lib/challenge-weeks';
 import { addDays } from '@/features/goals/lib/season';
+import { longDate } from '@/features/goals/lib/target-label';
 import { ChallengePlanSchema, NewChallengeSchema } from '@/schemas/challenge';
 
 import { VisibilityField } from './visibility-field';
@@ -26,7 +29,7 @@ const previewText = (values: Record<string, unknown>) => {
 
   const rangeText = (first: number, last: number) =>
     first === last
-      ? `${`${first} ${unit}`.trim()} par jour.`
+      ? `${`${first} ${unit}`.trim()} par ${plan.data.rhythm === 'weekly' ? 'semaine' : 'jour'}.`
       : `${`De ${first} à ${last} ${unit}`.trim()}.`;
 
   if (plan.data.model === 'random') {
@@ -38,12 +41,30 @@ const previewText = (values: Record<string, unknown>) => {
   return `${rangeText(first, last)} ${total} au total.`;
 };
 
+const weeklyValues = <T extends { startDate: string; endDate: string; every: string }>(
+  values: T,
+  today: string,
+) => {
+  const mondays = nextMondays(today);
+  const startDate = mondays.find(day => day === values.startDate) ?? mondays[0];
+  const sundays = challengeSundays(startDate);
+
+  return {
+    ...values,
+    startDate,
+    endDate: sundays.find(day => day === values.endDate) ?? sundays[2],
+    every: values.every === 'day' ? 'week' : values.every,
+    restDays: 'no',
+  };
+};
+
 export function NewChallengeForm({ today }: { today: string }) {
   const navigate = useNavigate();
   const announceBadges = useAnnounceBadges();
   const [hasFailed, setHasFailed] = useState(false);
 
   const defaults = {
+    rhythm: 'daily',
     startDate: today,
     endDate: addDays(today, 29),
     model: 'increasing',
@@ -55,7 +76,8 @@ export function NewChallengeForm({ today }: { today: string }) {
     restDays: 'no',
   };
 
-  const [values, setValues] = useState<Record<string, unknown>>(defaults);
+  const [values, setValues] = useState(defaults);
+  const isWeekly = values.rhythm === 'weekly';
 
   const form = useValidatedForm(NewChallengeSchema, async data => {
     setHasFailed(false);
@@ -76,7 +98,9 @@ export function NewChallengeForm({ today }: { today: string }) {
       noValidate
       onSubmit={form.onSubmit}
       onChange={event => {
-        setValues({ ...defaults, ...Object.fromEntries(new FormData(event.currentTarget)) });
+        const next = { ...defaults, ...Object.fromEntries(new FormData(event.currentTarget)) };
+
+        setValues(next.rhythm === 'weekly' ? weeklyValues(next, today) : next);
       }}
       className="grid gap-5"
     >
@@ -91,22 +115,47 @@ export function NewChallengeForm({ today }: { today: string }) {
           autoComplete="off"
         />
       </FormField>
+      <RadioField
+        name="rhythm"
+        legend="À quel rythme ?"
+        options={[
+          { value: 'daily', label: 'Par jour' },
+          { value: 'weekly', label: 'Par semaine' },
+        ]}
+      />
       <div className="grid grid-cols-2 items-start gap-3">
         <FormField id="startDate" label="Premier jour" error={form.fieldError('startDate')}>
-          <Input
-            {...form.field('startDate')}
-            type="date"
-            min={today}
-            defaultValue={defaults.startDate}
-          />
+          {isWeekly ? (
+            <DaySelect
+              {...form.field('startDate')}
+              days={nextMondays(today)}
+              defaultValue={values.startDate}
+            />
+          ) : (
+            <Input
+              {...form.field('startDate')}
+              type="date"
+              min={today}
+              defaultValue={values.startDate}
+            />
+          )}
         </FormField>
         <FormField id="endDate" label="Dernier jour" error={form.fieldError('endDate')}>
-          <Input
-            {...form.field('endDate')}
-            type="date"
-            min={today}
-            defaultValue={defaults.endDate}
-          />
+          {isWeekly ? (
+            <DaySelect
+              key={values.startDate}
+              {...form.field('endDate')}
+              days={challengeSundays(values.startDate)}
+              defaultValue={values.endDate}
+            />
+          ) : (
+            <Input
+              {...form.field('endDate')}
+              type="date"
+              min={today}
+              defaultValue={values.endDate}
+            />
+          )}
         </FormField>
       </div>
       <RadioField
@@ -138,16 +187,20 @@ export function NewChallengeForm({ today }: { today: string }) {
             </FormField>
           </div>
           <p className="text-sm text-muted-foreground">
-            L’effort de chaque jour est tiré au sort. Tu le découvres le jour même.
+            {isWeekly
+              ? 'L’effort de chaque semaine est tiré au sort. Tu le découvres le lundi.'
+              : 'L’effort de chaque jour est tiré au sort. Tu le découvres le jour même.'}
           </p>
-          <RadioField
-            name="restDays"
-            legend="Des jours de repos ?"
-            options={[
-              { value: 'no', label: 'Non' },
-              { value: 'yes', label: 'Un jour sur quatre' },
-            ]}
-          />
+          {!isWeekly && (
+            <RadioField
+              name="restDays"
+              legend="Des jours de repos ?"
+              options={[
+                { value: 'no', label: 'Non' },
+                { value: 'yes', label: 'Un jour sur quatre' },
+              ]}
+            />
+          )}
         </Fragment>
       ) : (
         <Fragment key="increasing">
@@ -170,10 +223,12 @@ export function NewChallengeForm({ today }: { today: string }) {
             </FormField>
           </div>
           <RadioField
+            key={values.rhythm}
             name="every"
+            defaultValue={values.every}
             legend="Ça augmente quand ?"
             options={[
-              { value: 'day', label: 'Chaque jour' },
+              ...(isWeekly ? [] : [{ value: 'day', label: 'Chaque jour' }]),
               { value: 'week', label: 'Chaque semaine' },
               { value: 'month', label: 'Chaque mois' },
             ]}
@@ -189,5 +244,17 @@ export function NewChallengeForm({ today }: { today: string }) {
         Chiche !
       </Button>
     </form>
+  );
+}
+
+function DaySelect({ days, ...props }: { days: string[] } & ComponentProps<typeof NativeSelect>) {
+  return (
+    <NativeSelect {...props}>
+      {days.map(day => (
+        <option key={day} value={day}>
+          {longDate(day)}
+        </option>
+      ))}
+    </NativeSelect>
   );
 }

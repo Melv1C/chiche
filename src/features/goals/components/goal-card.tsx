@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { setDay } from '@/features/goals/actions/days';
-import { addOne, undoOne, type fetchHome } from '@/features/goals/actions/goals';
+import { addToday, undoAdd, type fetchHome } from '@/features/goals/actions/goals';
 import { Pod } from '@/features/goals/components/pod';
 import { Score } from '@/features/goals/components/score';
 import { Streak } from '@/features/goals/components/streak';
@@ -22,7 +22,9 @@ interface GoalCardProps {
 
 export function GoalCard(props: GoalCardProps) {
   const { goal } = props;
-  const ProgressOfKind = goal.challenge ? ChallengeProgress : Progress;
+
+  const ProgressOfKind =
+    goal.challenge && goal.rhythm === 'daily' ? DailyChallengeProgress : Progress;
 
   return (
     <li className="py-4">
@@ -56,24 +58,27 @@ function GoalTitle({ goal }: { goal: Goal }) {
 function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   const [amount, setAmount] = useState(goal.amount);
   const announceBadges = useAnnounceBadges();
-  const [undoableDays, setUndoableDays] = useState<string[]>([]);
+  const [undoableAdds, setUndoableAdds] = useState<{ day: string; amount: number }[]>([]);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [hasFailed, setHasFailed] = useState(false);
 
-  const add = async () => {
+  const add = async (added: 'one' | 'missing') => {
+    const count = added === 'one' ? 1 : goal.target - amount;
+
     setHasFailed(false);
 
-    setAmount(current => current + 1);
+    setAmount(current => current + count);
 
-    onAdd(amount + 1 >= goal.target);
+    onAdd(amount + count >= goal.target);
 
     try {
-      const { day, badges } = await addOne({ data: { goalId: goal.id } });
+      const { badges, ...undoable } = await addToday({ data: { goalId: goal.id, added } });
 
-      setUndoableDays(days => [...days, day]);
+      setUndoableAdds(adds => [...adds, undoable]);
 
       announceBadges(badges);
     } catch {
-      setAmount(current => current - 1);
+      setAmount(current => current - count);
 
       onTakeBack();
 
@@ -81,27 +86,35 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
     }
   };
 
-  const undo = async (day: string) => {
+  const undo = async (undoable: { day: string; amount: number }) => {
     setHasFailed(false);
 
-    setAmount(current => current - 1);
+    setAmount(current => current - undoable.amount);
 
-    setUndoableDays(days => days.slice(0, -1));
+    setUndoableAdds(adds => adds.slice(0, -1));
 
     onTakeBack();
 
     try {
-      await undoOne({ data: { goalId: goal.id, day } });
+      await undoAdd({ data: { goalId: goal.id, ...undoable } });
     } catch {
-      setAmount(current => current + 1);
+      setAmount(current => current + undoable.amount);
 
-      setUndoableDays(days => [...days, day]);
+      setUndoableAdds(adds => [...adds, undoable]);
 
       setHasFailed(true);
     }
   };
 
-  const lastDay = undoableDays.at(-1);
+  const finish = async () => {
+    setIsFinishing(true);
+
+    await add('missing');
+
+    setIsFinishing(false);
+  };
+
+  const lastAdd = undoableAdds.at(-1);
 
   return (
     <ProgressLayout
@@ -110,12 +123,13 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
       today={today}
       hasFailed={hasFailed}
       undo={
-        lastDay !== undefined && (
+        lastAdd !== undefined && (
           <Button
             variant="ghost"
+            disabled={isFinishing}
             aria-label={`Annuler : ${goal.title}`}
             onClick={() => {
-              void undo(lastDay);
+              void undo(lastAdd);
             }}
           >
             Annuler
@@ -127,16 +141,27 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
         size="round"
         aria-label={`+1 : ${goal.title}`}
         onClick={() => {
-          void add();
+          void add('one');
         }}
       >
         +1
       </Button>
+      {goal.challenge && amount < goal.target && (
+        <Button
+          size="lg"
+          aria-label={`Fait : ${goal.title}`}
+          onClick={() => {
+            void finish();
+          }}
+        >
+          Fait
+        </Button>
+      )}
     </ProgressLayout>
   );
 }
 
-function ChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
+function DailyChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   const [amount, setAmount] = useState(goal.amount);
   const announceBadges = useAnnounceBadges();
   const [isPending, startTransition] = useTransition();
@@ -211,7 +236,7 @@ function ProgressLayout({
             {progressLabel(goal, amount)}
           </p>
           <Streak goal={goal} amount={amount} />
-          <Score goal={goal} amount={amount} today={today} />
+          <Score goal={goal} amount={amount} />
           {hasFailed && (
             <p role="alert" className="text-sm text-destructive">
               {UNEXPECTED_ERROR}
