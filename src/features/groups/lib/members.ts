@@ -111,11 +111,11 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
     isCreator: members[0]?.userId === userId,
     link: new URL(`/invitation/${code}`, env.BASE_URL).href,
     members: members
-      .filter(item => !waitsForChoice(item, today))
       .map(item => ({
         id: item.id,
         name: item.user.name,
         isMe: item.userId === userId,
+        isUndecided: waitsForChoice(item, today),
         progress: {
           amount: currentShare(item, today) ?? currentProgress(item, today).amount,
           target: shownTarget(item, today),

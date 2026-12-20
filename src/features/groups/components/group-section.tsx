@@ -32,20 +32,28 @@ export function GroupSection({
         <p className="font-semibold wrap-break-word">{progressLabel(goal, total)}</p>
       )}
       <ul className="divide-y">
-        {members.map(({ id, name, isMe, progress, streak, score }) => (
+        {members.map(({ id, name, isMe, isUndecided, progress, streak, score }) => (
           <li key={id} className="flex flex-wrap items-center justify-between gap-x-2 py-3">
             <div className="min-w-0">
               <h3 className="font-bold wrap-break-word">{isMe ? 'Toi' : name}</h3>
-              {goal.startDate <= goal.today && (!isOver || total !== null) && (
-                <p className="wrap-break-word text-muted-foreground">
-                  {total === null
-                    ? progressLabel({ ...goal, target: progress.target }, progress.amount)
-                    : `${progress.amount} ${goal.unit}`}
-                </p>
-              )}
-              {streak > 0 && <p className="font-semibold">{streakLabel(goal.rhythm, streak)}</p>}
-              {score && (score.total > 0 || isOver) && (
-                <p className="font-semibold">{scoreLabel(goal.rhythm, score)}</p>
+              {isUndecided ? (
+                <p className="text-muted-foreground">n’a pas encore choisi</p>
+              ) : (
+                <>
+                  {goal.startDate <= goal.today && (!isOver || total !== null) && (
+                    <p className="wrap-break-word text-muted-foreground">
+                      {total === null
+                        ? progressLabel({ ...goal, target: progress.target }, progress.amount)
+                        : `${progress.amount} ${goal.unit}`}
+                    </p>
+                  )}
+                  {streak > 0 && (
+                    <p className="font-semibold">{streakLabel(goal.rhythm, streak)}</p>
+                  )}
+                  {score && (score.total > 0 || isOver) && (
+                    <p className="font-semibold">{scoreLabel(goal.rhythm, score)}</p>
+                  )}
+                </>
               )}
             </div>
             {isCreator && !isMe && !isOver && (
