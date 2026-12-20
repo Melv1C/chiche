@@ -6,7 +6,8 @@ import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { addOne, undoOne, type fetchHome } from '@/features/goals/actions/goals';
 import { Pod } from '@/features/goals/components/pod';
-import { targetLabel } from '@/features/goals/lib/target-label';
+import { Streak } from '@/features/goals/components/streak';
+import { progressLabel, targetLabel } from '@/features/goals/lib/target-label';
 
 type Goal = Awaited<ReturnType<typeof fetchHome>>['goals'][number];
 
@@ -24,7 +25,7 @@ export function GoalCard(props: GoalCardProps) {
   return (
     <li className="py-4">
       {goal.hasStarted ? (
-        <Progress {...props} year={year} />
+        <Progress {...props} />
       ) : (
         <div className="relative">
           <GoalTitle goal={goal} />
@@ -50,7 +51,7 @@ function GoalTitle({ goal }: { goal: Goal }) {
   );
 }
 
-function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { year: string }) {
+function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   const [amount, setAmount] = useState(goal.amount);
   const announceBadges = useAnnounceBadges();
   const [undoableDays, setUndoableDays] = useState<string[]>([]);
@@ -106,16 +107,9 @@ function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { ye
         <div className="relative min-w-0 flex-1">
           <GoalTitle goal={goal} />
           <p aria-live="polite" className="text-muted-foreground">
-            {amount} sur {goal.target} {goal.unit}{' '}
-            {{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${year}` }[goal.rhythm]}
+            {progressLabel(goal, amount)}
           </p>
-          {goal.streak && (
-            <Streak
-              {...goal.streak}
-              justReached={goal.amount < goal.target && amount >= goal.target}
-              period={goal.rhythm === 'daily' ? 'jour' : 'semaine'}
-            />
-          )}
+          <Streak goal={goal} amount={amount} />
           {hasFailed && (
             <p role="alert" className="text-sm text-destructive">
               {UNEXPECTED_ERROR}
@@ -146,31 +140,6 @@ function Progress({ goal, today, year, onAdd, onTakeBack }: GoalCardProps & { ye
           +1
         </Button>
       </div>
-    </>
-  );
-}
-
-function Streak({
-  streak,
-  record,
-  jokersLeft,
-  justReached,
-  period,
-}: NonNullable<Goal['streak']> & { justReached: boolean; period: string }) {
-  const current = justReached ? streak + 1 : streak;
-
-  return (
-    <>
-      <p className="font-semibold">
-        {current} {period}
-        {current > 1 && 's'} de suite
-      </p>
-      <p className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-        <span>Record : {Math.max(record, current)}</span>
-        <span>
-          <span aria-hidden>★ </span>Jokers restants : {jokersLeft}
-        </span>
-      </p>
     </>
   );
 }

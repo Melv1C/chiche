@@ -1,4 +1,4 @@
-import { createFileRoute, useRouter } from '@tanstack/react-router';
+import { Link, createFileRoute, useRouter } from '@tanstack/react-router';
 
 import { ConfirmAction } from '@/components/confirm-action';
 import { AppPage } from '@/components/layout/app-page';
@@ -6,7 +6,7 @@ import { fetchFriends, removeFriend, replaceLink } from '@/features/friends/acti
 import { PersonalLink } from '@/features/friends/components/personal-link';
 import { pageTitle } from '@/lib/site';
 
-export const Route = createFileRoute('/amis')({
+export const Route = createFileRoute('/amis/')({
   preloadStaleTime: 0,
   loader: async () => fetchFriends(),
   head: () => ({ meta: [{ title: pageTitle('Amis') }] }),
@@ -30,7 +30,13 @@ function FriendsPage() {
           <ul className="divide-y">
             {friends.map(({ id, name }) => (
               <li key={id} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
-                <span className="min-w-0 font-bold wrap-break-word">{name}</span>
+                <Link
+                  to="/amis/$friendId"
+                  params={{ friendId: id }}
+                  className="min-w-0 font-bold wrap-break-word underline"
+                >
+                  {name}
+                </Link>
                 <ConfirmAction
                   trigger={
                     <>

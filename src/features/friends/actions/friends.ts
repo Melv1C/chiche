@@ -1,9 +1,13 @@
+import { notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, lte, or } from 'drizzle-orm';
 
+import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
+import { brusselsDay } from '@/features/goals/lib/season';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { friendship, invitation } from '@/lib/db/friend-schema';
+import { goal } from '@/lib/db/goal-schema';
 import { user } from '@/lib/db/schema';
 import { env } from '@/lib/env/env';
 import { FriendIdSchema } from '@/schemas/friend';
@@ -31,6 +35,35 @@ export const fetchFriends = createServerFn({ method: 'GET' }).handler(async () =
 
   return { link: new URL(`/invitation/${code}`, env.BASE_URL).href, friends };
 });
+
+/** A friend's name and public goals of this season. Not found for anyone else, whether they exist or not. */
+export const fetchFriend = createServerFn({ method: 'GET' })
+  .validator(FriendIdSchema)
+  .handler(async ({ data: { friendId } }) => {
+    const { id: userId } = await requireUser();
+
+    const friends = await db
+      .select({ name: user.name })
+      .from(friendship)
+      .innerJoin(user, eq(user.id, friendship.friendId))
+      .where(and(eq(friendship.userId, userId), eq(friendship.friendId, friendId)));
+
+    const friend = friends.at(0);
+
+    if (!friend) {
+      throw notFound();
+    }
+
+    const today = brusselsDay(new Date());
+
+    const goals = await goalsWithProgress(
+      friendId,
+      today,
+      and(eq(goal.visibility, 'public'), lte(goal.startDate, today)),
+    );
+
+    return { name: friend.name, today, goals };
+  });
 
 /** Give the signed-in user a new link. The old one stops working. */
 export const replaceLink = createServerFn({ method: 'POST' }).handler(async () => {
