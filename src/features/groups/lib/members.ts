@@ -91,7 +91,7 @@ const scoreOf = (item: Parameters<typeof currentChallenge>[0], today: string) =>
   return challenge && challengeScore(challenge);
 };
 
-/** The group's link and its members with their progress: the user first, then the others by first name. Of a shared total, the progress of a member is their share, and `total` also counts what former members added. */
+/** The group's link and its members with their progress, or whether they have not chosen yet in January: the user first, then the others by first name. Of a shared total, the progress of a member is their share, and `total` also counts what former members added. */
 export const fetchGroup = async (groupId: string, userId: string, today: string) => {
   const [{ code }] = await db
     .select({ code: goalGroup.code })

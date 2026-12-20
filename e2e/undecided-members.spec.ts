@@ -20,8 +20,6 @@ test('the goal page shows who has not chosen yet in January, until they keep the
 
   await expect(goalCard(page, 'Pompes').getByText('0 sur 2 pompes')).toBeVisible();
 
-  await expect(goalCard(page, 'Pompes').getByText(/l’ont? fait/u)).toHaveCount(0);
-
   await open(page, `/objectifs/${goalIds[0]}`);
 
   await expect(members(page)).toContainText([
@@ -37,6 +35,8 @@ test('the goal page shows who has not chosen yet in January, until they keep the
   await lea.page.getByRole('button', { name: 'Garder : Pompes' }).click();
 
   await expect(goalCard(lea.page, 'Pompes').getByText('0 sur 2 pompes')).toBeVisible();
+
+  await expect(goalCard(lea.page, 'Pompes').getByText('0 sur 2 l’a fait')).toBeVisible();
 
   await page.reload();
 
