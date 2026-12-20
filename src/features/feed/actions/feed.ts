@@ -9,6 +9,7 @@ import {
   isNull,
   lt,
   max,
+  ne,
   notExists,
   or,
   sql,
@@ -18,6 +19,8 @@ import { alias } from 'drizzle-orm/pg-core';
 
 import { eventText, ownEventText } from '@/features/feed/lib/event-text';
 import { postFinalScores } from '@/features/feed/lib/post-final-scores';
+import { friendsOf } from '@/features/friends/lib/friends-of';
+import { groupsOf } from '@/features/groups/lib/members';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
 import { event, reaction } from '@/lib/db/event-schema';
@@ -38,25 +41,29 @@ const visibleEvents = (userId: string, condition?: SQL) => {
     .from(otherGoal)
     .where(and(eq(otherGoal.id, sql`any(${event.otherGoalIds})`), isHidden));
 
+  const isForFriends = and(
+    inArray(goal.userId, friendsOf(userId)),
+    event.isPublic,
+    eq(goal.visibility, 'public'),
+    notExists(hiddenGoals),
+  );
+
+  const isForGroup = and(
+    inArray(goal.groupId, groupsOf(userId)),
+    ne(goal.userId, userId),
+    sql`${event.goalId} = all(${event.otherGoalIds})`,
+  );
+
   return db
     .select({ event, goal, name: user.name })
     .from(event)
     .innerJoin(goal, eq(goal.id, event.goalId))
-    .innerJoin(friendship, eq(friendship.friendId, goal.userId))
     .innerJoin(user, eq(user.id, goal.userId))
-    .where(
-      and(
-        eq(friendship.userId, userId),
-        eq(goal.visibility, 'public'),
-        isNull(goal.droppedAt),
-        notExists(hiddenGoals),
-        condition,
-      ),
-    )
+    .where(and(or(isForFriends, isForGroup), isNull(goal.droppedAt), condition))
     .orderBy(desc(event.id));
 };
 
-/** What the signed-in user's friends did on goals they may see, newest first, older than `before` if given. */
+/** What the signed-in user's friends and the members of their groups did on goals they may see, newest first, older than `before` if given. */
 export const fetchFeed = createServerFn({ method: 'GET' })
   .validator(FeedSchema)
   .handler(async ({ data: { before } }) => {
@@ -131,9 +138,12 @@ export const setReaction = createServerFn({ method: 'POST' })
       : db.delete(reaction).where(mine));
   });
 
-/** The signed-in user's events that friends reacted to, the latest reaction first. */
+/** The signed-in user's events that friends and members of the goal's group reacted to, the latest reaction first. */
 export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(async () => {
   const { id: userId } = await requireUser();
+
+  const isByFriend = inArray(reaction.userId, friendsOf(userId));
+  const isByMember = inArray(goal.groupId, groupsOf(reaction.userId));
 
   const rows = await db
     .select({
@@ -146,12 +156,8 @@ export const fetchReceivedReactions = createServerFn({ method: 'GET' }).handler(
     .from(event)
     .innerJoin(goal, eq(goal.id, event.goalId))
     .innerJoin(reaction, eq(reaction.eventId, event.id))
-    .innerJoin(
-      friendship,
-      and(eq(friendship.userId, goal.userId), eq(friendship.friendId, reaction.userId)),
-    )
     .innerJoin(user, eq(user.id, reaction.userId))
-    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)))
+    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt), or(isByFriend, isByMember)))
     .groupBy(event.id, goal.id)
     .orderBy(desc(max(reaction.createdAt)))
     .limit(PAGE_SIZE);

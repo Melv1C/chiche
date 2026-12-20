@@ -35,17 +35,23 @@ const saveBadges = async (userId: string) => {
       goals.filter(({ visibility }) => visibility === 'private').map(({ id }) => id),
     );
 
+    const groupGoalIds = new Set(
+      goals.filter(({ groupId }) => groupId !== null).map(({ id }) => id),
+    );
+
     const events = earned
-      .filter(
-        ({ badge: id, goalIds }) =>
-          unlockedIds.has(id) && !goalIds.some(goalId => privateIds.has(goalId)),
-      )
+      .filter(({ badge: id }) => unlockedIds.has(id))
       .map(({ badge: id, goalIds: [goalId, ...otherGoalIds] }) => ({
         goalId,
         otherGoalIds,
+        isPublic: ![goalId, ...otherGoalIds].some(earnerId => privateIds.has(earnerId)),
         kind: 'badge' as const,
         badge: id,
-      }));
+      }))
+      .filter(
+        ({ goalId, otherGoalIds, isPublic }) =>
+          isPublic || (groupGoalIds.has(goalId) && otherGoalIds.every(id => id === goalId)),
+      );
 
     if (events.length > 0) {
       await tx.insert(event).values(events);

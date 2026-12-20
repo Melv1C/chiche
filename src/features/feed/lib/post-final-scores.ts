@@ -1,23 +1,18 @@
 import '@tanstack/react-start/server-only';
 import { and, eq, inArray, isNull, lt, notInArray, or } from 'drizzle-orm';
 
+import { friendsOf } from '@/features/friends/lib/friends-of';
 import { finalScore } from '@/features/goals/lib/finished-challenge';
 import { addDays, brusselsDay } from '@/features/goals/lib/season';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
-import { friendship } from '@/lib/db/friend-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
 /** Post the score of each public challenge of the user and their friends, once its 7 days of corrections are over. */
 export const postFinalScores = async (userId: string) => {
-  const friends = db
-    .select({ id: friendship.friendId })
-    .from(friendship)
-    .where(eq(friendship.userId, userId));
-
   const posted = db.select({ id: event.goalId }).from(event).where(eq(event.kind, 'finished'));
 
-  const isTheirs = or(eq(goal.userId, userId), inArray(goal.userId, friends));
+  const isTheirs = or(eq(goal.userId, userId), inArray(goal.userId, friendsOf(userId)));
   const firstEditableEnd = addDays(brusselsDay(new Date()), -7);
 
   const challenges = await db.query.goal.findMany({

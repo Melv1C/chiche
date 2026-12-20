@@ -1,8 +1,10 @@
+import { expect, type Page } from '@playwright/test';
+
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
 import { user } from '@/lib/db/schema';
 
-import { dayFromNow, type Database } from './fixtures';
+import { dayFromNow, open, type Database } from './fixtures';
 
 /** A group of new users with the same daily goal, private, whose target is 2. They joined in the order of `names`. */
 export const insertGroup = async (
@@ -47,4 +49,17 @@ export const insertGroup = async (
     .values(goals.map(({ goalId }) => ({ goalId, appliesFrom: startDate, target: 2 })));
 
   return { groupId, link: `/invitation/${code}`, goalIds: goals.map(({ goalId }) => goalId) };
+};
+
+export const members = (page: Page) =>
+  page.getByRole('region', { name: 'Ton groupe' }).getByRole('listitem');
+
+export const join = async (page: Page, link: string, visibility = 'Juste le groupe') => {
+  await open(page, link);
+
+  await page.getByRole('radio', { name: visibility }).check();
+
+  await page.getByRole('button', { name: 'Rejoindre' }).click();
+
+  await expect(members(page).first()).toBeVisible();
 };

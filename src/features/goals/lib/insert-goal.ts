@@ -3,7 +3,7 @@ import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
-/** Save a new goal with its targets, from oldest to newest, and tell friends when it is public. Returns its id. */
+/** Save a new goal with its targets, from oldest to newest, and tell friends when it is public, and its group if any. Returns its id. */
 export const insertGoal = async (
   values: typeof goal.$inferInsert,
   targets: { appliesFrom: string; target: number }[],
@@ -14,8 +14,12 @@ export const insertGoal = async (
 
     await tx.insert(goalTarget).values(targets.map(target => ({ goalId, ...target })));
 
-    if (values.visibility === 'public') {
-      await tx.insert(event).values({ goalId, kind: 'created', target: targets[0].target });
+    const isPublic = values.visibility === 'public';
+
+    if (isPublic || values.groupId) {
+      await tx
+        .insert(event)
+        .values({ goalId, isPublic, kind: 'created', target: targets[0].target });
     }
 
     return goalId;

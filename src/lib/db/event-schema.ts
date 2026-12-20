@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   date,
   integer,
   pgTable,
@@ -13,7 +14,7 @@ import {
 import { goal } from './goal-schema';
 import { userId } from './schema';
 
-/** What happened to a goal while it was public. What a friend may see of it is checked when the feed is read. */
+/** What happened to a goal while it was public or in a group. What a friend or a member may see of it is checked when the feed is read. */
 export const event = pgTable(
   'event',
   {
@@ -26,6 +27,8 @@ export const event = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'`),
+    /** Whether the goals were public at that moment. If not, only the group may see it. */
+    isPublic: boolean().notNull().default(true),
     kind: text({ enum: ['created', 'reached', 'retargeted', 'badge', 'finished'] }).notNull(),
     /** The first day of the period whose target was reached, or the day after a finished challenge */
     period: date(),
