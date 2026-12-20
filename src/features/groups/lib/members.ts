@@ -1,5 +1,5 @@
 import '@tanstack/react-start/server-only';
-import { and, eq, inArray, isNull, type SQL } from 'drizzle-orm';
+import { and, eq, inArray, isNull, type AnyColumn, type SQL } from 'drizzle-orm';
 
 import { isRunning, waitsForChoice } from '@/features/goals/lib/goal-season';
 import { currentProgress, currentStreak, targetOn } from '@/features/goals/lib/progress';
@@ -13,6 +13,13 @@ import { env } from '@/lib/env/env';
 const MAX_MEMBERS = 20;
 
 type Database = Pick<typeof db, 'query'>;
+
+/** A subquery of the ids of the groups a user is in. */
+export const groupsOf = (userId: string | AnyColumn) =>
+  db
+    .select({ groupId: goal.groupId })
+    .from(goal)
+    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
 
 const findMembers = async (filter: SQL, today: string, tx: Database = db) => {
   const goals = await tx.query.goal.findMany({
@@ -91,12 +98,7 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
 
 /** For each group goal of the user, by its id: how many others are in the group, and how many reached their target. */
 export const countOthers = async (userId: string, today: string) => {
-  const mine = db
-    .select({ groupId: goal.groupId })
-    .from(goal)
-    .where(and(eq(goal.userId, userId), isNull(goal.droppedAt)));
-
-  const members = await findMembers(inArray(goal.groupId, mine), today);
+  const members = await findMembers(inArray(goal.groupId, groupsOf(userId)), today);
 
   const running = members.filter(item => isRunning(item, today));
 

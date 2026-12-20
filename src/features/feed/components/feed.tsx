@@ -8,14 +8,14 @@ import { ReactionButton } from '@/features/feed/components/reaction-button';
 
 type FeedPage = Awaited<ReturnType<typeof fetchFeed>>;
 
-/** What friends did lately. « Voir plus » adds the older events under `firstPage`. */
+/** What friends and members of the user's groups did lately. « Voir plus » adds the older events under `firstPage`. */
 export function Feed({ firstPage }: { firstPage: FeedPage }) {
   return (
     <section aria-labelledby="feed" className="grid gap-4 border-t pt-6">
       <h2 id="feed" className="text-xl font-bold">
         Du côté de tes amis
       </h2>
-      {firstPage.hasFriends ? (
+      {firstPage.hasFriends || firstPage.events.length > 0 ? (
         <Events key={firstPage.events.at(-1)?.id} firstPage={firstPage} />
       ) : (
         <>

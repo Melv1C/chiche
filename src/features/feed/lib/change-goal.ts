@@ -19,6 +19,7 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
 
   return {
     isPublic: found.visibility === 'public',
+    isInGroup: found.groupId !== null,
     period: progress.period,
     target: progress.target,
     hasReached: isReached(progress),
@@ -38,23 +39,25 @@ export const changeGoal = async (
 
     await change(tx);
 
-    const { isPublic, period, target, hasReached } = await readGoal(tx, goalId, day);
+    const { isInGroup, period, target, hasReached, ...after } = await readGoal(tx, goalId, day);
+
+    const isPublic = before.isPublic && after.isPublic;
 
     if (!hasReached) {
       await tx.delete(event).where(and(eq(event.goalId, goalId), eq(event.period, period)));
     }
 
-    if (!before.isPublic || !isPublic) {
+    if (!isPublic && !isInGroup) {
       return;
     }
 
     if (target !== before.target) {
       await tx
         .insert(event)
-        .values({ goalId, kind: 'retargeted', target, previousTarget: before.target });
+        .values({ goalId, isPublic, kind: 'retargeted', target, previousTarget: before.target });
     }
 
     if (hasReached && !before.hasReached) {
-      await tx.insert(event).values({ goalId, kind: 'reached', period, target });
+      await tx.insert(event).values({ goalId, isPublic, kind: 'reached', period, target });
     }
   });

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { eq } from 'drizzle-orm';
 
 import { friendship } from '@/lib/db/friend-schema';
@@ -6,20 +6,7 @@ import { entry, goal } from '@/lib/db/goal-schema';
 
 import { dayFromNow, goalCard, open, signInAsNewUser } from './fixtures';
 import { insertGoal, test } from './friend-fixtures';
-import { insertGroup } from './group-fixtures';
-
-const members = (page: Page) =>
-  page.getByRole('region', { name: 'Ton groupe' }).getByRole('listitem');
-
-const join = async (page: Page, link: string, visibility = 'Juste le groupe') => {
-  await open(page, link);
-
-  await page.getByRole('radio', { name: visibility }).check();
-
-  await page.getByRole('button', { name: 'Rejoindre' }).click();
-
-  await expect(members(page).first()).toBeVisible();
-};
+import { insertGroup, join, members } from './group-fixtures';
 
 test('a user creates a goal for a group, and someone else joins it through the link', async ({
   page,

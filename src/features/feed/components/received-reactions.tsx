@@ -2,7 +2,7 @@ import type { fetchReceivedReactions } from '@/features/feed/actions/feed';
 
 type Received = Awaited<ReturnType<typeof fetchReceivedReactions>>;
 
-/** Who reacted to what the user did. Nothing until a friend reacts. */
+/** Who reacted to what the user did. Nothing until someone reacts. */
 export function ReceivedReactions({ events }: { events: Received }) {
   if (events.length === 0) {
     return null;
