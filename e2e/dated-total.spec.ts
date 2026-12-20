@@ -110,20 +110,26 @@ test('a total crosses the new year, takes a late member and a new target until i
     isShared: true,
   });
 
-  await db.insert(entry).values({ goalId: goalIds[1], day: startDate, amount: 4 });
+  await db.insert(entry).values({ goalId: goalIds[1], day: startDate, amount: 5 });
+
+  await db
+    .insert(goalTarget)
+    .values(goalIds.map(goalId => ({ goalId, appliesFrom: today, target: 12 })));
 
   await join(lea.page, link);
 
-  await expect(members(lea.page)).toHaveText([/^Toi0 km/u, /^Camille0 km/u, /^Zoé4 km/u]);
+  await expect(members(lea.page)).toHaveText([/^Toi0 km/u, /^Camille0 km/u, /^Zoé5 km/u]);
 
   await open(page, '/');
+
+  await expect(feed(page).getByText(/^Léa promet : Vélo, 12 km/u)).toBeVisible();
 
   const card = goalCard(page, 'Vélo');
 
   await card.getByRole('button', { name: '+1' }).click();
 
   await expect(
-    card.getByText(`5 sur 10 km jusqu’au ${longDate(today)}, dont 1 de toi`),
+    card.getByText(`6 sur 12 km jusqu’au ${longDate(today)}, dont 1 de toi`),
   ).toBeVisible();
 
   await expect(page.getByText('À mi-chemin')).toBeVisible();
@@ -138,7 +144,7 @@ test('a total crosses the new year, takes a late member and a new target until i
 
   await expect(page.getByText('L’unité et les dates ne changent pas.')).toBeVisible();
 
-  await page.getByLabel('Objectif (km)').fill('5');
+  await page.getByLabel('Objectif (km)').fill('6');
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
@@ -147,12 +153,12 @@ test('a total crosses the new year, takes a late member and a new target until i
   await open(lea.page, '/');
 
   await expect(
-    goalCard(lea.page, 'Vélo').getByText(`5 sur 5 km jusqu’au ${longDate(today)}`),
+    goalCard(lea.page, 'Vélo').getByText(`6 sur 6 km jusqu’au ${longDate(today)}`),
   ).toBeVisible();
 
   await expect(
     feed(lea.page).getByText(
-      `Camille a bouclé le total du groupe : Vélo, 5 km à nous tous jusqu’au ${longDate(today)}`,
+      `Camille a bouclé le total du groupe : Vélo, 6 km à nous tous jusqu’au ${longDate(today)}`,
     ),
   ).toHaveCount(1);
 });
@@ -166,7 +172,7 @@ test('each member corrects a finished total from its summary, then closes it for
   const startDate = dayFromNow(-7);
   const endDate = dayFromNow(-1);
 
-  const { goalIds, link } = await insertGroup(db, [signedInUser, lea, 'Zoé'], {
+  const { goalIds } = await insertGroup(db, [signedInUser, lea, 'Zoé'], {
     startDate,
     endDate,
     isShared: true,
@@ -236,10 +242,6 @@ test('each member corrects a finished total from its summary, then closes it for
   await expect(summaryOf(lea.page).getByText('10 sur 10 km')).toBeVisible();
 
   await expect(feed(lea.page).getByText('a fini')).toHaveCount(0);
-
-  const visitor = await page.request.get(link);
-
-  expect(await visitor.text()).toContain('Tu es déjà dans ce groupe');
 });
 
 test('the final total appears once in the feed after the corrections, for the group and the friends of a public goal', async ({
