@@ -1,5 +1,6 @@
 import { challengeScore, withAmount, type currentChallenge } from '@/features/goals/lib/challenge';
 import type { Rhythm } from '@/features/goals/lib/periods';
+import { scoreLabel } from '@/features/goals/lib/target-label';
 
 interface ScoreProps {
   goal: { rhythm: Rhythm; challenge: ReturnType<typeof currentChallenge> };
@@ -14,15 +15,10 @@ export function Score({ goal, amount }: ScoreProps) {
 
   const { current, periods } = goal.challenge;
 
-  const { done, total } = challengeScore({
+  const score = challengeScore({
     current,
     periods: withAmount(periods, current, amount),
   });
 
-  return total > 0 ? (
-    <p className="font-semibold">
-      {done} {goal.rhythm === 'weekly' ? 'semaine' : 'jour'}
-      {done > 1 && 's'} sur {total}
-    </p>
-  ) : null;
+  return score.total > 0 ? <p className="font-semibold">{scoreLabel(goal.rhythm, score)}</p> : null;
 }

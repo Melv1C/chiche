@@ -237,7 +237,7 @@ test('a user changes only the title and the visibility of a challenge, then drop
   await expect(page.getByText('Pompes du soir')).toHaveCount(0);
 });
 
-test('a challenge says when it starts, then leaves the home page after its last day', async ({
+test('a challenge says when it starts, then gives way to its summary after its last day', async ({
   page,
   db,
   signedInUser,
@@ -264,7 +264,9 @@ test('a challenge says when it starts, then leaves the home page after its last 
 
   await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
 
-  await expect(page.getByRole('link', { name: 'Créer mon premier objectif' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Défi terminé : Pompes' })).toBeVisible();
+
+  await expect(card).toHaveCount(0);
 
   const closedId = await insertChallenge(db, signedInUser.id, { from: -14, length: 7 });
 

@@ -1,0 +1,58 @@
+import { Link, useRouter } from '@tanstack/react-router';
+import { useState, useTransition } from 'react';
+
+import { Failure } from '@/components/failure';
+import { Button } from '@/components/ui/button';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
+import { closeSummary } from '@/features/goals/actions/challenges';
+import type { fetchHome } from '@/features/goals/actions/goals';
+import { scoreLabel } from '@/features/goals/lib/target-label';
+import { lineForScore } from '@/features/mascot/lib/lines';
+
+type Summary = Awaited<ReturnType<typeof fetchHome>>['summaries'][number];
+
+/** How a finished challenge went, until the user closes it. */
+export function ChallengeSummary({ summary }: { summary: Summary }) {
+  const { id, title, rhythm, score, isEditable } = summary;
+  const router = useRouter();
+  const announceBadges = useAnnounceBadges();
+  const [isPending, startTransition] = useTransition();
+  const [hasFailed, setHasFailed] = useState(false);
+
+  const close = () => {
+    setHasFailed(false);
+
+    startTransition(async () => {
+      try {
+        announceBadges(await closeSummary({ data: { goalId: id } }));
+
+        await router.invalidate();
+      } catch {
+        setHasFailed(true);
+      }
+    });
+  };
+
+  return (
+    <section aria-labelledby={`summary-${id}`} className="grid gap-3 rounded-xl border bg-card p-4">
+      <h2 id={`summary-${id}`} className="text-xl font-bold wrap-break-word">
+        Défi terminé : {title}
+      </h2>
+      <p className="font-display text-3xl">{scoreLabel(rhythm, score)}</p>
+      <p className="text-muted-foreground">{lineForScore(score)}</p>
+      {hasFailed && <Failure />}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button aria-label={`Fermer : ${title}`} disabled={isPending} onClick={close}>
+          Fermer
+        </Button>
+        {isEditable && (
+          <Button asChild variant="outline">
+            <Link to="/objectifs/$goalId" params={{ goalId: id }}>
+              Corriger un oubli
+            </Link>
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}

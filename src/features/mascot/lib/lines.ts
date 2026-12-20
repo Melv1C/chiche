@@ -33,3 +33,18 @@ const LINES: Record<Mood, string[]> = {
 
 /** What the mascot says in this mood. Each `turn` gives the next line. */
 export const lineFor = (mood: Mood, turn: number) => LINES[mood][turn % LINES[mood].length];
+
+/** What the mascot says about the score of a finished challenge. */
+export const lineForScore = ({ done, total }: { done: number; total: number }) => {
+  if (done === total) {
+    return 'Tout. Tu as tout fait. Je vérifie encore.';
+  }
+
+  if (done === 0) {
+    return 'Zéro. Au moins, c’est régulier.';
+  }
+
+  return done * 2 >= total
+    ? 'Presque. Le mot préféré de ceux qui ratent.'
+    : 'Tu as surtout relevé le défi de ne pas le faire.';
+};

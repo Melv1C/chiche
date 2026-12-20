@@ -29,7 +29,7 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
   const unlocked = page.getByRole('region', { name: 'Débloqués' });
   const locked = page.getByRole('region', { name: 'À débloquer' });
 
-  await expect(locked.getByRole('listitem')).toHaveCount(9);
+  await expect(locked.getByRole('listitem')).toHaveCount(10);
 
   await expect(locked.getByText('Tiens 7 jours de suite.')).toBeVisible();
 

@@ -27,6 +27,8 @@ export const goal = pgTable(
     startDate: date().notNull(),
     /** The last day of a challenge. Other goals have none. */
     endDate: date(),
+    /** When the user closed the summary of a finished challenge */
+    summaryClosedAt: timestamp({ withTimezone: true }),
     droppedAt: timestamp({ withTimezone: true }),
     ...timestamps,
   },

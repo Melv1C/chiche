@@ -1,12 +1,12 @@
 import { BADGES } from '@/features/badges/lib/badges';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
-import { longDate, targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, scoreLabel, targetLabel } from '@/features/goals/lib/target-label';
 import type { event } from '@/lib/db/event-schema';
 import type { goal } from '@/lib/db/goal-schema';
 
 type Event = Pick<
   typeof event.$inferSelect,
-  'kind' | 'period' | 'target' | 'previousTarget' | 'badge' | 'createdAt'
+  'kind' | 'period' | 'target' | 'done' | 'previousTarget' | 'badge' | 'createdAt'
 > &
   Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate' | 'endDate'>;
 
@@ -28,6 +28,9 @@ const badgeText = (id: string | null) => {
 const challengeLabel = ({ title, startDate, endDate }: Event) =>
   endDate && `${title}, du ${longDate(startDate)} au ${longDate(endDate)}`;
 
+const finalScoreLabel = ({ title, rhythm, done, target }: Event) =>
+  `${title}, ${scoreLabel(rhythm, { done: done ?? 0, total: target ?? 0 })}`;
+
 const periodName = ({ rhythm }: Event) => (rhythm === 'weekly' ? 'de la semaine' : 'du jour');
 
 /** What the user did, to read after « Tu ». */
@@ -43,6 +46,7 @@ export const ownEventText = (row: Event) => {
       : `as atteint ton objectif : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
+    finished: `as fini ton défi : ${finalScoreLabel(row)}`,
   }[kind];
 };
 
@@ -59,5 +63,6 @@ export const eventText = (row: Event) => {
       : `a atteint son objectif : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),
+    finished: `a fini son défi : ${finalScoreLabel(row)}`,
   }[kind];
 };
