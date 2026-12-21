@@ -25,7 +25,7 @@ Without `RESEND_API_KEY`, the confirmation and password links are logged in the 
 - **Streaks**: for daily and weekly goals. Jokers save a missed period automatically, per goal: 2 a month for a daily goal, 1 a month for a weekly one.
 - **Badges**: about a dozen, valid for any goal, 3 of them secret. No XP, no leaderboard.
 - **Season**: goals end on 31 December. On 1 January, the user keeps, adjusts or drops each one. Badges and the streaks of kept goals stay.
-- **Monthly wrapped**: from the 1st to the end of the month, a card on the home page leads to an image of the past month to share, until the user closes it. It shows the active days, the longest streak, the three best kept goals and a line from the mascot, from the public goals only. A week belongs to the month of its Sunday, and a goal dropped during the month is left out. The figures follow the corrections, and no image is kept on the server.
+- **Monthly wrapped**: from the 1st to the end of the month, a card on the home page leads to an image of the past month to share, until the user closes it. It shows the active days, the longest streak, the three best kept goals and a line from the mascot, from the public goals only. With a private goal, the user also gets a complete image, marked « Rien que pour toi », that they can save but not share from the app. A week belongs to the month of its Sunday, and a goal dropped during the month is left out. The figures follow the corrections, and no image is kept on the server.
 - **Main screen**: the mascot peeks over the goal list and comments on it. Each goal's progress is a pod of chickpeas. See the throwaway prototype on the `prototype/ecran-principal` branch.
 
 Delivery order:

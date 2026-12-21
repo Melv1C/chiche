@@ -9,7 +9,7 @@ test('the pods show the progress and the mascot reacts to it', async ({
   db,
   signedInUser,
 }) => {
-  const startDate = `${dayFromNow(0).slice(0, 4)}-01-01`;
+  const startDate = dayFromNow(0);
 
   const insertGoal = async (title: string, rhythm: 'daily' | 'yearly', target: number) => {
     const [{ goalId }] = await db

@@ -61,14 +61,6 @@ test('a user shares the wrapped of their public goals, corrected, then closes it
   db,
   signedInUser,
 }) => {
-  await insertPastGoal(db, signedInUser.id, { title: 'Dormir', done: 9, visibility: 'private' });
-
-  await page.reload();
-
-  await expect(page.getByRole('link', { name: 'Ajouter un objectif' })).toBeVisible();
-
-  await expect(card(page)).toHaveCount(0);
-
   const goalId = await insertPastGoal(db, signedInUser.id, { title: 'Lire', done: 5 });
 
   await fakeShare(page);
@@ -92,10 +84,6 @@ test('a user shares the wrapped of their public goals, corrected, then closes it
     .poll(async () => page.evaluate(() => (globalThis as unknown as { shared: string[] }).shared))
     .toStrictEqual(['image/png 1080x1350']);
 
-  const sent = await page.request.get('/bilan');
-
-  expect(await sent.text()).not.toContain('Dormir');
-
   await db.insert(entry).values({ goalId, day: addDays(month, 5), amount: 2 });
 
   await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
@@ -115,6 +103,59 @@ test('a user shares the wrapped of their public goals, corrected, then closes it
   await expect(page.getByRole('link', { name: 'Ajouter un objectif' })).toBeVisible();
 
   await expect(card(page)).toHaveCount(0);
+});
+
+test('a user with private goals saves a complete image, and shares one without them', async ({
+  page,
+  db,
+  signedInUser,
+}) => {
+  const complete = page.getByRole('region', { name: 'Rien que pour toi' });
+  const toShare = page.getByRole('region', { name: 'À partager' });
+
+  await insertPastGoal(db, signedInUser.id, { title: 'Dormir', done: 9, visibility: 'private' });
+
+  await fakeShare(page);
+
+  await open(page, '/');
+
+  await expect(card(page).getByText(`9 jours actifs sur ${length}.`)).toBeVisible();
+
+  await card(page).getByRole('link', { name: 'Voir mon bilan' }).click();
+
+  await expect(complete.getByRole('img')).toBeVisible();
+
+  await expect(toShare).toHaveCount(0);
+
+  await insertPastGoal(db, signedInUser.id, { title: 'Lire', done: 5 });
+
+  await page.reload();
+
+  await expect(complete.getByRole('img')).toHaveAccessibleName(
+    new RegExp(
+      `Rien que pour toi\\. 9 jours actifs .+ : 9 jours de suite\\. Dormir : 9 .+ Lire : 5 jours sur ${length}\\.$`,
+      'u',
+    ),
+  );
+
+  await expect(toShare.getByRole('img')).toHaveAccessibleName(
+    new RegExp(
+      `^Camille, bilan d\\D+ \\d{4}\\. 5 jours actifs [^:]+ : 5 jours de suite\\. Lire : 5 jours sur ${length}\\.$`,
+      'u',
+    ),
+  );
+
+  await expect(toShare.getByRole('button', { name: 'Partager' })).toBeVisible();
+
+  await expect(complete.getByRole('button')).toHaveCount(0);
+
+  const download = page.waitForEvent('download');
+
+  await complete.getByRole('link', { name: 'Enregistrer', exact: true }).click();
+
+  const saved = await download;
+
+  expect(saved.suggestedFilename()).toBe(`chiche-${month.slice(0, 7)}-complet.png`);
 });
 
 test('without file sharing, the image is saved, and an empty month is mocked', async ({

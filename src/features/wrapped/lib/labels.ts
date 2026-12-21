@@ -25,14 +25,14 @@ export const activeText = (active: Summary['active']) =>
 const goalScore = ({ rhythm, unit, score }: Summary['goals'][number]) =>
   score.total === undefined ? `+${score.added} ${unit} ce mois-ci` : scoreLabel(rhythm, score);
 
+/** What marks the complete image, which counts the private goals. */
+export const PRIVATE_MARK = 'Rien que pour toi';
+
 /** Every text of the image, and its text alternative. */
-export const wrappedTexts = ({
-  name,
-  month,
-  active,
-  streak,
-  goals,
-}: Summary & { name: string; month: string }) => {
+export const wrappedTexts = (
+  { name, month, active, streak, goals }: Summary & { name: string; month: string },
+  isComplete: boolean,
+) => {
   const texts = {
     name,
     month: `${monthName(month)} ${month.slice(0, 4)}`,
@@ -41,10 +41,12 @@ export const wrappedTexts = ({
     active: activeLabel(active),
     streak: streak && `Meilleure série : ${streakLabel(streak.rhythm, streak.length)}`,
     goals: goals.map(goal => ({ title: goal.title, score: goalScore(goal) })),
+    mark: isComplete ? PRIVATE_MARK : null,
   };
 
   const alt = [
     `${name}, ${wrappedName(month)} ${month.slice(0, 4)}.`,
+    ...(texts.mark ? [`${texts.mark}.`] : []),
     activeText(active),
     ...(texts.streak ? [`${texts.streak}.`] : []),
     ...texts.goals.map(({ title, score }) => `${title} : ${score}.`),
