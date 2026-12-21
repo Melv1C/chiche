@@ -23,7 +23,7 @@ test('« Activer » saves the device, sends « C’est noté » and signing out 
 
   await expect(card(page)).toBeHidden();
 
-  await expect.poll(() => service.received).toEqual(['aes128gcm']);
+  await expect.poll(() => service.received.map(({ title }) => title)).toEqual(['C’est noté']);
 
   const devices = () => db.select().from(pushDevice).where(eq(pushDevice.userId, signedInUser.id));
 

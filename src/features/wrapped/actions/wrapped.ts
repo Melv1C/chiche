@@ -1,24 +1,13 @@
 import { redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, lte } from 'drizzle-orm';
 
 import { brusselsDay } from '@/features/goals/lib/season';
-import { countsIn, lastDayOf, monthSummary, pastMonth } from '@/features/wrapped/lib/summary';
+import { countsIn, monthSummary, pastMonth } from '@/features/wrapped/lib/summary';
+import { findGoals, findWrappedCard } from '@/features/wrapped/lib/wrapped-card';
 import { requireUser } from '@/lib/auth/require-user';
 import { db } from '@/lib/db/db';
-import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { closedWrapped } from '@/lib/db/wrapped-schema';
 import { WrappedMonthSchema } from '@/schemas/wrapped';
-
-const findGoals = async (userId: string, month: string) => {
-  const lastDay = lastDayOf(month);
-
-  return db.query.goal.findMany({
-    where: and(eq(goal.userId, userId), lte(goal.startDate, lastDay)),
-    orderBy: goal.createdAt,
-    with: { targets: { orderBy: goalTarget.appliesFrom }, entries: true },
-  });
-};
 
 /**
  * The signed-in user's wrapped of the past month: the one to share, from their public goals only, and the complete one, only with a private goal.
@@ -55,14 +44,7 @@ export const fetchWrapped = createServerFn({ method: 'GET' }).handler(async () =
 export const fetchWrappedCard = createServerFn({ method: 'GET' }).handler(async () => {
   const { id: userId } = await requireUser();
 
-  const month = pastMonth(brusselsDay(new Date()));
-
-  const [closed] = await db.select().from(closedWrapped).where(eq(closedWrapped.userId, userId));
-
-  const summary =
-    closed?.month === month ? null : monthSummary(await findGoals(userId, month), month);
-
-  return summary && { month, active: summary.active };
+  return findWrappedCard(userId, brusselsDay(new Date()));
 });
 
 /** Close the card of the past month for good, on every device. */
