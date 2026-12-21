@@ -67,6 +67,20 @@ describe('the score of a limit', () => {
     ]);
   });
 
+  it('leaves out what comes before its start, and the week of its start unless it is held', () => {
+    const daily = limitWith({ startDate: '2027-01-31' });
+    const weekly = limitWith({ rhythm: 'weekly', startDate: '2027-01-14' });
+    const passed = { ...weekly, entries: entriesOn(['2027-01-15'], 3) };
+
+    expect(
+      [daily, weekly, passed].map(limit => monthSummary([limit], JANUARY)?.goals[0].score),
+    ).toStrictEqual([
+      { done: 1, total: 1 },
+      { done: 3, total: 3 },
+      { done: 2, total: 2 },
+    ]);
+  });
+
   it('gives what was logged in the month for the year, last and without a plus sign', () => {
     const yearly = limitWith({
       title: 'Fast-food',

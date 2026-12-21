@@ -40,7 +40,7 @@ const periodsIn = (goal: Goal, month: string) => {
   const lastDay = lastDayOf(month);
 
   return periodsBetween(goal.rhythm, addDays(month, -daysToLast), addDays(lastDay, -daysToLast))
-    .filter(day => day <= (goal.endDate ?? lastDay))
+    .filter(day => addDays(day, daysToLast) >= goal.startDate && day <= (goal.endDate ?? lastDay))
     .map(day =>
       Object.assign(periodOn(goal, day), {
         direction: goal.direction,
