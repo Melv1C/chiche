@@ -23,7 +23,7 @@ export const goal = pgTable(
     unit: text().notNull(),
     rhythm: text({ enum: ['daily', 'weekly', 'yearly'] }).notNull(),
     visibility: text({ enum: ['private', 'public'] }).notNull(),
-    direction: text({ enum: ['more'] })
+    direction: text({ enum: ['more', 'less'] })
       .notNull()
       .default('more'),
     startDate: date().notNull(),

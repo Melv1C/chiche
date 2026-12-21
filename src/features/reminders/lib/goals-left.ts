@@ -1,7 +1,9 @@
+import type { Direction } from '@/features/goals/lib/limit';
 import { brusselsDay } from '@/features/goals/lib/season';
 
 interface ReminderGoal {
   rhythm: 'daily' | 'weekly' | 'yearly';
+  direction?: Direction;
   isShared: boolean;
   hasStarted: boolean;
   /** The amount of the current day or week, the user's own unless the group shares one total */
@@ -29,7 +31,7 @@ export const isDue = ({
 
 /**
  * The number of goals left to do today. A daily goal counts every day, a weekly one on Sunday, a
- * yearly one or a shared total never.
+ * yearly one, a limit or a shared total never.
  */
 export const goalsLeft = (goals: ReminderGoal[], today: string) => {
   const isSunday = new Date(today).getUTCDay() === 0;
@@ -37,6 +39,7 @@ export const goalsLeft = (goals: ReminderGoal[], today: string) => {
   return goals.filter(
     goal =>
       goal.hasStarted &&
+      goal.direction !== 'less' &&
       !goal.isShared &&
       (goal.rhythm === 'daily' || (goal.rhythm === 'weekly' && isSunday)) &&
       goal.amount < goal.target,

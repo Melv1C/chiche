@@ -12,6 +12,7 @@ import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import type { z } from '@/lib/zod';
 import { EditGoalSchema, GoalIdSchema } from '@/schemas/goal';
+import { EditLimitSchema } from '@/schemas/limit';
 
 const newYearOf = (today: string) => `${yearOf(today)}-01-01`;
 
@@ -75,11 +76,15 @@ const applyEdit = async (
  * The creator of a group changes the title and the target of every member. One who has yet to choose for this year gets the target once they keep the goal. Returns the badges this unlocks.
  */
 export const editGoal = createServerFn({ method: 'POST' })
-  .validator(EditGoalSchema)
+  .validator(EditLimitSchema)
   .handler(async ({ data: { goalId, ...edit } }) => {
     const found = await requireOwnGoal(goalId);
 
     const today = brusselsDay(new Date());
+
+    if (found.direction === 'more') {
+      EditGoalSchema.parse({ goalId, ...edit });
+    }
 
     const hasWrongTarget = canChangeTarget(found, today)
       ? found.groupId === null && edit.target === undefined

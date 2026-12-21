@@ -1,4 +1,6 @@
 import { challengeScore, withAmount, type currentChallenge } from '@/features/goals/lib/challenge';
+import { excessOf, type Direction } from '@/features/goals/lib/limit';
+import type { limitStreaks } from '@/features/goals/lib/limit-streaks';
 import type { Rhythm } from '@/features/goals/lib/periods';
 import { cn } from '@/lib/utils';
 
@@ -14,10 +16,12 @@ interface Day {
 interface PodProps {
   goal: {
     rhythm: Rhythm;
+    direction: Direction;
     unit: string;
     target: number;
     startDate: string;
     week: Day[] | null;
+    limitStreaks: ReturnType<typeof limitStreaks>;
     challenge: ReturnType<typeof currentChallenge>;
   };
   amount: number;
@@ -30,9 +34,14 @@ const weekday = (day: string) =>
 /**
  * The progress of the current period: a pea per day of the week for a daily goal, a pea per unit
  * of the target for the others, a pea per day or week for a challenge. Over 52 of them, each
- * pea stands for several of them. A rest day is an empty ring.
+ * pea stands for several of them. A rest day is an empty ring. The pod of a limit starts full: a day
+ * over it is an empty pea, and each unit logged empties one. A limit of 0 has a single pea.
  */
 export function Pod({ goal, amount, today }: PodProps) {
+  if (goal.direction === 'less') {
+    return <LimitPod goal={goal} amount={amount} today={today} />;
+  }
+
   if (goal.challenge) {
     const { length, current } = goal.challenge;
     const periods = withAmount(goal.challenge.periods, current, amount);
@@ -106,6 +115,59 @@ export function Pod({ goal, amount, today }: PodProps) {
     <PodShell isPacked={count > 7} label={`${amount} sur ${goal.target} ${goal.unit}`}>
       {Array.from({ length: count }, (_, index) => (
         <Pea key={index} fill={filled - index} isSmall={count > 7} />
+      ))}
+    </PodShell>
+  );
+}
+
+function LimitPod({ goal, amount, today }: PodProps) {
+  const { target, unit, startDate, week, limitStreaks: streaks } = goal;
+
+  if (week) {
+    const isSavedOnceOver = (streaks?.over?.jokersLeft ?? 0) < (streaks?.held?.jokersLeft ?? 0);
+
+    const days = withAmount(week, today, amount).map(item => {
+      const excess = excessOf({ direction: 'less', ...item });
+
+      return {
+        day: item.day,
+        excess,
+        hasJoker: item.day === today ? excess > 0 && isSavedOnceOver : item.hasJoker,
+      };
+    });
+
+    const label = days
+      .filter(({ day }) => day >= startDate && day <= today)
+      .map(
+        ({ day, excess, hasJoker }) =>
+          `${weekday(day)} ${excess > 0 ? `${excess} de trop` : 'tenu'}${hasJoker ? ' (joker)' : ''}`,
+      )
+      .join(', ');
+
+    return (
+      <PodShell label={label}>
+        {days.map(({ day, excess, hasJoker }) => (
+          <Pea
+            key={day}
+            fill={excess > 0 ? 0 : 1}
+            letter={weekday(day)[0].toUpperCase()}
+            hasJoker={hasJoker}
+            isToday={day === today}
+          />
+        ))}
+      </PodShell>
+    );
+  }
+
+  const excess = excessOf({ direction: 'less', amount, target });
+  const count = Math.min(Math.max(target, 1), MAX_PEAS);
+  const full = target === 0 ? 1 - amount : ((target - amount) / target) * count;
+  const held = target === 0 ? 'tenu' : `reste ${target - amount} sur ${target} ${unit}`;
+
+  return (
+    <PodShell isPacked={count > 7} label={excess > 0 ? `${excess} de trop` : held}>
+      {Array.from({ length: count }, (_, index) => (
+        <Pea key={index} fill={full - index} isSmall={count > 7} />
       ))}
     </PodShell>
   );

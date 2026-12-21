@@ -40,6 +40,17 @@ const MOODS: Record<Mood, { label: string; arms?: string; face: React.ReactNode 
       </>
     ),
   },
+  warning: {
+    label: 'méfiant',
+    arms: 'M24 118Q4 104 4 82M174 124Q190 140 186 164',
+    face: (
+      <>
+        <Eye x={72} lid={17} />
+        <Eye x={128} />
+        <path d="M54 76l32 4M114 62q15-10 30-1M82 138h36" />
+      </>
+    ),
+  },
   sulking: {
     label: 'boudeur',
     arms: 'M26 124Q10 140 14 164M174 124Q190 140 186 164',
@@ -53,7 +64,7 @@ const MOODS: Record<Mood, { label: string; arms?: string; face: React.ReactNode 
   },
 };
 
-/** The chickpea, in one of its four moods. */
+/** The chickpea, in one of its five moods. */
 export function Mascot({ mood }: { mood: Mood }) {
   const clipId = useId();
   const { label, arms, face } = MOODS[mood];

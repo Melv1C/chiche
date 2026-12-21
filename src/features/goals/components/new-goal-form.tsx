@@ -23,7 +23,8 @@ export function NewGoalForm({ today }: { today: string }) {
   const [values, setValues] = useState<Record<string, unknown>>({});
 
   const seasons = seasonsOpenOn(today);
-  const isGroup = values.membership === 'group';
+  const isLimit = values.direction === 'less';
+  const isGroup = !isLimit && values.membership === 'group';
   const canShare = isGroup && values.rhythm === 'yearly';
   const isShared = canShare && values.progress === 'shared';
   const hasDates = isShared && values.period === 'dates';
@@ -63,6 +64,14 @@ export function NewGoalForm({ today }: { today: string }) {
       <FormField id="title" label="Ta promesse" error={form.fieldError('title')}>
         <Input {...form.field('title')} placeholder="Faire du sport" autoComplete="off" />
       </FormField>
+      <RadioField
+        name="direction"
+        legend="Tu vises"
+        options={[
+          { value: 'more', label: 'Au moins' },
+          { value: 'less', label: 'Au plus' },
+        ]}
+      />
       <div className="grid grid-cols-2 items-start gap-3">
         <FormField id="target" label="Objectif" error={form.fieldError('target')}>
           <Input {...form.field('target')} type="number" inputMode="numeric" placeholder="3" />
@@ -95,7 +104,7 @@ export function NewGoalForm({ today }: { today: string }) {
           }))}
         />
       )}
-      <MembershipField />
+      {!isLimit && <MembershipField />}
       {canShare && (
         <RadioField
           name="progress"

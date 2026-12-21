@@ -37,11 +37,12 @@ const goalsToChoose = async (userId: string, today: string) => {
   return Promise.all(
     goals
       .filter(item => waitsForChoice(item, today))
-      .map(async ({ id, title, unit, rhythm, visibility, targets, groupId, group }) => ({
+      .map(async ({ id, title, unit, rhythm, direction, visibility, targets, groupId, group }) => ({
         id,
         title,
         unit,
         rhythm,
+        direction,
         visibility,
         target: await targetToKeep({ groupId, targets }, today),
         season: yearOf(today) - 1,

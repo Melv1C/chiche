@@ -15,14 +15,14 @@ import {
   progressLabel,
   targetLabel,
 } from '@/features/goals/lib/target-label';
+import { limitMood, type Mood } from '@/features/mascot/lib/mood';
 
 type Goal = Awaited<ReturnType<typeof fetchHome>>['goals'][number];
 
 interface GoalCardProps {
   goal: Goal;
   today: string;
-  onAdd: (hasReachedTarget: boolean) => void;
-  onTakeBack: () => void;
+  onReact: (mood: Mood) => void;
 }
 
 export function GoalCard(props: GoalCardProps) {
@@ -38,7 +38,9 @@ export function GoalCard(props: GoalCardProps) {
       ) : (
         <div className="relative">
           <GoalTitle goal={goal} />
-          {!goal.challenge && <p className="text-muted-foreground">{targetLabel(goal)}</p>}
+          {!goal.challenge && (
+            <p className="text-muted-foreground first-letter:uppercase">{targetLabel(goal)}</p>
+          )}
           <p className="text-muted-foreground">Commence le {longDate(goal.startDate)}</p>
         </div>
       )}
@@ -60,7 +62,7 @@ function GoalTitle({ goal }: { goal: Goal }) {
   );
 }
 
-function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
+function Progress({ goal, today, onReact }: GoalCardProps) {
   const [progress, setProgress] = useState({ amount: goal.amount, share: goal.share });
   const { amount, share } = progress;
   const announceBadges = useAnnounceBadges();
@@ -82,7 +84,9 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
 
     change(count);
 
-    onAdd(amount + count >= goal.target);
+    onReact(
+      limitMood(goal, amount + count) ?? (amount + count >= goal.target ? 'proud' : 'surprised'),
+    );
 
     startTransition(async () => {
       try {
@@ -94,7 +98,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
       } catch {
         change(-count);
 
-        onTakeBack();
+        onReact(limitMood(goal, amount) ?? 'sulking');
 
         setHasFailed(true);
       }
@@ -108,7 +112,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
 
     setUndoableAdds(adds => adds.slice(0, -1));
 
-    onTakeBack();
+    onReact(limitMood(goal, amount - undoable.amount) ?? 'sulking');
 
     startTransition(async () => {
       try {
@@ -171,7 +175,7 @@ function Progress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
   );
 }
 
-function DailyChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProps) {
+function DailyChallengeProgress({ goal, today, onReact }: GoalCardProps) {
   const [amount, setAmount] = useState(goal.amount);
   const announceBadges = useAnnounceBadges();
   const [isPending, startTransition] = useTransition();
@@ -185,9 +189,9 @@ function DailyChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProp
     setAmount(next);
 
     if (isDone) {
-      onTakeBack();
+      onReact('sulking');
     } else {
-      onAdd(true);
+      onReact('proud');
     }
 
     startTransition(async () => {
@@ -199,7 +203,7 @@ function DailyChallengeProgress({ goal, today, onAdd, onTakeBack }: GoalCardProp
         setHasFailed(true);
 
         if (!isDone) {
-          onTakeBack();
+          onReact('sulking');
         }
       }
     });
@@ -244,7 +248,7 @@ function ProgressLayout({
       <div className="flex items-start gap-2">
         <div className="relative min-w-0 flex-1">
           <GoalTitle goal={goal} />
-          <p aria-live="polite" className="text-muted-foreground">
+          <p aria-live="polite" className="text-muted-foreground first-letter:uppercase">
             {progressLabel(goal, amount)}
             {share !== null && `, dont ${share} de toi`}
           </p>

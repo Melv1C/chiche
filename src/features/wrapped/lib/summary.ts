@@ -1,6 +1,7 @@
 import { addMonths } from '@/features/goals/lib/challenge';
 import { daysBetween } from '@/features/goals/lib/days-between';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
+import type { Direction } from '@/features/goals/lib/limit';
 import { periodsBetween, type Rhythm } from '@/features/goals/lib/periods';
 import { currentStreak, periodOn } from '@/features/goals/lib/progress';
 import { addDays, brusselsDay } from '@/features/goals/lib/season';
@@ -10,6 +11,7 @@ interface Goal {
   title: string;
   unit: string;
   rhythm: Rhythm;
+  direction?: Direction;
   startDate: string;
   endDate: string | null;
   droppedAt: Date | null;
@@ -27,8 +29,9 @@ export const lastDayOf = (month: string) => addDays(addMonths(month, 1), -1);
 
 const later = (a: string, b: string) => (a > b ? a : b);
 
-/** Whether a goal ran in the month that starts on `month`, and was not dropped by its last day. */
+/** Whether a goal ran in the month that starts on `month`, and was not dropped by its last day. A limit never counts. */
 export const countsIn = (goal: Goal, month: string) =>
+  goal.direction !== 'less' &&
   goal.startDate <= lastDayOf(month) &&
   acceptsEntries(goal, later(goal.startDate, month)) &&
   (goal.droppedAt === null || brusselsDay(goal.droppedAt) > lastDayOf(month));

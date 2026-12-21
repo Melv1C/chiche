@@ -11,15 +11,19 @@ import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
 import { isChallenge as isChallengeGoal } from '@/features/goals/lib/goal-season';
-import { longDate, targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, progressLabel, targetLabel } from '@/features/goals/lib/target-label';
 import { stopGroup } from '@/features/groups/actions/manage-group';
 import { EditGoalSchema } from '@/schemas/goal';
+import { EditLimitSchema } from '@/schemas/limit';
 
 import { VisibilityField } from './visibility-field';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
 
-type EditableGoal = Pick<Goal, 'title' | 'unit' | 'rhythm' | 'target' | 'visibility'> & {
+type EditableGoal = Pick<
+  Goal,
+  'title' | 'unit' | 'rhythm' | 'direction' | 'target' | 'visibility'
+> & {
   endDate?: string | null;
   hasFixedTarget?: boolean;
   group: { isCreator: boolean } | null;
@@ -40,6 +44,7 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
   const isChallenge = isChallengeGoal(goal);
   const isOver = goal.endDate !== null && goal.endDate < goal.today;
+  const label = goal.direction === 'less' ? progressLabel(goal, goal.amount) : targetLabel(goal);
   const dropLabel = isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif';
 
   const close = () => {
@@ -50,10 +55,10 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
     <section className="grid gap-5 border-t pt-6">
       <div>
         <h2 className="text-xl font-bold">{isChallenge ? 'Ton défi' : 'Ton objectif'}</h2>
-        <p className="wrap-break-word text-muted-foreground">
+        <p className="wrap-break-word text-muted-foreground first-letter:uppercase">
           {goal.endDate !== null && isChallenge
             ? `Du ${longDate(goal.startDate)} au ${longDate(goal.endDate)}`
-            : targetLabel(goal)}
+            : label}
         </p>
         <p className="text-muted-foreground">{visibilityLabel(goal)}</p>
       </div>
@@ -104,7 +109,9 @@ export function EditForm({
   const isChallenge = isChallengeGoal(goal);
   const shared = goal.hasFixedTarget === true ? 'la promesse' : 'la promesse et l’objectif';
 
-  const form = useValidatedForm(EditGoalSchema, async data => {
+  const schema = goal.direction === 'less' ? EditLimitSchema : EditGoalSchema;
+
+  const form = useValidatedForm(schema, async data => {
     setHasFailed(false);
 
     try {

@@ -254,6 +254,13 @@ describe(earnedBadges, () => {
     expect(badgesFor({ rhythm: 'weekly', entries: on(MONDAY, 4) })).not.toContain('pas-un-buffet');
   });
 
+  it('gives « Chiche ! » only for a limit', () => {
+    const limit = { direction: 'less' as const, target: 1, entries: reachedEvery(1, 40) };
+
+    expect(badgesFor(limit)).toStrictEqual(['chiche']);
+    expect(badgesFor({ ...limit, rhythm: 'yearly' })).toStrictEqual(['chiche']);
+  });
+
   it('gives no badge for a rest day', () => {
     const reached = goal({ entries: on(MONDAY, 2) });
     const rest = goal({ target: 0, endDate: '2027-03-30', entries: on(MONDAY, 0) });

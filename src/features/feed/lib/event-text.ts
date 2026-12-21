@@ -9,7 +9,10 @@ type Event = Pick<
   typeof event.$inferSelect,
   'kind' | 'period' | 'target' | 'done' | 'previousTarget' | 'badge' | 'createdAt'
 > &
-  Pick<typeof goal.$inferSelect, 'title' | 'unit' | 'rhythm' | 'startDate' | 'endDate'> & {
+  Pick<
+    typeof goal.$inferSelect,
+    'title' | 'unit' | 'rhythm' | 'direction' | 'startDate' | 'endDate'
+  > & {
     isShared: boolean | null;
   };
 

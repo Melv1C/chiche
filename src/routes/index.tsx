@@ -143,17 +143,7 @@ function MainScreen() {
           ))}
           <ul className="divide-y">
             {goals.map(goal => (
-              <GoalCard
-                key={goal.id}
-                goal={goal}
-                today={today}
-                onAdd={hasReachedTarget => {
-                  react(hasReachedTarget ? 'proud' : 'surprised');
-                }}
-                onTakeBack={() => {
-                  react('sulking');
-                }}
-              />
+              <GoalCard key={goal.id} goal={goal} today={today} onReact={react} />
             ))}
           </ul>
           <Button asChild variant="outline" size="lg">

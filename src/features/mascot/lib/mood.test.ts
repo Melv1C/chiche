@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { moodOn } from './mood';
+import { limitMood, moodOn } from './mood';
 
 const goal = (amount: number, rhythm: 'daily' | 'weekly' | 'yearly' = 'daily') => ({
   hasStarted: true,
   rhythm,
   amount,
   target: 3,
+});
+
+const limit = (amount: number, target = 3) => ({
+  ...goal(amount),
+  direction: 'less' as const,
+  target,
 });
 
 describe(moodOn, () => {
@@ -37,5 +43,28 @@ describe(moodOn, () => {
 
     expect(moodOn([goal(3), nextYear])).toBe('proud');
     expect(moodOn([nextYear])).toBe('mocking');
+  });
+});
+
+describe('the mood of a limit', () => {
+  it('mocks under the limit, warns at it and sulks beyond', () => {
+    expect([0, 2, 3, 4].map(amount => limitMood(limit(0), amount))).toStrictEqual([
+      'mocking',
+      'mocking',
+      'warning',
+      'sulking',
+    ]);
+
+    expect(limitMood(limit(0, 0), 0)).toBe('mocking');
+    expect(limitMood(limit(0, 0), 1)).toBe('sulking');
+    expect(limitMood({ direction: 'more', target: 3 }, 4)).toBeNull();
+  });
+
+  it('is proud on the home page only for the other goals, and sulks once a limit is passed', () => {
+    expect(moodOn([limit(0)])).toBe('mocking');
+    expect(moodOn([limit(3)])).toBe('mocking');
+    expect(moodOn([goal(3), limit(3), limit(0, 0)])).toBe('proud');
+    expect(moodOn([goal(0), limit(1)])).toBe('sulking');
+    expect(moodOn([goal(3), limit(4)])).toBe('sulking');
   });
 });
