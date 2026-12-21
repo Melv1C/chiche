@@ -9,6 +9,7 @@ import { addToday, undoAdd, type fetchHome } from '@/features/goals/actions/goal
 import { Pod } from '@/features/goals/components/pod';
 import { Score } from '@/features/goals/components/score';
 import { Streak } from '@/features/goals/components/streak';
+import { isOnTrack, isRest } from '@/features/goals/lib/target';
 import {
   groupLabel,
   longDate,
@@ -254,10 +255,10 @@ function ProgressLayout({
           </p>
           <Streak goal={goal} amount={amount} />
           <Score goal={goal} amount={amount} />
-          {goal.others && goal.target > 0 && (
+          {goal.others && !isRest(goal) && (
             <p className="text-sm text-muted-foreground">
               {groupLabel(goal, {
-                done: goal.others.done + (amount >= goal.target ? 1 : 0),
+                done: goal.others.done + (isOnTrack({ ...goal, amount }) ? 1 : 0),
                 total: goal.others.count + 1,
               })}
             </p>

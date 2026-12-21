@@ -1,6 +1,7 @@
 import '@tanstack/react-start/server-only';
 import { and, eq, inArray } from 'drizzle-orm';
 
+import { excessOf } from '@/features/goals/lib/limit';
 import { periodOn } from '@/features/goals/lib/progress';
 import { isReached } from '@/features/goals/lib/target';
 import { withGroupEntries } from '@/features/groups/lib/group-entries';
@@ -27,11 +28,15 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
     sharedGroupId: found.groupEntries ? found.groupId : null,
     period: progress.period,
     target: progress.target,
-    hasReached: found.direction === 'more' && isReached(progress),
+    kind: found.direction === 'less' ? ('slipped' as const) : ('reached' as const),
+    hasPassed:
+      found.direction === 'less'
+        ? excessOf({ direction: 'less', ...progress }) > 0
+        : isReached(progress),
   };
 };
 
-/** Run a change to a goal's targets or entries on `day`, and keep its events in step. The members who share a total have one event when they reach it, for the one who did. `isOwn` is false when the new target is not the owner's choice: the feed then does not say that they changed it. */
+/** Run a change to a goal's targets or entries on `day`, and keep its events in step: a period has one while its target is reached, or its limit passed. The members who share a total have one event when they reach it, for the one who did. `isOwn` is false when the new target is not the owner's choice: the feed then does not say that they changed it. */
 export const changeGoal = async (
   goalId: string,
   {
@@ -55,7 +60,7 @@ export const changeGoal = async (
 
     await change(tx);
 
-    const { groupId, sharedGroupId, period, target, hasReached, ...after } = await readGoal(
+    const { groupId, sharedGroupId, period, target, kind, hasPassed, ...after } = await readGoal(
       tx,
       goalId,
       day,
@@ -70,7 +75,7 @@ export const changeGoal = async (
 
     const isOfPeriod = and(inArray(event.goalId, sameTotal), eq(event.period, period));
 
-    if (before.hasReached && !hasReached) {
+    if (before.hasPassed && !hasPassed) {
       await tx.delete(event).where(isOfPeriod);
     }
 
@@ -84,7 +89,7 @@ export const changeGoal = async (
         .values({ goalId, isPublic, kind: 'retargeted', target, previousTarget: before.target });
     }
 
-    if (hasReached && !before.hasReached && (await tx.$count(event, isOfPeriod)) === 0) {
-      await tx.insert(event).values({ goalId, isPublic, kind: 'reached', period, target });
+    if (hasPassed && !before.hasPassed && (await tx.$count(event, isOfPeriod)) === 0) {
+      await tx.insert(event).values({ goalId, isPublic, kind, period, target });
     }
   });

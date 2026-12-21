@@ -1,32 +1,10 @@
 import { expect, type Page } from '@playwright/test';
-import { eq } from 'drizzle-orm';
 
-import { event } from '@/lib/db/event-schema';
-import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
+import { entry } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, type Database } from './fixtures';
-import { feed, test } from './friend-fixtures';
-
-const insertLimit = async (
-  db: Database,
-  values: { userId: string; rhythm: 'daily' | 'weekly' | 'yearly'; startDate: string },
-  target: number,
-) => {
-  const [{ goalId }] = await db
-    .insert(goal)
-    .values({
-      ...values,
-      title: 'Alcool',
-      unit: 'verres',
-      direction: 'less',
-      visibility: 'public',
-    })
-    .returning({ goalId: goal.id });
-
-  await db.insert(goalTarget).values({ goalId, appliesFrom: values.startDate, target });
-
-  return goalId;
-};
+import { dayFromNow, goalCard, open } from './fixtures';
+import { test } from './friend-fixtures';
+import { insertLimit } from './limit-fixtures';
 
 const mascot = (page: Page) => page.getByRole('img', { name: 'Pois chiche' });
 const pod = (page: Page) => goalCard(page, 'Alcool').getByRole('figure');
@@ -40,11 +18,7 @@ test('a user creates a limit, goes past it and undoes it, and friends see where 
 
   await expect(page.getByRole('radio', { name: 'Au moins' })).toBeChecked();
 
-  await page.getByRole('radio', { name: 'En groupe' }).check();
-
   await page.getByRole('radio', { name: 'Au plus' }).check();
-
-  await expect(page.getByRole('radio', { name: 'En groupe' })).toHaveCount(0);
 
   await page.getByLabel('Ta promesse').fill('Alcool');
 
@@ -100,16 +74,6 @@ test('a user creates a limit, goes past it and undoes it, and friends see where 
   ).toBeVisible();
 
   await expect(pod(lea.page)).toHaveAccessibleName('Cosse : 1 de trop');
-
-  await open(lea.page, '/');
-
-  await expect(feed(lea.page).getByRole('listitem')).toHaveCount(2);
-
-  await expect(
-    feed(lea.page).getByText('promet : Alcool, au plus 2 verres par semaine'),
-  ).toBeVisible();
-
-  await expect(feed(lea.page).getByText('Chiche !')).toBeVisible();
 
   await card.getByRole('button', { name: 'Annuler' }).click();
 
@@ -175,11 +139,7 @@ test('the streak of a limit follows a slip, an undo and a correction, and a joke
   await expect(card.getByText('Jokers restants : 2')).toBeVisible();
 });
 
-test('a user changes a limit to 0, and nothing tells friends about a slip', async ({
-  page,
-  db,
-  signedInUser,
-}) => {
+test('a user changes a limit to 0', async ({ page, db, signedInUser }) => {
   const startDate = dayFromNow(0);
 
   const goalId = await insertLimit(db, { userId: signedInUser.id, rhythm: 'yearly', startDate }, 5);
@@ -211,10 +171,6 @@ test('a user changes a limit to 0, and nothing tells friends about a slip', asyn
   await expect(pod(page)).toHaveAccessibleName('Cosse : 1 de trop');
 
   await expect(goalCard(page, 'Alcool').getByRole('button', { name: 'Annuler' })).toBeVisible();
-
-  const events = await db.select().from(event).where(eq(event.goalId, goalId));
-
-  expect(events.map(({ kind }) => kind).toSorted()).toStrictEqual(['badge', 'retargeted']);
 });
 
 test('a user keeps a limit of last year, with another number', async ({

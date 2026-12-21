@@ -41,7 +41,7 @@ export function GroupSection({
               ) : (
                 <>
                   {goal.startDate <= goal.today && (!isOver || total !== null) && (
-                    <p className="wrap-break-word text-muted-foreground">
+                    <p className="wrap-break-word text-muted-foreground first-letter:uppercase">
                       {total === null
                         ? progressLabel({ ...goal, target: progress.target }, progress.amount)
                         : `${progress.amount} ${goal.unit}`}

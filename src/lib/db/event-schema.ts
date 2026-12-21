@@ -29,8 +29,10 @@ export const event = pgTable(
       .default(sql`'{}'`),
     /** Whether the goals were public at that moment. If not, only the group may see it. */
     isPublic: boolean().notNull().default(true),
-    kind: text({ enum: ['created', 'reached', 'retargeted', 'badge', 'finished'] }).notNull(),
-    /** The first day of the period whose target was reached, or the day after a finished challenge or total */
+    kind: text({
+      enum: ['created', 'reached', 'slipped', 'retargeted', 'badge', 'finished'],
+    }).notNull(),
+    /** The first day of the period whose target was reached or whose limit was passed, or the day after a finished challenge or total */
     period: date(),
     /** For a finished challenge, the number of its days or weeks, rest days left out. For a finished total, its target. */
     target: integer(),

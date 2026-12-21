@@ -31,8 +31,8 @@ const AtLeastSchema = GoalSchema.extend({ direction: z.literal('more') })
 const AtMostSchema = GoalSchema.extend({
   direction: z.literal('less'),
   target: LimitSchema,
-  membership: z.literal('solo').default('solo'),
+  progress: z.literal('own').default('own'),
 });
 
-/** A new goal, « Au moins » or « Au plus ». Only a shared total has dates: without them, it lasts until 31 December. An « Au plus » goal is for one person. */
+/** A new goal, « Au moins » or « Au plus ». Only a shared total has dates: without them, it lasts until 31 December. An « Au plus » goal never has one. */
 export const CreateGoalSchema = z.discriminatedUnion('direction', [AtLeastSchema, AtMostSchema]);
