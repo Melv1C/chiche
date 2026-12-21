@@ -40,17 +40,19 @@ jobs:
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
-      - name: Require a passing Check on the commit being released
+      - name: Require passing checks on the commit being released
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=Check" \
-            --jq '[.check_runs[] | select(.status == "completed")][0].conclusion // "none"')
-          echo "Check on $GITHUB_SHA: $conclusion"
-          if [[ "$conclusion" != "success" ]]; then
-            echo "::error::Release needs a passing Check on main's HEAD."
-            exit 1
-          fi
+          for check in Check E2E; do
+            conclusion=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=$check" \
+              --jq '[.check_runs[] | select(.status == "completed")][0].conclusion // "none"')
+            echo "$check on $GITHUB_SHA: $conclusion"
+            if [[ "$conclusion" != "success" ]]; then
+              echo "::error::Release needs a passing $check on main's HEAD."
+              exit 1
+            fi
+          done
 
       # Vite+, Node and Bun from package.json; the bump needs no dependencies
       - uses: voidzero-dev/setup-vp@v1.22.0
