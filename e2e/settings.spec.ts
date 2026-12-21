@@ -44,7 +44,7 @@ test('« Désactiver » removes this device only', async ({ page, db, signedInUs
 
   await page.getByRole('button', { name: 'Activer' }).click();
 
-  await expect(page.getByText('Activé sur cet appareil.')).toBeVisible();
+  await expect(page.getByText('Activé sur cet appareil.', { exact: true })).toBeVisible();
 
   const endpoints = async () =>
     db
