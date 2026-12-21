@@ -35,8 +35,21 @@ describe(goalsLeft, () => {
     expect(goalsLeft(weekly, SUNDAY)).toBe(1);
   });
 
+  it('counts a monthly goal on the last day of the month only', () => {
+    const monthly = [goal({ rhythm: 'monthly' }), goal({ rhythm: 'monthly', amount: 1 })];
+
+    expect(
+      ['2027-02-28', '2028-02-29', '2027-04-30', '2027-12-31'].map(day => goalsLeft(monthly, day)),
+    ).toStrictEqual([1, 1, 1, 1]);
+
+    expect(
+      ['2027-02-27', '2028-02-28', '2027-12-30', '2027-03-01'].map(day => goalsLeft(monthly, day)),
+    ).toStrictEqual([0, 0, 0, 0]);
+  });
+
   it('never counts a limit', () => {
     expect(goalsLeft([goal({ direction: 'less' })], SUNDAY)).toBe(0);
+    expect(goalsLeft([goal({ direction: 'less', rhythm: 'monthly' })], '2027-01-31')).toBe(0);
   });
 
   it('never counts a yearly goal or a shared total', () => {

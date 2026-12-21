@@ -1,5 +1,5 @@
 import { excessOf, type Direction } from './limit';
-import { amountsByPeriod, mondayOf, PERIOD_START, type Rhythm } from './periods';
+import { amountsByPeriod, mondayOf, nextPeriod, PERIOD_START, type Rhythm } from './periods';
 import { addDays } from './season';
 
 interface Target {
@@ -24,7 +24,7 @@ interface ProgressGoal {
 const periodStart = ({ rhythm, endDate, targets }: ProgressGoal) =>
   rhythm === 'yearly' && endDate ? () => targets[0].appliesFrom : PERIOD_START[rhythm];
 
-/** The amount and the target of the current day, week or year, for the whole group when they share a total. `targets` go from oldest to newest. */
+/** The amount and the target of the current day, week, month or year, for the whole group when they share a total. `targets` go from oldest to newest. */
 export const currentProgress = (goal: ProgressGoal, today: string) => {
   const start = periodStart(goal)(today);
 
@@ -36,7 +36,7 @@ export const currentProgress = (goal: ProgressGoal, today: string) => {
   };
 };
 
-/** The day, week or year that holds `day`, with its amount and the last target set for it. `targets` go from oldest to newest. */
+/** The day, week, month or year that holds `day`, with its amount and the last target set for it. `targets` go from oldest to newest. */
 export const periodOn = (goal: ProgressGoal, day: string) => {
   const startOf = periodStart(goal);
   const period = startOf(day);
@@ -57,9 +57,10 @@ export const periodOn = (goal: ProgressGoal, day: string) => {
 };
 
 const STREAK_RULES = {
-  daily: { periodDays: 1, jokersPerMonth: 2 },
-  weekly: { periodDays: 7, jokersPerMonth: 1 },
-};
+  daily: { jokers: 2, per: 'monthly' },
+  weekly: { jokers: 1, per: 'monthly' },
+  monthly: { jokers: 1, per: 'yearly' },
+} as const;
 
 interface StreakGoal {
   rhythm: Rhythm;
@@ -72,7 +73,7 @@ interface StreakGoal {
 
 const replay = (
   goal: StreakGoal,
-  { periodDays, jokersPerMonth }: (typeof STREAK_RULES)['daily'],
+  { jokers, per }: (typeof STREAK_RULES)[keyof typeof STREAK_RULES],
   today: string,
 ) => {
   const startOf = PERIOD_START[goal.rhythm];
@@ -82,23 +83,23 @@ const replay = (
 
   let streak = 0;
   let record = 0;
-  let jokersLeft = jokersPerMonth;
-  let month = '';
+  let jokersLeft: number = jokers;
+  let refilledOn = '';
   let hasBouncedBack = false;
   const jokerPeriods = new Set<string>();
 
   for (
     let period = startOf(goal.startDate);
     period <= current;
-    period = addDays(period, periodDays)
+    period = nextPeriod(goal.rhythm, period)
   ) {
-    if (period.slice(0, 7) !== month) {
-      month = period.slice(0, 7);
+    if (PERIOD_START[per](period) !== refilledOn) {
+      refilledOn = PERIOD_START[per](period);
 
-      jokersLeft = jokersPerMonth;
+      jokersLeft = jokers;
     }
 
-    const lastDay = period === current ? today : addDays(period, periodDays - 1);
+    const lastDay = period === current ? today : addDays(nextPeriod(goal.rhythm, period), -1);
 
     const amount = amounts.get(period) ?? 0;
     const target = targetOn(goal.targets, lastDay);
@@ -116,7 +117,7 @@ const replay = (
 
       record = Math.max(record, streak);
 
-      hasBouncedBack ||= jokerPeriods.has(addDays(period, -periodDays));
+      hasBouncedBack ||= jokerPeriods.has(startOf(addDays(period, -1)));
     } else if (streak > 0 && jokersLeft > 0) {
       jokersLeft -= 1;
 
@@ -130,7 +131,7 @@ const replay = (
 };
 
 /**
- * The streak, its record and the jokers left in the month of the current period, which counts once
+ * The streak, its record and the jokers left in the month, or for a monthly goal the year, of the current period, which counts once
  * its target is reached. A limit counts it once it is over, and fails it as soon as it is passed.
  * A yearly goal and a challenge have none. `targets` go from oldest to newest.
  */

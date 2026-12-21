@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 
+import type { Rhythm } from '@/features/goals/lib/periods';
+
 import { limitMood, moodOn } from './mood';
 
-const goal = (amount: number, rhythm: 'daily' | 'weekly' | 'yearly' = 'daily') => ({
+const goal = (amount: number, rhythm: Rhythm = 'daily') => ({
   hasStarted: true,
   rhythm,
   amount,
@@ -28,6 +30,12 @@ describe(moodOn, () => {
   it('is proud when every target is reached, yearly ones left out', () => {
     expect(moodOn([goal(3), goal(4, 'weekly'), goal(1, 'yearly')])).toBe('proud');
     expect(moodOn([goal(3, 'yearly')])).toBe('proud');
+  });
+
+  it('stays proud with a monthly goal to reach, and sulks at a monthly limit once passed', () => {
+    expect(moodOn([goal(3), goal(1, 'monthly')])).toBe('proud');
+    expect(moodOn([goal(1, 'monthly')])).toBe('mocking');
+    expect(moodOn([goal(3), { ...limit(4), rhythm: 'monthly' }])).toBe('sulking');
   });
 
   it('ignores a rest day', () => {

@@ -25,10 +25,17 @@ const daysLabel = ({ direction, done, total }: Summary['days']) => {
 export const daysText = (days: Summary['days']) =>
   `${days.done} ${daysLabel(days)}. ${lineForMonth(days)}`;
 
-const goalScore = ({ direction, rhythm, unit, score }: Summary['goals'][number]) =>
-  score.total === undefined
+const goalScore = ({ direction, rhythm, unit, score }: Summary['goals'][number]) => {
+  if (score.amount !== undefined) {
+    return direction === 'less'
+      ? `${score.amount} ${unit}, ${score.target} au plus`
+      : `${score.amount} sur ${score.target} ${unit}`;
+  }
+
+  return score.total === undefined
     ? `${direction === 'less' ? '' : '+'}${score.added} ${unit} ce mois-ci`
     : scoreLabel(rhythm, score);
+};
 
 /** What marks the complete image, which counts the private goals. */
 export const PRIVATE_MARK = 'Rien que pour toi';

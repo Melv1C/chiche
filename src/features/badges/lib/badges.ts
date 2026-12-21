@@ -1,6 +1,7 @@
 import { isPerfect } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import { excessOf, type Direction } from '@/features/goals/lib/limit';
+import type { Rhythm } from '@/features/goals/lib/periods';
 import {
   currentProgress,
   currentStreak,
@@ -13,7 +14,7 @@ import { isReached } from '@/features/goals/lib/target';
 
 interface Goal {
   id: string;
-  rhythm: 'daily' | 'weekly' | 'yearly';
+  rhythm: Rhythm;
   direction?: Direction;
   visibility: 'private' | 'public';
   startDate: string;
@@ -52,10 +53,14 @@ const seasonEndOrToday = (goal: Goal, today: string) => {
   return goal.direction === 'less' && dayAfter < today ? dayAfter : today;
 };
 
-const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infinity }) =>
+const hasStreak = (
+  goal: Goal,
+  today: string,
+  { daily = Infinity, weekly = Infinity, monthly = Infinity },
+) =>
   goal.rhythm !== 'yearly' &&
   (currentStreak(goal, seasonEndOrToday(goal, today))?.record ?? 0) >=
-    { daily, weekly }[goal.rhythm];
+    { daily, weekly, monthly }[goal.rhythm];
 
 const hasYearlyShare = (goal: Goal, share: number) =>
   goal.rhythm === 'yearly' &&
@@ -132,10 +137,10 @@ export const BADGES: Badge[] = [
     id: 'cent-jours',
     name: 'Cent jours',
     mark: '100',
-    description: 'Tiens 100 jours ou 15 semaines de suite. J’attends de voir.',
+    description: 'Tiens 100 jours, 15 semaines ou 4 mois de suite. J’attends de voir.',
     countsLimits: true,
     earnedBy: (goals, today) =>
-      goals.find(goal => hasStreak(goal, today, { daily: 100, weekly: 15 })),
+      goals.find(goal => hasStreak(goal, today, { daily: 100, weekly: 15, monthly: 4 })),
   },
   {
     id: 'survivant-de-fevrier',
@@ -197,6 +202,7 @@ export const BADGES: Badge[] = [
     earnedBy: (goals, today) => {
       const current = goals.filter(
         goal =>
+          goal.rhythm !== 'monthly' &&
           goal.rhythm !== 'yearly' &&
           acceptsEntries(goal, today) &&
           targetOn(goal.targets, today) > 0,

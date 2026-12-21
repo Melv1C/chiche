@@ -1,3 +1,4 @@
+import type { Rhythm } from './periods';
 import { addDays, yearOf } from './season';
 
 interface SeasonGoal {
@@ -8,7 +9,7 @@ interface SeasonGoal {
 }
 
 interface DatedGoal {
-  rhythm: 'daily' | 'weekly' | 'yearly';
+  rhythm: Rhythm;
   endDate?: string | null;
 }
 

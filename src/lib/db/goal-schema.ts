@@ -21,7 +21,7 @@ export const goal = pgTable(
     groupId: uuid().references(() => goalGroup.id),
     title: text().notNull(),
     unit: text().notNull(),
-    rhythm: text({ enum: ['daily', 'weekly', 'yearly'] }).notNull(),
+    rhythm: text({ enum: ['daily', 'weekly', 'monthly', 'yearly'] }).notNull(),
     visibility: text({ enum: ['private', 'public'] }).notNull(),
     direction: text({ enum: ['more', 'less'] })
       .notNull()

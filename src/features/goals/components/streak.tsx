@@ -1,11 +1,12 @@
 import { excessOf, type Direction } from '@/features/goals/lib/limit';
 import type { limitStreaks } from '@/features/goals/lib/limit-streaks';
+import type { Rhythm } from '@/features/goals/lib/periods';
 import type { currentStreak } from '@/features/goals/lib/progress';
 import { streakLabel } from '@/features/goals/lib/target-label';
 
 interface StreakProps {
   goal: {
-    rhythm: 'daily' | 'weekly' | 'yearly';
+    rhythm: Rhythm;
     direction: Direction;
     amount: number;
     target: number;

@@ -96,6 +96,58 @@ describe('the score of a limit', () => {
   });
 });
 
+describe('the score of a monthly goal', () => {
+  const outings = limitWith({
+    title: 'Sortir',
+    unit: 'sorties',
+    direction: 'more',
+    rhythm: 'monthly',
+    targets: [{ appliesFrom: '2027-01-01', target: 4 }],
+    entries: entriesOn(['2026-12-31', '2027-01-01', '2027-01-15', '2027-01-31', '2027-02-01'], 1),
+  });
+
+  const restaurants = limitWith({
+    title: 'Resto',
+    unit: 'restos',
+    rhythm: 'monthly',
+    entries: entriesOn(['2027-01-31', '2027-02-01'], 1),
+  });
+
+  it('gives the amount of the month, ranked by its percentage, or as held or not', () => {
+    const half = limitWith({ entries: entriesOn(daysBetween('2027-01-01', '2027-01-15'), 3) });
+    const passed = { ...restaurants, entries: entriesOn(['2027-01-31'], 3) };
+
+    expect(textsOf([half, outings, restaurants])?.goals).toStrictEqual([
+      { title: 'Resto', score: '1 restos, 2 au plus' },
+      { title: 'Sortir', score: '3 sur 4 sorties' },
+      { title: 'Alcool', score: '16 jours sur 31' },
+    ]);
+
+    expect(textsOf([passed, half, outings])?.goals.map(({ title }) => title)).toStrictEqual([
+      'Sortir',
+      'Alcool',
+      'Resto',
+    ]);
+  });
+
+  it('counts 100 % at most', () => {
+    const above = { ...outings, entries: entriesOn(['2027-01-02'], 9) };
+
+    expect(textsOf([restaurants, above])?.goals.map(({ score }) => score)).toStrictEqual([
+      '1 restos, 2 au plus',
+      '9 sur 4 sorties',
+    ]);
+  });
+
+  it('leaves out the month of a late start, unless it is done or held', () => {
+    const startDate = '2027-01-20';
+    const passed = { ...restaurants, startDate, entries: entriesOn(['2027-01-31'], 3) };
+
+    expect(monthSummary([{ ...outings, startDate }, passed], JANUARY)?.goals).toStrictEqual([]);
+    expect(monthSummary([{ ...restaurants, startDate }], JANUARY)?.goals).toHaveLength(1);
+  });
+});
+
 describe('the big figure', () => {
   it('counts the active days of the other goals only, from their own start', () => {
     const limit = limitWith({ entries: entriesOn(['2027-01-20'], 1) });
@@ -153,6 +205,17 @@ describe('the best streak of a limit', () => {
     const goal = limitWith({ entries: entriesOn(slips, 3) });
 
     expect(monthSummary([goal], JANUARY)?.streak).toStrictEqual({ rhythm: 'daily', length: 6 });
+  });
+
+  it('prefers 1 month to 4 weeks', () => {
+    const startDate = '2027-01-01';
+    const weekly = limitWith({ rhythm: 'weekly', startDate: '2027-01-04' });
+    const monthly = limitWith({ rhythm: 'monthly', startDate });
+
+    expect(monthSummary([weekly, monthly], JANUARY)?.streak).toStrictEqual({
+      rhythm: 'monthly',
+      length: 1,
+    });
   });
 
   it('counts the held weeks', () => {

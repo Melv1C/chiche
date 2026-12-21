@@ -42,6 +42,7 @@ describe('the badges of a limit', () => {
     },
     { badge: 'cent-jours', rhythm: 'daily' as const, eve: '2027-06-08', over: '2027-06-09' },
     { badge: 'cent-jours', rhythm: 'weekly' as const, eve: '2027-06-13', over: '2027-06-14' },
+    { badge: 'cent-jours', rhythm: 'monthly' as const, eve: '2027-06-30', over: '2027-07-01' },
   ])('gives « $badge » for a $rhythm limit held until $eve', ({ badge, rhythm, eve, over }) => {
     const limit = limitOf({ target: 0, rhythm });
 
