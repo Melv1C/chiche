@@ -6,6 +6,7 @@ import { lastDayOf, pastMonth } from '@/features/wrapped/lib/summary';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { dayFromNow, open, test, type Database } from './fixtures';
+import { insertLimit } from './limit-fixtures';
 
 const month = pastMonth(dayFromNow(0));
 const length = Number(lastDayOf(month).slice(8));
@@ -186,4 +187,47 @@ test('without file sharing, the image is saved, and an empty month is mocked', a
   const saved = await download;
 
   expect(saved.suggestedFilename()).toBe(`chiche-${month.slice(0, 7)}.png`);
+});
+
+test('a user with limits only sees the held days, and a private goal changes only the complete image', async ({
+  page,
+  db,
+  signedInUser,
+}) => {
+  const toShare = page.getByRole('region', { name: 'À partager' });
+  const complete = page.getByRole('region', { name: 'Rien que pour toi' });
+
+  const goalId = await insertLimit(
+    db,
+    { userId: signedInUser.id, rhythm: 'daily', startDate: month },
+    2,
+  );
+
+  await db.insert(entry).values([
+    { goalId, day: month, amount: 3 },
+    { goalId, day: addDays(month, 1), amount: 2 },
+  ]);
+
+  await open(page, '/');
+
+  await expect(card(page).getByText(`${length - 1} jours tenus sur ${length}.`)).toBeVisible();
+
+  await insertPastGoal(db, signedInUser.id, { title: 'Dormir', done: 9, visibility: 'private' });
+
+  await page.reload();
+
+  await expect(card(page).getByText(`9 jours actifs sur ${length}.`)).toBeVisible();
+
+  await card(page).getByRole('link', { name: 'Voir mon bilan' }).click();
+
+  await expect(toShare.getByRole('img')).toHaveAccessibleName(
+    new RegExp(
+      `\\d{4}\\. ${length - 1} jours tenus sur ${length}\\. [^:]+ : ${length - 1} jours de suite\\. Alcool : ${length - 1} jours sur ${length}\\.$`,
+      'u',
+    ),
+  );
+
+  await expect(complete.getByRole('img')).toHaveAccessibleName(
+    new RegExp(`9 jours actifs sur ${length}\\. .+ Alcool : .+ Dormir : `, 'u'),
+  );
 });

@@ -43,13 +43,6 @@ describe('the goals that count', () => {
     expect(monthSummary([notKept], '2026-12-01')).not.toBeNull();
   });
 
-  it('leaves out a limit', () => {
-    const limit = goalWith({ direction: 'less', entries: entriesOn(['2027-01-05']) });
-
-    expect(monthSummary([limit], JANUARY)).toBeNull();
-    expect(monthSummary([goalWith({}), limit], JANUARY)?.active.done).toBe(0);
-  });
-
   it('leaves out one dropped by the last day, in Brussels, and keeps one dropped later', () => {
     expect(monthSummary([droppedAt('2027-01-31T22:59:00Z')], JANUARY)).toBeNull();
     expect(monthSummary([droppedAt('2027-01-31T23:00:00Z')], JANUARY)).not.toBeNull();
@@ -66,13 +59,17 @@ describe('the active days', () => {
       }),
     ];
 
-    expect(monthSummary(goals, JANUARY)).toMatchObject({ active: { done: 2, total: 31 } });
+    expect(monthSummary(goals, JANUARY)).toMatchObject({ days: { done: 2, total: 31 } });
   });
 
   it('starts with the first goal when it started during the month', () => {
     const goals = [goalWith({ startDate: '2027-01-20' }), goalWith({ startDate: '2027-01-11' })];
 
-    expect(monthSummary(goals, JANUARY)?.active).toStrictEqual({ done: 0, total: 21 });
+    expect(monthSummary(goals, JANUARY)?.days).toStrictEqual({
+      direction: 'more',
+      done: 0,
+      total: 21,
+    });
   });
 });
 
@@ -197,7 +194,7 @@ describe('the goals to show', () => {
     const goal = goalWith({ rhythm: 'weekly', startDate: '2027-01-30' });
 
     expect(monthSummary([goal], JANUARY)).toStrictEqual({
-      active: { done: 0, total: 2 },
+      days: { direction: 'more', done: 0, total: 2 },
       streak: null,
       goals: [],
     });

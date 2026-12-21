@@ -18,7 +18,7 @@ export const findGoals = async (userId: string, month: string) => {
   });
 };
 
-/** The month before `today` and its active days. Null without a goal, or once the user closed the card. */
+/** The month before `today` and its active or held days. Null without a goal, or once the user closed the card. */
 export const findWrappedCard = async (userId: string, today: string) => {
   const month = pastMonth(today);
 
@@ -27,5 +27,5 @@ export const findWrappedCard = async (userId: string, today: string) => {
   const summary =
     closed?.month === month ? null : monthSummary(await findGoals(userId, month), month);
 
-  return summary && { month, active: summary.active };
+  return summary && { month, days: summary.days };
 };

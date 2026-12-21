@@ -1,3 +1,5 @@
+import type { Direction } from '@/features/goals/lib/limit';
+
 import type { Mood } from './mood';
 
 const LINES: Record<Mood, string[]> = {
@@ -75,14 +77,24 @@ export const lineForTotal = ({ amount, target }: { amount: number; target: numbe
     : 'Tout un groupe, et si peu d’élan.';
 };
 
-/** What the mascot says about the active days of a month. */
-export const lineForMonth = ({ done, total }: { done: number; total: number }) => {
+/** What the mascot says about the active days of a month, or with « less », the held ones. */
+export const lineForMonth = ({
+  direction,
+  done,
+  total,
+}: {
+  direction: Direction;
+  done: number;
+  total: number;
+}) => {
   if (done === 0) {
     return 'Au moins, c’est régulier.';
   }
 
   if (done === total) {
-    return 'Pas un jour de repos. Tu me fais presque peur.';
+    return direction === 'less'
+      ? 'Pas un écart. Je cherche encore la faille.'
+      : 'Pas un jour de repos. Tu me fais presque peur.';
   }
 
   return done * 2 >= total
