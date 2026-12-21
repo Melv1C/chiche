@@ -13,6 +13,12 @@ export const PERIOD_START: Record<Rhythm, (today: string) => string> = {
   yearly: today => `${today.slice(0, 4)}-01-01`,
 };
 
+const PERIOD_DAYS: Record<Rhythm, number> = { daily: 1, weekly: 7, yearly: 366 };
+
+/** The first day of the period after the one that starts on `period`. */
+export const nextPeriod = (rhythm: Rhythm, period: string) =>
+  PERIOD_START[rhythm](addDays(period, PERIOD_DAYS[rhythm]));
+
 /** The first day of each day, week or year that starts from `first` to `last`, both included. */
 export const periodsBetween = (rhythm: Rhythm, first: string, last: string) =>
   daysBetween(first, last).filter(day => PERIOD_START[rhythm](day) === day);

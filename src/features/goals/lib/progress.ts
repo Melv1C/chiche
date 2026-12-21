@@ -1,5 +1,5 @@
 import { excessOf, type Direction } from './limit';
-import { amountsByPeriod, mondayOf, PERIOD_START, type Rhythm } from './periods';
+import { amountsByPeriod, mondayOf, nextPeriod, PERIOD_START, type Rhythm } from './periods';
 import { addDays } from './season';
 
 interface Target {
@@ -57,8 +57,8 @@ export const periodOn = (goal: ProgressGoal, day: string) => {
 };
 
 const STREAK_RULES = {
-  daily: { periodDays: 1, jokersPerMonth: 2 },
-  weekly: { periodDays: 7, jokersPerMonth: 1 },
+  daily: { jokers: 2 },
+  weekly: { jokers: 1 },
 };
 
 interface StreakGoal {
@@ -70,11 +70,7 @@ interface StreakGoal {
   entries: { day: string; amount: number }[];
 }
 
-const replay = (
-  goal: StreakGoal,
-  { periodDays, jokersPerMonth }: (typeof STREAK_RULES)['daily'],
-  today: string,
-) => {
+const replay = (goal: StreakGoal, { jokers }: (typeof STREAK_RULES)['daily'], today: string) => {
   const startOf = PERIOD_START[goal.rhythm];
   const current = startOf(today);
   const amounts = amountsByPeriod(goal);
@@ -82,7 +78,7 @@ const replay = (
 
   let streak = 0;
   let record = 0;
-  let jokersLeft = jokersPerMonth;
+  let jokersLeft = jokers;
   let month = '';
   let hasBouncedBack = false;
   const jokerPeriods = new Set<string>();
@@ -90,15 +86,15 @@ const replay = (
   for (
     let period = startOf(goal.startDate);
     period <= current;
-    period = addDays(period, periodDays)
+    period = nextPeriod(goal.rhythm, period)
   ) {
     if (period.slice(0, 7) !== month) {
       month = period.slice(0, 7);
 
-      jokersLeft = jokersPerMonth;
+      jokersLeft = jokers;
     }
 
-    const lastDay = period === current ? today : addDays(period, periodDays - 1);
+    const lastDay = period === current ? today : addDays(nextPeriod(goal.rhythm, period), -1);
 
     const amount = amounts.get(period) ?? 0;
     const target = targetOn(goal.targets, lastDay);
@@ -116,7 +112,7 @@ const replay = (
 
       record = Math.max(record, streak);
 
-      hasBouncedBack ||= jokerPeriods.has(addDays(period, -periodDays));
+      hasBouncedBack ||= jokerPeriods.has(startOf(addDays(period, -1)));
     } else if (streak > 0 && jokersLeft > 0) {
       jokersLeft -= 1;
 

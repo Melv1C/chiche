@@ -2,7 +2,12 @@ import { addMonths } from '@/features/goals/lib/challenge';
 import { daysBetween } from '@/features/goals/lib/days-between';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
 import type { Direction } from '@/features/goals/lib/limit';
-import { periodsBetween, type Rhythm } from '@/features/goals/lib/periods';
+import {
+  nextPeriod,
+  PERIOD_START,
+  periodsBetween,
+  type Rhythm,
+} from '@/features/goals/lib/periods';
 import { currentStreak, periodOn } from '@/features/goals/lib/progress';
 import { addDays, brusselsDay } from '@/features/goals/lib/season';
 import { isOnTrack, isRest } from '@/features/goals/lib/target';
@@ -36,16 +41,18 @@ export const countsIn = (goal: Goal, month: string) =>
   (goal.droppedAt === null || brusselsDay(goal.droppedAt) > lastDayOf(month));
 
 const periodsIn = (goal: Goal, month: string) => {
-  const daysToLast = goal.rhythm === 'weekly' ? 6 : 0;
-  const lastDay = lastDayOf(month);
+  const monthEnd = lastDayOf(month);
 
-  return periodsBetween(goal.rhythm, addDays(month, -daysToLast), addDays(lastDay, -daysToLast))
-    .filter(day => addDays(day, daysToLast) >= goal.startDate && day <= (goal.endDate ?? lastDay))
+  return periodsBetween(goal.rhythm, PERIOD_START[goal.rhythm](month), monthEnd)
     .map(day =>
       Object.assign(periodOn(goal, day), {
         direction: goal.direction,
-        lastDay: addDays(day, daysToLast),
+        lastDay: addDays(nextPeriod(goal.rhythm, day), -1),
       }),
+    )
+    .filter(
+      ({ period, lastDay }) =>
+        lastDay >= goal.startDate && lastDay <= monthEnd && period <= (goal.endDate ?? monthEnd),
     )
     .filter(period => !isRest(period) && (period.period >= goal.startDate || isOnTrack(period)));
 };
