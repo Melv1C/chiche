@@ -40,8 +40,6 @@ test('a week under a limit earns its badge when the home page opens, and friends
 
   await expect(goalCard(page, 'Alcool').getByText('1 verres, 1 de trop')).toBeVisible();
 
-  await expect(announcement.getByRole('paragraph')).toHaveCount(0);
-
   await lea.page.reload();
 
   await expect(
