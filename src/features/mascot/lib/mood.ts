@@ -1,4 +1,5 @@
 import { excessOf, type Direction } from '@/features/goals/lib/limit';
+import type { Rhythm } from '@/features/goals/lib/periods';
 import { isReached } from '@/features/goals/lib/target';
 
 export type Mood = 'mocking' | 'surprised' | 'proud' | 'warning' | 'sulking';
@@ -19,12 +20,12 @@ export const limitMood = (
   return amount > 0 && amount === target ? ('warning' satisfies Mood) : ('mocking' satisfies Mood);
 };
 
-/** The mascot's mood when the user opens the home page. Yearly goals never keep it from being proud, and rest days do not count. A limit makes it sulk once passed, and counts for nothing else. */
+/** The mascot's mood when the user opens the home page. Monthly and yearly goals never keep it from being proud, and rest days do not count. A limit makes it sulk once passed, and counts for nothing else. */
 export const moodOn = (
   goals: {
     hasStarted: boolean;
     direction?: Direction;
-    rhythm: 'daily' | 'weekly' | 'yearly';
+    rhythm: Rhythm;
     amount: number;
     target: number;
   }[],
@@ -39,7 +40,7 @@ export const moodOn = (
 
   if (
     started.some(goal => isReached(goal)) &&
-    started.every(goal => isReached(goal) || goal.rhythm === 'yearly')
+    started.every(goal => isReached(goal) || goal.rhythm === 'monthly' || goal.rhythm === 'yearly')
   ) {
     return 'proud' satisfies Mood;
   }

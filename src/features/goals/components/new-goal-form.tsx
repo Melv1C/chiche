@@ -91,6 +91,7 @@ export function NewGoalForm({ today }: { today: string }) {
         options={[
           { value: 'daily', label: 'Par jour' },
           { value: 'weekly', label: 'Par semaine' },
+          { value: 'monthly', label: 'Par mois' },
           { value: 'yearly', label: 'Sur l’année' },
         ]}
       />

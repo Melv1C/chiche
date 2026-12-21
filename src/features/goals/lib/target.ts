@@ -1,5 +1,6 @@
 import { isChallenge } from './goal-season';
 import { excessOf, type Direction } from './limit';
+import type { Rhythm } from './periods';
 import { targetOn } from './progress';
 
 /** Whether an amount reaches its target. A rest day, whose target is 0, never does. */
@@ -22,7 +23,7 @@ export const shownTarget = (
     endDate,
     targets,
   }: {
-    rhythm: 'daily' | 'weekly' | 'yearly';
+    rhythm: Rhythm;
     startDate: string;
     endDate: string | null;
     targets: { appliesFrom: string; target: number }[];

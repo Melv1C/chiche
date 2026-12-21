@@ -1,10 +1,11 @@
 import { excessOf, type Direction } from './limit';
+import type { Rhythm } from './periods';
 
 interface Goal {
   direction?: Direction;
   target: number;
   unit: string;
-  rhythm: 'daily' | 'weekly' | 'yearly';
+  rhythm: Rhythm;
   season: number;
   /** The last day of a challenge or of a total between two dates */
   endDate?: string | null;
@@ -28,7 +29,7 @@ const yearlyPeriod = ({ season, endDate }: Pick<Goal, 'season' | 'endDate'>) =>
 
 /** What a goal promises, such as « 3 séances par semaine », « au plus 2 verres par semaine » or « 1000 km à nous tous en 2027 ». */
 export const targetLabel = ({ direction, target, unit, rhythm, season, endDate, isShared }: Goal) =>
-  `${direction === 'less' ? 'au plus ' : ''}${target} ${unit} ${isShared === true ? 'à nous tous ' : ''}${{ daily: 'par jour', weekly: 'par semaine', yearly: yearlyPeriod({ season, endDate }) }[rhythm]}`;
+  `${direction === 'less' ? 'au plus ' : ''}${target} ${unit} ${isShared === true ? 'à nous tous ' : ''}${{ daily: 'par jour', weekly: 'par semaine', monthly: 'par mois', yearly: yearlyPeriod({ season, endDate }) }[rhythm]}`;
 
 /** Where the current period stands, such as « 2 sur 3 séances cette semaine », « au plus 2 verres par semaine : 3 verres, 1 de trop », or « Repos » on a rest day. */
 export const progressLabel = (goal: Goal, amount: number) => {
@@ -42,7 +43,7 @@ export const progressLabel = (goal: Goal, amount: number) => {
 
   return target === 0
     ? 'Repos'
-    : `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: yearlyPeriod({ season, endDate }) }[rhythm]}`;
+    : `${amount} sur ${target} ${unit} ${{ daily: 'aujourd’hui', weekly: 'cette semaine', monthly: 'ce mois-ci', yearly: yearlyPeriod({ season, endDate }) }[rhythm]}`;
 };
 
 /** A score, such as « 27 jours sur 30 ». A late member may have nothing that counts. */
@@ -56,7 +57,9 @@ export const scoreLabel = (
 
 /** A streak, such as « 3 jours de suite ». */
 export const streakLabel = (rhythm: Goal['rhythm'], streak: number) =>
-  `${streak} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${streak > 1 ? 's' : ''} de suite`;
+  rhythm === 'monthly'
+    ? `${streak} mois de suite`
+    : `${streak} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${streak > 1 ? 's' : ''} de suite`;
 
 /** How many members of a group reached their target, such as « 3 sur 4 l’ont fait aujourd’hui », or are not over their limit, such as « 4 sur 5 tiennent bon ». */
 export const groupLabel = (
@@ -65,4 +68,4 @@ export const groupLabel = (
 ) =>
   direction === 'less'
     ? `${done} sur ${total} ${done > 1 ? 'tiennent' : 'tient'} bon`
-    : `${done} sur ${total} ${done > 1 ? 'l’ont' : 'l’a'} fait ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
+    : `${done} sur ${total} ${done > 1 ? 'l’ont' : 'l’a'} fait ${{ daily: 'aujourd’hui', weekly: 'cette semaine', monthly: 'ce mois-ci', yearly: `en ${season}` }[rhythm]}`;
