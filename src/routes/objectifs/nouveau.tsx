@@ -22,7 +22,7 @@ function NewGoalPage() {
         </p>
       </div>
       <NewGoalForm today={today} />
-      <Link to="/" className="text-center font-semibold underline">
+      <Link to="/" preload={false} className="text-center font-semibold underline">
         Retour à mes objectifs
       </Link>
     </main>
