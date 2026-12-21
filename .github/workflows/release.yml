@@ -23,7 +23,7 @@ jobs:
   release:
     name: Bump, tag and deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     # Holds RELEASE_DEPLOY_KEY; only main may deploy to it, so no other branch's workflow can read the key
     environment: release
     steps:
@@ -85,3 +85,12 @@ jobs:
       # The Dokploy production app deploys the `production` branch on every push to it
       - name: Move production to the release
         run: git push --force origin HEAD:refs/heads/production
+
+      # The container migrates its database before it serves, so this also catches a failed migration
+      - name: Wait for production to serve the release
+        timeout-minutes: 15
+        run: |
+          until [[ "v$(curl -fsS --max-time 10 https://chiche.melvyn.be/api/version | jq -r .version)" == "$TAG" ]]; do
+            sleep 10
+          done
+          echo "production serves $TAG"

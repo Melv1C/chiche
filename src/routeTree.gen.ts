@@ -19,6 +19,7 @@ import { Route as ReglagesRouteImport } from './routes/reglages'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as AmisIndexRouteImport } from './routes/amis/index'
 import { Route as AmisFriendIdRouteImport } from './routes/amis/$friendId'
+import { Route as ApiVersionRouteImport } from './routes/api/version'
 import { Route as DefisNouveauRouteImport } from './routes/defis/nouveau'
 import { Route as InvitationCodeRouteImport } from './routes/invitation.$code'
 import { Route as ObjectifsGoalIdRouteImport } from './routes/objectifs/$goalId'
@@ -75,6 +76,11 @@ const AmisFriendIdRoute = AmisFriendIdRouteImport.update({
   path: '/amis/$friendId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiVersionRoute = ApiVersionRouteImport.update({
+  id: '/api/version',
+  path: '/api/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DefisNouveauRoute = DefisNouveauRouteImport.update({
   id: '/defis/nouveau',
   path: '/defis/nouveau',
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/api/version': typeof ApiVersionRoute
   '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/api/version': typeof ApiVersionRoute
   '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
@@ -146,6 +154,7 @@ export interface FileRoutesById {
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
+  '/api/version': typeof ApiVersionRoute
   '/defis/nouveau': typeof DefisNouveauRoute
   '/invitation/$code': typeof InvitationCodeRoute
   '/objectifs/$goalId': typeof ObjectifsGoalIdRoute
@@ -165,6 +174,7 @@ export interface FileRouteTypes {
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/api/version'
     | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
@@ -182,6 +192,7 @@ export interface FileRouteTypes {
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/api/version'
     | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
@@ -199,6 +210,7 @@ export interface FileRouteTypes {
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
+    | '/api/version'
     | '/defis/nouveau'
     | '/invitation/$code'
     | '/objectifs/$goalId'
@@ -217,6 +229,7 @@ export interface RootRouteChildren {
   ReglagesRoute: typeof ReglagesRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   AmisFriendIdRoute: typeof AmisFriendIdRoute
+  ApiVersionRoute: typeof ApiVersionRoute
   DefisNouveauRoute: typeof DefisNouveauRoute
   InvitationCodeRoute: typeof InvitationCodeRoute
   ObjectifsGoalIdRoute: typeof ObjectifsGoalIdRoute
@@ -297,6 +310,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AmisFriendIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/version': {
+      id: '/api/version'
+      path: '/api/version'
+      fullPath: '/api/version'
+      preLoaderRoute: typeof ApiVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/defis/nouveau': {
       id: '/defis/nouveau'
       path: '/defis/nouveau'
@@ -345,6 +365,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReglagesRoute: ReglagesRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   AmisFriendIdRoute: AmisFriendIdRoute,
+  ApiVersionRoute: ApiVersionRoute,
   DefisNouveauRoute: DefisNouveauRoute,
   InvitationCodeRoute: InvitationCodeRoute,
   ObjectifsGoalIdRoute: ObjectifsGoalIdRoute,
