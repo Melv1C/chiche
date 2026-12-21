@@ -24,8 +24,8 @@ export function NewGoalForm({ today }: { today: string }) {
 
   const seasons = seasonsOpenOn(today);
   const isLimit = values.direction === 'less';
-  const isGroup = !isLimit && values.membership === 'group';
-  const canShare = isGroup && values.rhythm === 'yearly';
+  const isGroup = values.membership === 'group';
+  const canShare = !isLimit && isGroup && values.rhythm === 'yearly';
   const isShared = canShare && values.progress === 'shared';
   const hasDates = isShared && values.period === 'dates';
 
@@ -104,7 +104,7 @@ export function NewGoalForm({ today }: { today: string }) {
           }))}
         />
       )}
-      {!isLimit && <MembershipField />}
+      <MembershipField />
       {canShare && (
         <RadioField
           name="progress"

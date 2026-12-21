@@ -34,10 +34,20 @@ export const joinGroup = createServerFn({ method: 'POST' })
         return null;
       }
 
-      const { title, unit, rhythm, startDate, endDate, target, targets } = found;
+      const { title, unit, rhythm, direction, startDate, endDate, target, targets } = found;
 
       return insertGoal(
-        { userId, groupId: group.id, title, unit, rhythm, visibility, startDate, endDate },
+        {
+          userId,
+          groupId: group.id,
+          title,
+          unit,
+          rhythm,
+          direction,
+          visibility,
+          startDate,
+          endDate,
+        },
         endDate === null ? [{ appliesFrom: startDate, target }] : targets,
         tx,
       );

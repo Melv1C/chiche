@@ -55,6 +55,7 @@ export const ownEventText = (row: Event) => {
     reached: challenge
       ? `as tenu ton défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
       : `as ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint ton objectif'} : ${title}, ${label}`,
+    slipped: `as craqué : ${title}, ${label}`,
     retargeted: `passes de ${previousTarget} à ${label} : ${title}`,
     badge: `as débloqué le badge « ${BADGES.find(item => item.id === badge)?.name} »`,
     finished:
@@ -75,6 +76,7 @@ export const eventText = (row: Event) => {
     reached: challenge
       ? `a tenu son défi ${periodName(row)} : ${title}, ${row.target} ${row.unit}`
       : `a ${row.isShared === true ? 'bouclé le total du groupe' : 'atteint son objectif'} : ${title}, ${label}`,
+    slipped: `a craqué : ${title}, ${label}`,
     retargeted: `passe de ${previousTarget} à ${label} : ${title}`,
     badge: badgeText(badge),
     finished:

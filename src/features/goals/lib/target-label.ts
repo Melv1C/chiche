@@ -58,9 +58,11 @@ export const scoreLabel = (
 export const streakLabel = (rhythm: Goal['rhythm'], streak: number) =>
   `${streak} ${rhythm === 'weekly' ? 'semaine' : 'jour'}${streak > 1 ? 's' : ''} de suite`;
 
-/** How many members of a group reached their target, such as « 3 sur 4 l’ont fait aujourd’hui ». */
+/** How many members of a group reached their target, such as « 3 sur 4 l’ont fait aujourd’hui », or are not over their limit, such as « 4 sur 5 tiennent bon ». */
 export const groupLabel = (
-  { rhythm, season }: Pick<Goal, 'rhythm' | 'season'>,
+  { direction, rhythm, season }: Pick<Goal, 'direction' | 'rhythm' | 'season'>,
   { done, total }: { done: number; total: number },
 ) =>
-  `${done} sur ${total} ${done > 1 ? 'l’ont' : 'l’a'} fait ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;
+  direction === 'less'
+    ? `${done} sur ${total} ${done > 1 ? 'tiennent' : 'tient'} bon`
+    : `${done} sur ${total} ${done > 1 ? 'l’ont' : 'l’a'} fait ${{ daily: 'aujourd’hui', weekly: 'cette semaine', yearly: `en ${season}` }[rhythm]}`;

@@ -6,7 +6,7 @@ import { editableDays, isRunning, waitsForChoice } from '@/features/goals/lib/go
 import { currentProgress, currentStreak } from '@/features/goals/lib/progress';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
 import { currentShare } from '@/features/goals/lib/share';
-import { isReached, shownTarget } from '@/features/goals/lib/target';
+import { isOnTrack, shownTarget } from '@/features/goals/lib/target';
 import { db } from '@/lib/db/db';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 import { goalGroup } from '@/lib/db/group-schema';
@@ -66,7 +66,7 @@ export const groupToJoin = async (groupId: string, userId: string | undefined, t
     return { status: 'full' as const };
   }
 
-  const { title, unit, rhythm, endDate } = model;
+  const { title, unit, rhythm, direction, endDate } = model;
   const startDate = model.startDate > today ? model.startDate : today;
 
   return {
@@ -81,6 +81,7 @@ export const groupToJoin = async (groupId: string, userId: string | undefined, t
     title,
     unit,
     rhythm,
+    direction,
     isShared: model.group?.isShared,
   };
 };
@@ -127,7 +128,7 @@ export const fetchGroup = async (groupId: string, userId: string, today: string)
   };
 };
 
-/** For each group goal of the user where each member has their own progress, by its id: how many others are in the group, and how many reached their target. */
+/** For each group goal of the user where each member has their own progress, by its id: how many others are in the group, and how many reached their target or are not over their limit. */
 export const countOthers = async (userId: string, today: string) => {
   const members = await findMembers(inArray(goal.groupId, groupsOf(userId)), today);
 
@@ -143,7 +144,9 @@ export const countOthers = async (userId: string, today: string) => {
           id,
           {
             count: others.length,
-            done: others.filter(item => isReached(currentProgress(item, today))).length,
+            done: others.filter(({ direction, ...item }) =>
+              isOnTrack({ direction, ...currentProgress(item, today) }),
+            ).length,
           },
         ];
       }),
