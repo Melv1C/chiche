@@ -15,30 +15,35 @@ export const wrappedName = (month: string) => {
   return `bilan ${/^[ao]/u.test(name) ? 'd’' : 'de '}${name}`;
 };
 
-const activeLabel = ({ done, total }: Summary['active']) =>
-  `${done > 1 ? 'jours actifs' : 'jour actif'} sur ${total}`;
+const daysLabel = ({ direction, done, total }: Summary['days']) => {
+  const plural = done > 1 ? 's' : '';
 
-/** The active days and what the mascot says about them, such as « 0 jour actif sur 30. Au moins, c’est régulier. » */
-export const activeText = (active: Summary['active']) =>
-  `${active.done} ${activeLabel(active)}. ${lineForMonth(active)}`;
+  return `jour${plural} ${direction === 'less' ? 'tenu' : 'actif'}${plural} sur ${total}`;
+};
 
-const goalScore = ({ rhythm, unit, score }: Summary['goals'][number]) =>
-  score.total === undefined ? `+${score.added} ${unit} ce mois-ci` : scoreLabel(rhythm, score);
+/** The active or held days and what the mascot says about them, such as « 0 jour actif sur 30. Au moins, c’est régulier. » */
+export const daysText = (days: Summary['days']) =>
+  `${days.done} ${daysLabel(days)}. ${lineForMonth(days)}`;
+
+const goalScore = ({ direction, rhythm, unit, score }: Summary['goals'][number]) =>
+  score.total === undefined
+    ? `${direction === 'less' ? '' : '+'}${score.added} ${unit} ce mois-ci`
+    : scoreLabel(rhythm, score);
 
 /** What marks the complete image, which counts the private goals. */
 export const PRIVATE_MARK = 'Rien que pour toi';
 
 /** Every text of the image, and its text alternative. */
 export const wrappedTexts = (
-  { name, month, active, streak, goals }: Summary & { name: string; month: string },
+  { name, month, days, streak, goals }: Summary & { name: string; month: string },
   isComplete: boolean,
 ) => {
   const texts = {
     name,
     month: `${monthName(month)} ${month.slice(0, 4)}`,
-    line: lineForMonth(active),
-    count: String(active.done),
-    active: activeLabel(active),
+    line: lineForMonth(days),
+    count: String(days.done),
+    days: daysLabel(days),
     streak: streak && `Meilleure série : ${streakLabel(streak.rhythm, streak.length)}`,
     goals: goals.map(goal => ({ title: goal.title, score: goalScore(goal) })),
     mark: isComplete ? PRIVATE_MARK : null,
@@ -47,7 +52,7 @@ export const wrappedTexts = (
   const alt = [
     `${name}, ${wrappedName(month)} ${month.slice(0, 4)}.`,
     ...(texts.mark ? [`${texts.mark}.`] : []),
-    activeText(active),
+    daysText(days),
     ...(texts.streak ? [`${texts.streak}.`] : []),
     ...texts.goals.map(({ title, score }) => `${title} : ${score}.`),
   ].join(' ');

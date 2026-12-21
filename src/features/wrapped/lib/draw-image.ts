@@ -52,7 +52,7 @@ const loadMascot = async () => {
 
 const drawHeader = (
   context: CanvasRenderingContext2D,
-  { name, month, line, count, active }: Texts,
+  { name, month, line, count, days }: Texts,
   { mascot, edge }: { mascot: HTMLImageElement; edge: number },
 ) => {
   context.fillStyle = color('foreground');
@@ -78,7 +78,7 @@ const drawHeader = (
 
   context.font = `700 56px ${SANS}`;
 
-  context.fillText(active, MARGIN, edge - 56);
+  context.fillText(days, MARGIN, edge - 56);
 };
 
 const drawGoals = (context: CanvasRenderingContext2D, { streak, goals }: Texts, edge: number) => {

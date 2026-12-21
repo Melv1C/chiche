@@ -40,7 +40,7 @@ export const fetchWrapped = createServerFn({ method: 'GET' }).handler(async () =
   return { month, toShare, complete };
 });
 
-/** The past month and its active days, for the card of the home page. Null without a goal, or once the user closed the card. */
+/** The past month and its active or held days, for the card of the home page. Null without a goal, or once the user closed the card. */
 export const fetchWrappedCard = createServerFn({ method: 'GET' }).handler(async () => {
   const { id: userId } = await requireUser();
 

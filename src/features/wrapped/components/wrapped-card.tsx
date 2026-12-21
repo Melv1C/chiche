@@ -5,12 +5,12 @@ import { useState, useTransition } from 'react';
 import { Failure } from '@/components/failure';
 import { Button } from '@/components/ui/button';
 import { closeWrappedCard, type fetchWrappedCard } from '@/features/wrapped/actions/wrapped';
-import { activeText, wrappedName } from '@/features/wrapped/lib/labels';
+import { daysText, wrappedName } from '@/features/wrapped/lib/labels';
 
 type Wrapped = NonNullable<Awaited<ReturnType<typeof fetchWrappedCard>>>;
 
 /** Leads to the wrapped of the past month, until the user closes it. */
-export function WrappedCard({ wrapped: { month, active } }: { wrapped: Wrapped }) {
+export function WrappedCard({ wrapped: { month, days } }: { wrapped: Wrapped }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [hasFailed, setHasFailed] = useState(false);
@@ -39,7 +39,7 @@ export function WrappedCard({ wrapped: { month, active } }: { wrapped: Wrapped }
           <h2 id="wrapped-card" className="text-xl font-bold">
             Ton {wrappedName(month)} est prêt
           </h2>
-          <p className="text-muted-foreground">{activeText(active)}</p>
+          <p className="text-muted-foreground">{daysText(days)}</p>
         </div>
         <Button
           variant="ghost"
