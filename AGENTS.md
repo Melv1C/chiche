@@ -13,10 +13,13 @@ Stack: TanStack Start (React 19, Vite, Nitro), Drizzle on PostgreSQL, Better Aut
 | `vp run check`          | Format, lint, types, unit tests, knip and build                          |
 | `vp run fix`            | Format and apply lint fixes                                              |
 | `vp run test:e2e`       | Playwright tests on a throwaway database; needs Docker Postgres          |
+| `vp run shots`          | Before/after images of the screens you list, on the same data            |
 | `vp run db:generate`    | Create a migration after a change to `src/lib/db/*schema.ts`             |
 | `vp run db:reset`       | Recreate this worktree's database                                        |
 
 Use `vp` for everything, never `bun`, `npm` or `npx`. `vp exec <bin>` runs a dependency's binary and `vpx <file.ts>` a script.
+
+For before/after images, write `e2e/<name>.shots.ts`, which git ignores: tests that call `shoot(page, '<row>')` from `e2e/shots-fixtures.ts`. `vp run shots` builds `main` and your branch, and saves `.shots/<row>-before.png` and `-after.png`.
 
 Before a PR, run `vp run check` and `vp run test:e2e`. CI runs both, and fails on an uncommitted route tree or migration.
 
