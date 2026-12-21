@@ -27,7 +27,7 @@ const readGoal = async (tx: Transaction, goalId: string, day: string) => {
     sharedGroupId: found.groupEntries ? found.groupId : null,
     period: progress.period,
     target: progress.target,
-    hasReached: isReached(progress),
+    hasReached: found.direction === 'more' && isReached(progress),
   };
 };
 

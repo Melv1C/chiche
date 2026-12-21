@@ -31,7 +31,9 @@ export function PastGoals({ goals }: { goals: Goal[] }) {
           <li key={goal.id} className="grid gap-3 py-4">
             <div>
               <h3 className="font-bold wrap-break-word">{goal.title}</h3>
-              <p className="wrap-break-word text-muted-foreground">{targetLabel(goal)}</p>
+              <p className="wrap-break-word text-muted-foreground first-letter:uppercase">
+                {targetLabel(goal)}
+              </p>
             </div>
             {goal.id === adjustedId ? (
               <EditForm

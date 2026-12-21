@@ -1,3 +1,4 @@
+import { excessOf, type Direction } from './limit';
 import { amountsByPeriod, mondayOf, PERIOD_START, type Rhythm } from './periods';
 import { addDays } from './season';
 
@@ -62,6 +63,7 @@ const STREAK_RULES = {
 
 interface StreakGoal {
   rhythm: Rhythm;
+  direction?: Direction;
   startDate: string;
   endDate?: string | null;
   targets: Target[];
@@ -76,6 +78,7 @@ const replay = (
   const startOf = PERIOD_START[goal.rhythm];
   const current = startOf(today);
   const amounts = amountsByPeriod(goal);
+  const isLimit = goal.direction === 'less';
 
   let streak = 0;
   let record = 0;
@@ -97,20 +100,29 @@ const replay = (
 
     const lastDay = period === current ? today : addDays(period, periodDays - 1);
 
-    if ((amounts.get(period) ?? 0) >= targetOn(goal.targets, lastDay)) {
+    const amount = amounts.get(period) ?? 0;
+    const target = targetOn(goal.targets, lastDay);
+
+    const isKept = isLimit
+      ? excessOf({ direction: 'less', amount, target }) === 0
+      : amount >= target;
+
+    if (period === current && isKept === isLimit) {
+      break;
+    }
+
+    if (isKept) {
       streak += 1;
 
       record = Math.max(record, streak);
 
       hasBouncedBack ||= jokerPeriods.has(addDays(period, -periodDays));
-    } else if (period !== current) {
-      if (streak > 0 && jokersLeft > 0) {
-        jokersLeft -= 1;
+    } else if (streak > 0 && jokersLeft > 0) {
+      jokersLeft -= 1;
 
-        jokerPeriods.add(period);
-      } else {
-        streak = 0;
-      }
+      jokerPeriods.add(period);
+    } else {
+      streak = 0;
     }
   }
 
@@ -118,7 +130,8 @@ const replay = (
 };
 
 /**
- * The streak, its record and the jokers left in the month of the current period.
+ * The streak, its record and the jokers left in the month of the current period, which counts once
+ * its target is reached. A limit counts it once it is over, and fails it as soon as it is passed.
  * A yearly goal and a challenge have none. `targets` go from oldest to newest.
  */
 export const currentStreak = (goal: StreakGoal, today: string) => {

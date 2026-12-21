@@ -1,5 +1,6 @@
 import { isPerfect } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
+import type { Direction } from '@/features/goals/lib/limit';
 import {
   currentProgress,
   currentStreak,
@@ -13,6 +14,7 @@ import { isReached } from '@/features/goals/lib/target';
 interface Goal {
   id: string;
   rhythm: 'daily' | 'weekly' | 'yearly';
+  direction?: Direction;
   visibility: 'private' | 'public';
   startDate: string;
   endDate?: string | null;
@@ -193,12 +195,15 @@ export const BADGES: Badge[] = [
 /**
  * The badges whose condition is met, each with the goals that earned it. When several earn one
  * together, the first is a private one if there is any: the badge must not tell friends about it.
+ * A limit earns « Chiche ! » only.
  */
 export const earnedBadges = (goals: Goal[], today: string) => {
   const publicFirst = goals.toSorted((a, b) => b.visibility.localeCompare(a.visibility));
 
+  const toReach = publicFirst.filter(({ direction }) => direction !== 'less');
+
   return BADGES.flatMap(({ id, earnedBy }) => {
-    const earners = [earnedBy(publicFirst, today) ?? []].flat();
+    const earners = [earnedBy(id === 'chiche' ? publicFirst : toReach, today) ?? []].flat();
 
     return earners.length > 0 ? [{ badge: id, goalIds: earners.map(goal => goal.id) }] : [];
   });

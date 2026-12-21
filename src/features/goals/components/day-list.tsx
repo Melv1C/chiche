@@ -8,6 +8,7 @@ import { useValidatedForm } from '@/components/validated-form';
 import { UNEXPECTED_ERROR } from '@/features/auth/lib/messages';
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { setDay, type fetchGoal } from '@/features/goals/actions/days';
+import { isRest } from '@/features/goals/lib/target';
 import { SetDaySchema } from '@/schemas/goal';
 
 type Goal = Awaited<ReturnType<typeof fetchGoal>>;
@@ -53,7 +54,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
                 <div className="min-w-0 flex-1">
                   <h2 className="font-bold">{label}</h2>
                   <p className="wrap-break-word text-muted-foreground">
-                    {target === 0 ? (
+                    {isRest({ direction: goal.direction, target }) ? (
                       'Repos'
                     ) : (
                       <>
@@ -64,7 +65,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
                     )}
                   </p>
                 </div>
-                {target > 0 && (
+                {!isRest({ direction: goal.direction, target }) && (
                   <Button
                     variant="outline"
                     aria-label={`Modifier : ${label}`}

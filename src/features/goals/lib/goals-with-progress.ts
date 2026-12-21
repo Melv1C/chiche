@@ -3,6 +3,7 @@ import { and, eq, gte, inArray, isNull, or, type SQL } from 'drizzle-orm';
 
 import { currentChallenge } from '@/features/goals/lib/challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
+import { limitStreaks } from '@/features/goals/lib/limit-streaks';
 import { currentProgress, currentStreak, currentWeek } from '@/features/goals/lib/progress';
 import { seasonOn } from '@/features/goals/lib/season';
 import { currentShare } from '@/features/goals/lib/share';
@@ -36,6 +37,7 @@ export const goalsWithProgress = async (userId: string, today: string, filter?: 
     title: item.title,
     unit: item.unit,
     rhythm: item.rhythm,
+    direction: item.direction,
     startDate: item.startDate,
     endDate: item.endDate,
     season: seasonOn(item.startDate, today),
@@ -45,6 +47,7 @@ export const goalsWithProgress = async (userId: string, today: string, filter?: 
     share: currentShare(item, today),
     target: shownTarget(item, today),
     streak: currentStreak(item, today),
+    limitStreaks: limitStreaks(item, today),
     week: currentWeek(item, today),
     challenge: currentChallenge(item, today),
   }));

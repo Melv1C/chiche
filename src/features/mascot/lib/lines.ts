@@ -22,11 +22,18 @@ const LINES: Record<Mood, string[]> = {
     'C’est fait. Tu peux frimer. Doucement.',
     'Rien à redire. J’ai horreur de ça.',
   ],
+  warning: [
+    'C’était le dernier. Je compte, moi.',
+    'Stop. Pose ça.',
+    'Tu es pile à la limite. Ne bouge plus.',
+    'Encore un et je boude.',
+    'La suite, c’est non.',
+  ],
   sulking: [
     'Je ne boude pas. Je germe.',
     'J’attendais mieux. Enfin, j’attendais.',
     'Même le houmous a plus d’ambition.',
-    'Ne me regarde pas. Regarde le +1.',
+    'Ne me regarde pas. Regarde ta promesse.',
     'Et dire que je croyais en toi.',
   ],
 };

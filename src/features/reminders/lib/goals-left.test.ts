@@ -35,6 +35,10 @@ describe(goalsLeft, () => {
     expect(goalsLeft(weekly, SUNDAY)).toBe(1);
   });
 
+  it('never counts a limit', () => {
+    expect(goalsLeft([goal({ direction: 'less' })], SUNDAY)).toBe(0);
+  });
+
   it('never counts a yearly goal or a shared total', () => {
     expect(goalsLeft([goal({ rhythm: 'yearly' }), goal({ isShared: true })], SUNDAY)).toBe(0);
   });

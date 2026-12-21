@@ -1,26 +1,38 @@
 import { redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
 import { canChangeTarget, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
-import { targetOn } from '@/features/goals/lib/progress';
+import { currentProgress, targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
-import { shownTarget } from '@/features/goals/lib/target';
+import { isRest, shownTarget } from '@/features/goals/lib/target';
 import { fetchGroup } from '@/features/groups/lib/members';
 import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
-/** A goal of the signed-in user, with the amount of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when it is over for good. */
+/** A goal of the signed-in user, with their own amount of today’s period and of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when it is over for good. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
     const goal = await requireOwnGoal(goalId);
 
-    const { userId, groupId, title, unit, rhythm, visibility, startDate, endDate, targets } = goal;
+    const {
+      userId,
+      groupId,
+      title,
+      unit,
+      rhythm,
+      direction,
+      visibility,
+      startDate,
+      endDate,
+      targets,
+    } = goal;
+
     const today = brusselsDay(new Date());
 
     const days = editableDays(goal, today);
@@ -33,7 +45,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
     const entries = await db
       .select({ day: entry.day, amount: entry.amount })
       .from(entry)
-      .where(and(eq(entry.goalId, goalId), inArray(entry.day, days)));
+      .where(eq(entry.goalId, goalId));
 
     const amounts = new Map(entries.map(({ day, amount }) => [day, amount]));
 
@@ -41,7 +53,9 @@ export const fetchGoal = createServerFn({ method: 'GET' })
       title,
       unit,
       rhythm,
+      direction,
       visibility,
+      amount: currentProgress({ rhythm, endDate, targets, entries }, today).amount,
       target: shownTarget(goal, today),
       startDate,
       endDate,
@@ -66,7 +80,7 @@ export const setDay = createServerFn({ method: 'POST' })
 
     const isEditable = editableDays(goal, brusselsDay(new Date())).includes(day);
 
-    if (!isEditable || targetOn(goal.targets, day) === 0) {
+    if (!isEditable || isRest({ ...goal, target: targetOn(goal.targets, day) })) {
       throw new Error('This day cannot be changed');
     }
 

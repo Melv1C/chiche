@@ -43,6 +43,13 @@ describe('the goals that count', () => {
     expect(monthSummary([notKept], '2026-12-01')).not.toBeNull();
   });
 
+  it('leaves out a limit', () => {
+    const limit = goalWith({ direction: 'less', entries: entriesOn(['2027-01-05']) });
+
+    expect(monthSummary([limit], JANUARY)).toBeNull();
+    expect(monthSummary([goalWith({}), limit], JANUARY)?.active.done).toBe(0);
+  });
+
   it('leaves out one dropped by the last day, in Brussels, and keeps one dropped later', () => {
     expect(monthSummary([droppedAt('2027-01-31T22:59:00Z')], JANUARY)).toBeNull();
     expect(monthSummary([droppedAt('2027-01-31T23:00:00Z')], JANUARY)).not.toBeNull();
