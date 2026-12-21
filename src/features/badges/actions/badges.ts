@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { eq } from 'drizzle-orm';
 
 import { BADGES } from '@/features/badges/lib/badges';
+import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { requireUser } from '@/lib/auth/require-user';
 import { badge } from '@/lib/db/badge-schema';
 import { db } from '@/lib/db/db';
@@ -29,4 +30,11 @@ export const fetchBadges = createServerFn({ method: 'GET' }).handler(async () =>
     locked: badges.filter(({ isUnlocked }) => !isUnlocked),
     secretsLeft: BADGES.length - badges.length,
   };
+});
+
+/** Unlock the badges that time alone has earned, such as a week under a limit. Returns the new ones. */
+export const checkBadges = createServerFn({ method: 'GET' }).handler(async () => {
+  const { id: userId } = await requireUser();
+
+  return unlockBadges(userId);
 });

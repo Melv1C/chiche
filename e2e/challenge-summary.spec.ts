@@ -24,6 +24,8 @@ test('a user corrects a finished challenge from its summary, earns the badge, th
 
   await expect(summary.getByText('Presque. Le mot préféré de ceux qui ratent.')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Continuer' }).click();
+
   await page.getByRole('link', { name: 'Badges' }).click();
 
   await expect(

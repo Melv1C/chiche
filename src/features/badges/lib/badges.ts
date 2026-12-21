@@ -1,6 +1,6 @@
 import { isPerfect } from '@/features/goals/lib/finished-challenge';
 import { acceptsEntries } from '@/features/goals/lib/goal-season';
-import type { Direction } from '@/features/goals/lib/limit';
+import { excessOf, type Direction } from '@/features/goals/lib/limit';
 import {
   currentProgress,
   currentStreak,
@@ -8,7 +8,7 @@ import {
   periodOn,
   targetOn,
 } from '@/features/goals/lib/progress';
-import { addDays } from '@/features/goals/lib/season';
+import { addDays, yearOf } from '@/features/goals/lib/season';
 import { isReached } from '@/features/goals/lib/target';
 
 interface Goal {
@@ -31,6 +31,8 @@ interface Badge {
   mark: string;
   description: string;
   isSecret?: boolean;
+  /** Whether a limit can earn it too. The others are for what the user does, never for a slip. */
+  countsLimits?: boolean;
   /** The goal that meets the condition, or all those that do together, last one first. `goals` go from public to private. */
   earnedBy: (goals: Goal[], today: string) => Goal | Goal[] | undefined;
 }
@@ -43,9 +45,17 @@ const hasMondayThenTuesday = (first: Goal, second: Goal) =>
     day => new Date(day).getUTCDay() === 1 && loggedDays(second).includes(addDays(day, 1)),
   );
 
+const seasonEndOrToday = (goal: Goal, today: string) => {
+  const [{ appliesFrom }] = goal.targets.slice(-1);
+  const dayAfter = `${yearOf(appliesFrom) + 1}-01-01`;
+
+  return goal.direction === 'less' && dayAfter < today ? dayAfter : today;
+};
+
 const hasStreak = (goal: Goal, today: string, { daily = Infinity, weekly = Infinity }) =>
   goal.rhythm !== 'yearly' &&
-  (currentStreak(goal, today)?.record ?? 0) >= { daily, weekly }[goal.rhythm];
+  (currentStreak(goal, seasonEndOrToday(goal, today))?.record ?? 0) >=
+    { daily, weekly }[goal.rhythm];
 
 const hasYearlyShare = (goal: Goal, share: number) =>
   goal.rhythm === 'yearly' &&
@@ -53,6 +63,18 @@ const hasYearlyShare = (goal: Goal, share: number) =>
     const { amount, target } = periodOn(goal, `${year}-12-31`);
 
     return amount >= target * share;
+  });
+
+const hasHeldYear = (goal: Goal, today: string) =>
+  goal.rhythm === 'yearly' &&
+  goal.targets.some(({ appliesFrom }) => {
+    const year = yearOf(appliesFrom);
+
+    return (
+      year < yearOf(today) &&
+      goal.startDate <= `${year}-07-01` &&
+      excessOf({ direction: 'less', ...periodOn(goal, `${year}-12-31`) }) === 0
+    );
   });
 
 const isLateFebruary = (day: string) =>
@@ -65,20 +87,21 @@ export const BADGES: Badge[] = [
     name: 'Chiche !',
     mark: '!',
     description: 'Crée un premier objectif. Promettre, c’est la partie facile.',
+    countsLimits: true,
     earnedBy: goals => goals[0],
   },
   {
     id: 'premier-pois',
     name: 'Premier pois',
     mark: '+1',
-    description: 'Note quelque chose, une fois. Même toi, tu peux.',
+    description: 'Note un progrès, une fois. Même toi, tu peux.',
     earnedBy: goals => goals.find(goal => loggedDays(goal).length > 0),
   },
   {
     id: 'on-est-mardi',
     name: 'On est mardi',
     mark: 'MA',
-    description: 'Note quelque chose un lundi, puis le mardi. Oui, deux jours de suite.',
+    description: 'Note un progrès un lundi, puis le mardi. Oui, deux jours de suite.',
     earnedBy: goals =>
       goals
         .flatMap((goal, index) =>
@@ -93,6 +116,7 @@ export const BADGES: Badge[] = [
     name: 'Une semaine pile',
     mark: '7',
     description: 'Tiens 7 jours de suite.',
+    countsLimits: true,
     earnedBy: (goals, today) => goals.find(goal => hasStreak(goal, today, { daily: 7 })),
   },
   {
@@ -100,6 +124,7 @@ export const BADGES: Badge[] = [
     name: 'Un mois sans excuse',
     mark: '30',
     description: 'Tiens 30 jours ou 4 semaines de suite.',
+    countsLimits: true,
     earnedBy: (goals, today) =>
       goals.find(goal => hasStreak(goal, today, { daily: 30, weekly: 4 })),
   },
@@ -108,6 +133,7 @@ export const BADGES: Badge[] = [
     name: 'Cent jours',
     mark: '100',
     description: 'Tiens 100 jours ou 15 semaines de suite. J’attends de voir.',
+    countsLimits: true,
     earnedBy: (goals, today) =>
       goals.find(goal => hasStreak(goal, today, { daily: 100, weekly: 15 })),
   },
@@ -116,7 +142,7 @@ export const BADGES: Badge[] = [
     name: 'Survivant de février',
     mark: 'FÉV',
     description:
-      'Commence un objectif au plus tard le 1er février, et note encore quelque chose les 7 derniers jours du mois.',
+      'Commence un objectif au plus tard le 1er février, et note encore un progrès les 7 derniers jours du mois.',
     earnedBy: goals =>
       goals.find(goal =>
         loggedDays(goal).some(
@@ -128,15 +154,20 @@ export const BADGES: Badge[] = [
     id: 'a-mi-chemin',
     name: 'À mi-chemin',
     mark: '½',
-    description: 'Atteins la moitié d’un objectif annuel ou d’un total commun.',
+    description: 'Atteins la moitié d’un objectif annuel « au moins » ou d’un total commun.',
     earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 0.5)),
   },
   {
     id: 'mission-accomplie',
     name: 'Mission accomplie',
     mark: 'OK',
-    description: 'Atteins un objectif annuel ou un total commun en entier. Je demande à voir.',
-    earnedBy: goals => goals.find(goal => hasYearlyShare(goal, 1)),
+    description:
+      'Atteins un objectif annuel ou un total commun en entier, ou tiens toute l’année une limite commencée au plus tard le 1er juillet. Je demande à voir.',
+    countsLimits: true,
+    earnedBy: (goals, today) =>
+      goals.find(goal =>
+        goal.direction === 'less' ? hasHeldYear(goal, today) : hasYearlyShare(goal, 1),
+      ),
   },
   {
     id: 'defi-releve',
@@ -151,9 +182,11 @@ export const BADGES: Badge[] = [
     id: 'pois-sauteur',
     name: 'Pois sauteur',
     mark: '★',
-    description: 'Un joker t’a sauvé, et tu as atteint ton objectif juste après.',
+    description: 'Un joker t’a sauvé, et tu as tenu ton objectif juste après.',
     isSecret: true,
-    earnedBy: (goals, today) => goals.find(goal => hasBouncedBack(goal, today)),
+    countsLimits: true,
+    earnedBy: (goals, today) =>
+      goals.find(goal => hasBouncedBack(goal, seasonEndOrToday(goal, today))),
   },
   {
     id: 'rien-a-te-reprocher',
@@ -195,15 +228,14 @@ export const BADGES: Badge[] = [
 /**
  * The badges whose condition is met, each with the goals that earned it. When several earn one
  * together, the first is a private one if there is any: the badge must not tell friends about it.
- * A limit earns « Chiche ! » only.
  */
 export const earnedBadges = (goals: Goal[], today: string) => {
   const publicFirst = goals.toSorted((a, b) => b.visibility.localeCompare(a.visibility));
 
   const toReach = publicFirst.filter(({ direction }) => direction !== 'less');
 
-  return BADGES.flatMap(({ id, earnedBy }) => {
-    const earners = [earnedBy(id === 'chiche' ? publicFirst : toReach, today) ?? []].flat();
+  return BADGES.flatMap(({ id, countsLimits, earnedBy }) => {
+    const earners = [earnedBy(countsLimits === true ? publicFirst : toReach, today) ?? []].flat();
 
     return earners.length > 0 ? [{ badge: id, goalIds: earners.map(goal => goal.id) }] : [];
   });

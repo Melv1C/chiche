@@ -1,4 +1,4 @@
-import { createContext, use, type Dispatch, type SetStateAction } from 'react';
+import { createContext, use, useCallback, type Dispatch, type SetStateAction } from 'react';
 
 import type { unlockBadges } from './unlock-badges';
 
@@ -10,5 +10,8 @@ export const AnnounceContext = createContext<Dispatch<SetStateAction<UnlockedBad
 export const useAnnounceBadges = () => {
   const setBadges = use(AnnounceContext);
 
-  return (unlocked: UnlockedBadges) => setBadges?.(current => [...current, ...unlocked]);
+  return useCallback(
+    (unlocked: UnlockedBadges) => setBadges?.(current => [...current, ...unlocked]),
+    [setBadges],
+  );
 };
