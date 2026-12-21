@@ -5,11 +5,13 @@ import { WebPushError } from 'web-push';
 import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
 import { brusselsDay } from '@/features/goals/lib/season';
 import { lineFor } from '@/features/mascot/lib/lines';
+import { wrappedName } from '@/features/wrapped/lib/labels';
+import { findWrappedCard } from '@/features/wrapped/lib/wrapped-card';
 import { db } from '@/lib/db/db';
 import { pushDevice, reminder, reminderTime } from '@/lib/db/reminder-schema';
 import { DEFAULT_REMINDER_TIME } from '@/schemas/reminder';
 
-import { goalsLeft } from './goals-left';
+import { goalsLeft, isDue } from './goals-left';
 import { pushPublicKey, sendPush } from './send-push';
 
 const GONE = new Set([404, 410]);
@@ -28,11 +30,30 @@ const claimToday = async (userId: string, today: string) => {
   return claimed.length > 0;
 };
 
-const remind = async (userId: string, count: number, today: string) => {
-  const devices = await db.select().from(pushDevice).where(eq(pushDevice.userId, userId));
+const notificationFor = async (userId: string, today: string) => {
+  const [, month, day] = today.split('-').map(Number);
 
-  const title = `Il te reste ${count} objectif${count > 1 ? 's' : ''}`;
-  const body = lineFor('mocking', Number(today.slice(8)));
+  const wrapped = day === 1 ? await findWrappedCard(userId, today) : null;
+
+  if (wrapped) {
+    return {
+      title: `Ton ${wrappedName(wrapped.month)} est prêt`,
+      body: lineFor('mocking', month),
+    };
+  }
+
+  const count = goalsLeft(await goalsWithProgress(userId, today), today);
+
+  return count > 0
+    ? {
+        title: `Il te reste ${count} objectif${count > 1 ? 's' : ''}`,
+        body: lineFor('mocking', day),
+      }
+    : null;
+};
+
+const notify = async (userId: string, { title, body }: { title: string; body: string }) => {
+  const devices = await db.select().from(pushDevice).where(eq(pushDevice.userId, userId));
 
   await Promise.all(
     devices.map(async device =>
@@ -49,7 +70,10 @@ const remind = async (userId: string, count: number, today: string) => {
   );
 };
 
-/** Remind each user with a device of the goals left today, once a day at most. Does nothing without the keys. */
+/**
+ * Remind each user with a device of the goals left today, or on the 1st announce their wrapped
+ * instead. Once a day at most. Does nothing without the keys.
+ */
 export const sendReminders = async (now = new Date()) => {
   if (!pushPublicKey) {
     return;
@@ -70,15 +94,14 @@ export const sendReminders = async (now = new Date()) => {
 
   await Promise.all(
     users.map(async ({ userId, lastSentOn, time }) => {
-      const count = goalsLeft({
-        goals: await goalsWithProgress(userId, today),
-        time: time ?? DEFAULT_REMINDER_TIME,
-        lastSentOn,
-        now,
-      });
+      if (!isDue({ time: time ?? DEFAULT_REMINDER_TIME, lastSentOn, now })) {
+        return;
+      }
 
-      if (count > 0 && (await claimToday(userId, today))) {
-        await remind(userId, count, today);
+      const notification = await notificationFor(userId, today);
+
+      if (notification && (await claimToday(userId, today))) {
+        await notify(userId, notification);
       }
     }),
   );

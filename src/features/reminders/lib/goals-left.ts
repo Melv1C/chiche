@@ -16,28 +16,22 @@ const brusselsTime = (date: Date) =>
     minute: '2-digit',
   });
 
-/**
- * The number of goals to remind the user of now: 0 before `time` (HH:MM, Brussels time) or once
- * reminded today. A daily goal counts every day, a weekly one on Sunday, a yearly one or a shared
- * total never.
- */
-export const goalsLeft = ({
-  goals,
+/** Whether the time of today's notification has come (HH:MM, Brussels time), and it is not sent yet. */
+export const isDue = ({
   time,
   lastSentOn,
   now,
 }: {
-  goals: ReminderGoal[];
   time: string;
   lastSentOn: string | null;
   now: Date;
-}) => {
-  const today = brusselsDay(now);
+}) => lastSentOn !== brusselsDay(now) && brusselsTime(now) >= time;
 
-  if (lastSentOn === today || brusselsTime(now) < time) {
-    return 0;
-  }
-
+/**
+ * The number of goals left to do today. A daily goal counts every day, a weekly one on Sunday, a
+ * yearly one or a shared total never.
+ */
+export const goalsLeft = (goals: ReminderGoal[], today: string) => {
   const isSunday = new Date(today).getUTCDay() === 0;
 
   return goals.filter(

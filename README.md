@@ -32,7 +32,7 @@ Delivery order:
 
 1. Goals, entries, streaks, jokers, badges, friends and reactions.
 2. Group goals: each member's own progress or one shared total, joined by link.
-3. One reminder a day at most, only when something is left to do.
+3. One reminder a day at most, only when something is left to do. On the 1st, the notification of the monthly wrapped replaces it, even when nothing is left to do, unless the user has no wrapped or already closed its card.
 4. Monthly wrapped (one image), then the yearly one (stories and an image).
 5. Maybe later: Strava import and "less of" goals.
 

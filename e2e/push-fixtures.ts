@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/require-await -- the fake browser APIs must return promises */
 import { execFileSync } from 'node:child_process';
-import { createECDH } from 'node:crypto';
+import { createDecipheriv, createECDH, hkdfSync } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -27,14 +27,56 @@ const CERTIFICATE = (() => {
   return { key: pem, cert: pem };
 })();
 
+const device = createECDH('prime256v1');
+const devicePublicKey = device.generateKeys();
+const deviceAuth = Buffer.alloc(16, 1);
+
+/** The keys of the fake device, as a push subscription gives them. */
+export const deviceKeys = {
+  p256dh: devicePublicKey.toString('base64url'),
+  auth: deviceAuth.toString('base64url'),
+};
+
+const decryptRfc8291 = (message: Buffer) => {
+  const salt = message.subarray(0, 16);
+  const serverPublicKey = message.subarray(21, 86);
+  const info = Buffer.concat([Buffer.from('WebPush: info\0'), devicePublicKey, serverPublicKey]);
+
+  const secret = Buffer.from(
+    hkdfSync('sha256', device.computeSecret(serverPublicKey), deviceAuth, info, 32),
+  );
+
+  const derive = (name: string, length: number) =>
+    Buffer.from(hkdfSync('sha256', secret, salt, `Content-Encoding: ${name}\0`, length));
+
+  const decipher = createDecipheriv('aes-128-gcm', derive('aes128gcm', 16), derive('nonce', 12));
+
+  decipher.setAuthTag(message.subarray(-16));
+
+  const padded = Buffer.concat([decipher.update(message.subarray(86, -16)), decipher.final()]);
+
+  return JSON.parse(padded.subarray(0, padded.lastIndexOf(2)).toString()) as {
+    title: string;
+    body: string;
+  };
+};
+
 /** A fake push service that records each notification it receives. */
 export const pushService = async () => {
-  const received: (string | undefined)[] = [];
+  const received: ReturnType<typeof decryptRfc8291>[] = [];
 
   const server = createServer(CERTIFICATE, (request, response) => {
-    received.push(request.headers['content-encoding']);
+    const chunks: Buffer[] = [];
 
-    response.writeHead(201).end();
+    request.on('data', (chunk: Buffer) => {
+      chunks.push(chunk);
+    });
+
+    request.on('end', () => {
+      received.push(decryptRfc8291(Buffer.concat(chunks)));
+
+      response.writeHead(201).end();
+    });
   });
 
   server.listen(0, '127.0.0.1');
@@ -55,20 +97,17 @@ export const fakeBrowserPush = async (
   const fake = {
     endpoint,
     answer,
-    keys: {
-      p256dh: createECDH('prime256v1').generateKeys().toString('base64url'),
-      auth: Buffer.alloc(16, 1).toString('base64url'),
-    },
+    keys: deviceKeys,
   };
 
-  await page.addInitScript(device => {
+  await page.addInitScript(subscribed => {
     let permission: NotificationPermission = 'default';
     let subscription: PushSubscription | null = null;
 
     Object.defineProperty(Notification, 'permission', { get: () => permission });
 
     Notification.requestPermission = async () => {
-      permission = device.answer;
+      permission = subscribed.answer;
 
       return permission;
     };
@@ -77,8 +116,8 @@ export const fakeBrowserPush = async (
 
     PushManager.prototype.subscribe = async () => {
       subscription = {
-        endpoint: device.endpoint,
-        toJSON: () => ({ endpoint: device.endpoint, keys: device.keys }),
+        endpoint: subscribed.endpoint,
+        toJSON: () => ({ endpoint: subscribed.endpoint, keys: subscribed.keys }),
         unsubscribe: async () => {
           subscription = null;
 
