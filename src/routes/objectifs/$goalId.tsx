@@ -9,7 +9,6 @@ import { GroupSection } from '@/features/groups/components/group-section';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/objectifs/$goalId')({
-  preloadStaleTime: 0,
   loader: async ({ params }) => fetchGoal({ data: params }),
   head: ({ loaderData }) => ({ meta: [{ title: pageTitle(loaderData?.title ?? 'Objectif') }] }),
   component: GoalPage,

@@ -26,7 +26,6 @@ import { signOut } from '@/lib/auth/client';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
-  preloadStaleTime: 0,
   loader: async () => {
     const [home, wrapped, received, feed, pushKey] = await Promise.all([
       fetchHome(),

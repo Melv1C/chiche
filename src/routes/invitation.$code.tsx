@@ -37,7 +37,6 @@ const previewOf = (invitation: Awaited<ReturnType<typeof fetchInvitation>>) => {
 };
 
 export const Route = createFileRoute('/invitation/$code')({
-  preloadStaleTime: 0,
   loader: async ({ params }) => fetchInvitation({ data: params }),
   head: ({ loaderData }) => {
     const preview = loaderData && previewOf(loaderData);

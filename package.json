@@ -21,6 +21,7 @@
     "check": "vpx scripts/preflight.ts check && vp check && vp test && knip && vp build",
     "fix": "vp check --fix",
     "test:e2e": "playwright test",
+    "shots": "playwright test -c playwright.shots.config.ts",
     "worktree:setup": "vpx scripts/worktree-setup.ts",
     "db:reset": "vpx scripts/worktree-setup.ts --reset",
     "db:down": "docker compose down",

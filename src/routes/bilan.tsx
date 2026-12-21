@@ -6,7 +6,6 @@ import { PRIVATE_MARK, wrappedName } from '@/features/wrapped/lib/labels';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/bilan')({
-  preloadStaleTime: 0,
   loader: async () => fetchWrapped(),
   head: () => ({ meta: [{ title: pageTitle('Bilan du mois') }] }),
   component: WrappedPage,

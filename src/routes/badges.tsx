@@ -6,7 +6,6 @@ import { Medal } from '@/features/badges/components/medal';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/badges')({
-  preloadStaleTime: 0,
   loader: async () => fetchBadges(),
   head: () => ({ meta: [{ title: pageTitle('Badges') }] }),
   component: BadgesPage,
