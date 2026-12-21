@@ -113,6 +113,13 @@
       "when": 1797809342931,
       "tag": "0015_naive_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797855501427,
+      "tag": "0016_foamy_titanium_man",
+      "breakpoints": true
     }
   ]
 }

@@ -67,3 +67,18 @@ export const lineForTotal = ({ amount, target }: { amount: number; target: numbe
     ? 'Presque. Chacun comptait sur les autres, j’imagine.'
     : 'Tout un groupe, et si peu d’élan.';
 };
+
+/** What the mascot says about the active days of a month. */
+export const lineForMonth = ({ done, total }: { done: number; total: number }) => {
+  if (done === 0) {
+    return 'Au moins, c’est régulier.';
+  }
+
+  if (done === total) {
+    return 'Pas un jour de repos. Tu me fais presque peur.';
+  }
+
+  return done * 2 >= total
+    ? 'Pas mal. Ne le répète à personne.'
+    : 'Tes excuses ont mieux tenu que toi.';
+};

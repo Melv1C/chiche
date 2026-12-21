@@ -19,26 +19,36 @@ import { moodOn, type Mood } from '@/features/mascot/lib/mood';
 import { fetchPushKey } from '@/features/reminders/actions/devices';
 import { ReminderCard } from '@/features/reminders/components/reminder-card';
 import { forgetDevice } from '@/features/reminders/lib/use-reminder-card';
+import { fetchWrappedCard } from '@/features/wrapped/actions/wrapped';
+import { WrappedCard } from '@/features/wrapped/components/wrapped-card';
 import { signOut } from '@/lib/auth/client';
 import { cn } from '@/lib/utils';
 
 export const Route = createFileRoute('/')({
   preloadStaleTime: 0,
   loader: async () => {
-    const [home, received, feed, pushKey] = await Promise.all([
+    const [home, wrapped, received, feed, pushKey] = await Promise.all([
       fetchHome(),
+      fetchWrappedCard(),
       fetchReceivedReactions(),
       fetchFeed({ data: {} }),
       fetchPushKey(),
     ]);
 
-    return { ...home, received, feed, pushKey, firstLine: Math.floor(Math.random() * 100) };
+    return {
+      ...home,
+      wrapped,
+      received,
+      feed,
+      pushKey,
+      firstLine: Math.floor(Math.random() * 100),
+    };
   },
   component: HomePage,
 });
 
 function HomePage() {
-  const { name, today, goals, toChoose, summaries, stopped, received, feed, pushKey } =
+  const { name, today, goals, toChoose, summaries, stopped, wrapped, received, feed, pushKey } =
     Route.useLoaderData();
 
   useRefreshOnNewDay(today);
@@ -51,6 +61,7 @@ function HomePage() {
     <AppPage>
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 py-10">
         <h1 className="font-display text-3xl">Salut {name}</h1>
+        {wrapped && <WrappedCard wrapped={wrapped} />}
         <div className="grid justify-items-center gap-5 py-6 text-center">
           <img src="/chiche.svg" alt="" width={200} height={210} />
           <p className="text-lg">Aucun objectif. Pratique : rien à rater.</p>
@@ -70,8 +81,18 @@ function HomePage() {
 }
 
 function MainScreen() {
-  const { today, goals, toChoose, summaries, stopped, received, feed, pushKey, firstLine } =
-    Route.useLoaderData();
+  const {
+    today,
+    goals,
+    toChoose,
+    summaries,
+    stopped,
+    wrapped,
+    received,
+    feed,
+    pushKey,
+    firstLine,
+  } = Route.useLoaderData();
 
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
   const [turn, setTurn] = useState(0);
@@ -116,6 +137,7 @@ function MainScreen() {
             <StoppedGoal key={goal.id} goal={goal} />
           ))}
           <PastGoals goals={toChoose} />
+          {wrapped && <WrappedCard wrapped={wrapped} />}
           {summaries.map(summary => (
             <GoalSummary key={summary.id} summary={summary} />
           ))}
