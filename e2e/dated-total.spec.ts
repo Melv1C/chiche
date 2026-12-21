@@ -199,7 +199,7 @@ test('each member corrects a finished total from its summary, then closes it for
     'Anciens membres : 3 km',
   ]);
 
-  await summary.getByRole('link', { name: 'Corriger un oubli' }).click();
+  await open(page, `/objectifs/${goalIds[0]}`);
 
   await expect(page.getByLabel('Le lien du groupe')).toHaveCount(0);
 

@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { AppPage } from '@/components/layout/app-page';
 import { Button } from '@/components/ui/button';
+import { useCheckBadges } from '@/features/badges/lib/use-check-badges';
 import { fetchFeed, fetchReceivedReactions } from '@/features/feed/actions/feed';
 import { Feed } from '@/features/feed/components/feed';
 import { ReceivedReactions } from '@/features/feed/components/received-reactions';
@@ -96,6 +97,8 @@ function MainScreen() {
 
   const [mood, setMood] = useState<Mood>(() => moodOn(goals));
   const [turn, setTurn] = useState(0);
+
+  useCheckBadges();
 
   const react = (next: Mood) => {
     setMood(next);

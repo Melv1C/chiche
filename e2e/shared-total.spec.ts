@@ -150,6 +150,8 @@ test('one event says that the group reached its total, until a correction takes 
     feed(page).getByText(`Léa a bouclé le total du groupe : Vélo, 10 km à nous tous en ${year}`),
   ).toHaveCount(1);
 
+  await expect(page.getByText('Mission accomplie', { exact: true })).toBeVisible();
+
   await setToday(page, goalIds[0], 4);
 
   expect(await reachedEvents(db, goalIds)).toBe(0);
@@ -160,7 +162,7 @@ test('one event says that the group reached its total, until a correction takes 
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await expect(page.getByText('Mission accomplie')).toBeVisible();
+  await expect(page.getByText(`9 km à nous tous en ${year}`)).toBeVisible();
 
   expect(await reachedEvents(db, goalIds)).toBe(1);
 
