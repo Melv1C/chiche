@@ -7,7 +7,6 @@ import { fetchFriends, removeFriend, replaceLink } from '@/features/friends/acti
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/amis/')({
-  preloadStaleTime: 0,
   loader: async () => fetchFriends(),
   head: () => ({ meta: [{ title: pageTitle('Amis') }] }),
   component: FriendsPage,

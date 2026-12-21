@@ -10,7 +10,6 @@ import { useRefreshOnNewDay } from '@/features/goals/lib/use-refresh-on-new-day'
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/amis/$friendId')({
-  preloadStaleTime: 0,
   loader: async ({ params }) => fetchFriend({ data: params }),
   head: ({ loaderData }) => ({ meta: [{ title: pageTitle(loaderData?.name ?? 'Ami') }] }),
   component: FriendPage,

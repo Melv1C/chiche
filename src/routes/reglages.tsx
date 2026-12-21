@@ -16,7 +16,6 @@ import { pageTitle } from '@/lib/site';
 import { REMINDER_TIMES, ReminderTimeSchema } from '@/schemas/reminder';
 
 export const Route = createFileRoute('/reglages')({
-  preloadStaleTime: 0,
   loader: async () => fetchReminderSettings(),
   head: () => ({ meta: [{ title: pageTitle('Réglages') }] }),
   component: SettingsPage,
