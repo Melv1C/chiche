@@ -15,15 +15,16 @@ permissions:
   contents: write
   checks: read
 
-concurrency:
-  group: release
-  cancel-in-progress: false
-
 jobs:
   release:
     name: Bump, tag and deploy
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
     # Holds RELEASE_DEPLOY_KEY; only main may deploy to it, so no other branch's workflow can read the key
     environment: release
     steps:
@@ -60,6 +61,7 @@ jobs:
           run-install: false
 
       - name: Bump the version and tag it
+        id: bump
         env:
           BUMP: ${{ inputs.bump }}
         run: |
@@ -71,7 +73,9 @@ jobs:
             echo "::error::The release commit changed more than package.json: $changed"
             exit 1
           fi
-          echo "TAG=v$(node -p 'require("./package.json").version')" >> "$GITHUB_ENV"
+          tag="v$(node -p 'require("./package.json").version')"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       # Atomic: main and the tag move together or not at all (fails if main moved since the run started)
       - name: Push the release commit and its tag
@@ -86,9 +90,17 @@ jobs:
       - name: Move production to the release
         run: git push --force origin HEAD:refs/heads/production
 
+  # Its own job, outside the `release` concurrency group: a Rollback must not wait for it
+  live:
+    name: Wait for production
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
       # The container migrates its database before it serves, so this also catches a failed migration
       - name: Wait for production to serve the release
-        timeout-minutes: 15
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
         run: |
           until [[ "v$(curl -fsS --max-time 10 https://chiche.melvyn.be/api/version | jq -r .version)" == "$TAG" ]]; do
             sleep 10

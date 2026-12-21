@@ -5,7 +5,7 @@ set -e
 if [ "$1" = before ]; then
   base=$(git merge-base origin/main HEAD)
   dir="${TMPDIR:-/tmp}/chiche-before-$base"
-  if [ ! -d "$dir/.output/server" ]; then
+  if [ ! -f "$dir/.output/nitro.json" ]; then
     mkdir -p "$dir"
     git archive "$base" | tar -x -C "$dir"
     (cd "$dir" && vp install --frozen-lockfile --ignore-scripts && vp build)
