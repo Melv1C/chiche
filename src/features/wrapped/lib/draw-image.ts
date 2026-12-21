@@ -111,7 +111,23 @@ const drawGoals = (context: CanvasRenderingContext2D, { streak, goals }: Texts, 
   }
 };
 
-/** Draw the wrapped to share, in portrait. Returns a PNG as a data URL. */
+const drawMark = (context: CanvasRenderingContext2D, mark: string) => {
+  const left = WIDTH - MARGIN - context.measureText(mark).width;
+
+  context.fillText(mark, left, HEIGHT - 60);
+
+  context.translate(left - 60, HEIGHT - 98);
+
+  context.scale(2, 2);
+
+  context.lineWidth = 2.5;
+
+  context.strokeStyle = color('foreground');
+
+  context.stroke(new Path2D('M3 11h18v11H3zM7 11V7a5 5 0 0 1 10 0v4'));
+};
+
+/** Draw a wrapped, in portrait. Returns a PNG as a data URL. */
 export const drawImage = async (texts: Texts) => {
   const letters = JSON.stringify(texts);
 
@@ -143,6 +159,10 @@ export const drawImage = async (texts: Texts) => {
   context.fillStyle = color('foreground');
 
   context.fillText(location.host, MARGIN, HEIGHT - 60);
+
+  if (texts.mark) {
+    drawMark(context, texts.mark);
+  }
 
   return canvas.toDataURL('image/png');
 };

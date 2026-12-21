@@ -6,10 +6,16 @@ import type { fetchWrapped } from '@/features/wrapped/actions/wrapped';
 import { drawImage } from '@/features/wrapped/lib/draw-image';
 import { wrappedTexts } from '@/features/wrapped/lib/labels';
 
-type Wrapped = Awaited<ReturnType<typeof fetchWrapped>>;
+type Wrapped = NonNullable<Awaited<ReturnType<typeof fetchWrapped>>['toShare']>;
 
-/** The image of a wrapped, to share, or to save on a device that cannot share a file. */
-export function WrappedImage({ wrapped }: { wrapped: Wrapped }) {
+/** The image of a wrapped, to share, or to save on a device that cannot share a file. The complete one is only to save. */
+export function WrappedImage({
+  wrapped,
+  isComplete = false,
+}: {
+  wrapped: Wrapped;
+  isComplete?: boolean;
+}) {
   const [file, setFile] = useState<File>();
   const [url, setUrl] = useState<string>();
   const [hasFailed, setHasFailed] = useState(false);
@@ -17,11 +23,11 @@ export function WrappedImage({ wrapped }: { wrapped: Wrapped }) {
   useEffect(() => {
     const draw = async () => {
       try {
-        const drawn = await drawImage(wrappedTexts(wrapped));
+        const drawn = await drawImage(wrappedTexts(wrapped, isComplete));
 
         const response = await fetch(drawn);
 
-        const name = `chiche-${wrapped.month.slice(0, 7)}.png`;
+        const name = `chiche-${wrapped.month.slice(0, 7)}${isComplete ? '-complet' : ''}.png`;
 
         setFile(new File([await response.blob()], name, { type: 'image/png' }));
 
@@ -32,7 +38,7 @@ export function WrappedImage({ wrapped }: { wrapped: Wrapped }) {
     };
 
     void draw();
-  }, [wrapped]);
+  }, [wrapped, isComplete]);
 
   const share = async (files: File[]) => {
     setHasFailed(false);
@@ -47,10 +53,17 @@ export function WrappedImage({ wrapped }: { wrapped: Wrapped }) {
   return (
     <>
       <div className="aspect-4/5 overflow-hidden rounded-xl border">
-        {url && <img src={url} alt={wrappedTexts(wrapped).alt} width={1080} height={1350} />}
+        {url && (
+          <img src={url} alt={wrappedTexts(wrapped, isComplete).alt} width={1080} height={1350} />
+        )}
       </div>
       {hasFailed && <Failure />}
-      {file && <ShareButton file={file} url={url} onShare={share} />}
+      {file && isComplete && (
+        <SaveButton file={file} url={url}>
+          Enregistrer
+        </SaveButton>
+      )}
+      {file && !isComplete && <ShareButton file={file} url={url} onShare={share} />}
     </>
   );
 }
@@ -76,9 +89,17 @@ function ShareButton({
       Partager
     </Button>
   ) : (
+    <SaveButton file={file} url={url}>
+      Enregistrer l’image
+    </SaveButton>
+  );
+}
+
+function SaveButton({ file, url, children }: { file: File; url?: string; children: string }) {
+  return (
     <Button asChild size="lg">
       <a href={url} download={file.name}>
-        Enregistrer l’image
+        {children}
       </a>
     </Button>
   );

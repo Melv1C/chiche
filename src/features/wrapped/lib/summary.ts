@@ -27,7 +27,8 @@ export const lastDayOf = (month: string) => addDays(addMonths(month, 1), -1);
 
 const later = (a: string, b: string) => (a > b ? a : b);
 
-const countsIn = (goal: Goal, month: string) =>
+/** Whether a goal ran in the month that starts on `month`, and was not dropped by its last day. */
+export const countsIn = (goal: Goal, month: string) =>
   goal.startDate <= lastDayOf(month) &&
   acceptsEntries(goal, later(goal.startDate, month)) &&
   (goal.droppedAt === null || brusselsDay(goal.droppedAt) > lastDayOf(month));
