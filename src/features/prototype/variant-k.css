@@ -1,0 +1,245 @@
+/* PROTOTYPE variant K: the screen divides itself */
+.vk {
+  --display: 'Bagel Fat One';
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #141033;
+}
+.vk-board {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 3px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.vk-board[data-open='true'] {
+  overflow: hidden;
+}
+.vk-board > div {
+  position: relative;
+}
+.vk-tile {
+  position: absolute;
+  padding: 3px;
+  transition:
+    left 0.5s cubic-bezier(0.3, 1.15, 0.5, 1),
+    top 0.5s cubic-bezier(0.3, 1.15, 0.5, 1),
+    width 0.5s cubic-bezier(0.3, 1.15, 0.5, 1),
+    height 0.5s cubic-bezier(0.3, 1.15, 0.5, 1);
+}
+.vk-tile[data-scale='full'] {
+  z-index: 2;
+}
+.vk-skin {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: var(--off);
+}
+[data-scale='small'] .vk-skin {
+  border-radius: 18px;
+}
+.vk-level {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--bg);
+  transition: height 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.vk-level span {
+  position: absolute;
+  right: 20px;
+  bottom: calc(100% - 10px);
+  width: 108px;
+}
+.vk-ripple {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 -20px -20px;
+  border-radius: 99px;
+  background: #fff;
+  opacity: 0;
+  animation: vk-ripple 0.7s ease-out;
+}
+@keyframes vk-ripple {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 0;
+    scale: 16;
+  }
+}
+.vk-open {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 12px 12px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  line-height: 1.1;
+}
+.proto-phone .vk-open:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.vk-open b {
+  font: 400 20px/1 var(--display);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.vk-open span {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+[data-scale='small'] .vk-open {
+  padding: 10px 10px 0;
+}
+[data-scale='small'] .vk-open b {
+  font: 800 15px/1.05 Gabarito;
+}
+[data-scale='large'] .vk-open {
+  padding: 16px 16px 0;
+}
+[data-scale='large'] .vk-open b {
+  font-size: 27px;
+}
+[data-scale='full'] .vk-open {
+  flex: none;
+  padding: 24px 22px 0;
+}
+[data-scale='full'] .vk-open b {
+  font-size: 44px;
+  line-height: 0.95;
+}
+[data-scale='full'] .vk-open span {
+  margin-top: 10px;
+  font-size: 19px;
+}
+.vk-shape {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 84px;
+  --off: #14103322;
+  --on-petal: #141033;
+  pointer-events: none;
+}
+.vk-shape .vd-core {
+  fill: #fff;
+}
+.vk-shape .vd-shape text {
+  display: none;
+}
+[data-scale='full'] .vk-shape {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  width: auto;
+  min-height: 0;
+  padding: 0 20px 14px;
+  display: flex;
+  align-items: end;
+  gap: 14px;
+}
+[data-scale='full'] .vk-shape .vd-shape {
+  width: 150px;
+}
+.vk-shape b {
+  font: 400 70px/1 var(--display);
+}
+.vk-shape small {
+  font-size: 26px;
+}
+.vk-actions {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+.vk-log,
+.vk-undo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: #141033;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+.vk-undo {
+  padding: 0 11px;
+  background: #ffffffb3;
+  color: #141033;
+}
+.vk-log:active {
+  scale: 0.94;
+}
+[data-scale='small'] .vk-log {
+  flex: 1;
+  min-height: 40px;
+  padding: 0 8px;
+}
+[data-scale='full'] .vk-actions {
+  padding: 0 16px 4px;
+}
+[data-scale='full'] .vk-log {
+  flex: 1;
+  min-height: 72px;
+  border-radius: 24px;
+  font: 400 25px var(--display);
+}
+[data-scale='full'] .vk-undo {
+  border-radius: 24px;
+}
+.vk-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 20px 6px;
+}
+.vk-row button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  font-weight: 700;
+}
+[data-scale='small'] .vk-open b,
+[data-scale='medium'] .vk-open b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-flat='true'] .vk-skin {
+  flex-direction: row;
+  align-items: center;
+}
+[data-flat='true'] .vk-open {
+  align-self: stretch;
+  justify-content: center;
+  padding: 0 4px 0 14px;
+}
+[data-flat='true'] .vk-actions {
+  flex-direction: column-reverse;
+  padding: 0 8px 0 0;
+}
+[data-flat='true'] .vk-log {
+  flex: none;
+}

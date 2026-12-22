@@ -1,0 +1,155 @@
+/* PROTOTYPE variant F: bands */
+.vf {
+  --display: 'Bagel Fat One';
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #141033;
+  color: #141033;
+}
+.vf h1 {
+  font: 400 34px/1 var(--display);
+}
+.vf-bands {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.vf-band {
+  position: relative;
+  flex: 0 0 54px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--off);
+  transition: flex 0.45s cubic-bezier(0.3, 1.1, 0.5, 1);
+}
+.vf-band[data-open='true'] {
+  flex: 1 0 390px;
+}
+.vf-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  transition: clip-path 0.5s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.vf-head {
+  position: relative;
+  min-height: 54px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  font: 400 22px/1 var(--display);
+}
+.vf-head b {
+  font-weight: 400;
+  transform-origin: left;
+  transition: scale 0.3s;
+}
+[data-open='true'] > .vf-head {
+  min-height: 74px;
+  padding-top: 14px;
+}
+[data-open='true'] > .vf-head b {
+  scale: 1.7;
+}
+.vf-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 20px 6px;
+}
+.vf-body > p {
+  font-size: 18px;
+  font-weight: 700;
+}
+.vf-scene {
+  flex: 1;
+  min-height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vf-scene span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vf-scene .vd-shape {
+  width: 148px;
+  --off: #14103324;
+  --on-petal: #141033;
+}
+.vf-scene .vd-core {
+  fill: #fff;
+}
+.vf-scene .vd-shape text {
+  display: none;
+}
+.vf-scene b {
+  font: 400 54px/1 var(--display);
+}
+.vf-scene small {
+  font-size: 24px;
+}
+.vf-rider {
+  position: absolute;
+  right: 18px;
+  width: 104px;
+  transition: top 0.5s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+.vf-main {
+  min-height: 64px;
+  border-radius: 24px;
+  background: #141033;
+  color: #fff;
+  font: 400 23px var(--display);
+}
+.vf-main:active {
+  transform: scale(0.97);
+}
+.vf-row {
+  display: flex;
+  justify-content: space-between;
+  min-height: 46px;
+}
+.vf-row button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.vf-page {
+  flex: 1 0 380px;
+  overflow-y: auto;
+  padding: 20px 18px;
+  background: #fff;
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  animation: p-rise 0.25s ease-out;
+}
+.vf nav {
+  display: flex;
+  padding: 6px;
+  color: #fff;
+}
+.vf nav button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 7px 0;
+  border-radius: 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.vf nav [aria-pressed='true'] {
+  background: #fff;
+  color: #141033;
+}

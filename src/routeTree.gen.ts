@@ -15,6 +15,7 @@ import { Route as BilanRouteImport } from './routes/bilan'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
+import { Route as PrototypeRouteImport } from './routes/prototype'
 import { Route as ReglagesRouteImport } from './routes/reglages'
 import { Route as ReinitialiserMotDePasseRouteImport } from './routes/reinitialiser-mot-de-passe'
 import { Route as AmisIndexRouteImport } from './routes/amis/index'
@@ -54,6 +55,11 @@ const InscriptionRoute = InscriptionRouteImport.update({
 const MotDePasseOublieRoute = MotDePasseOublieRouteImport.update({
   id: '/mot-de-passe-oublie',
   path: '/mot-de-passe-oublie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrototypeRoute = PrototypeRouteImport.update({
+  id: '/prototype',
+  path: '/prototype',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ReglagesRoute = ReglagesRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/prototype': typeof PrototypeRoute
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/prototype': typeof PrototypeRoute
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/prototype': typeof PrototypeRoute
   '/reglages': typeof ReglagesRoute
   '/reinitialiser-mot-de-passe': typeof ReinitialiserMotDePasseRoute
   '/amis/$friendId': typeof AmisFriendIdRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/prototype'
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/prototype'
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mot-de-passe-oublie'
+    | '/prototype'
     | '/reglages'
     | '/reinitialiser-mot-de-passe'
     | '/amis/$friendId'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
+  PrototypeRoute: typeof PrototypeRoute
   ReglagesRoute: typeof ReglagesRoute
   ReinitialiserMotDePasseRoute: typeof ReinitialiserMotDePasseRoute
   AmisFriendIdRoute: typeof AmisFriendIdRoute
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/mot-de-passe-oublie'
       fullPath: '/mot-de-passe-oublie'
       preLoaderRoute: typeof MotDePasseOublieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prototype': {
+      id: '/prototype'
+      path: '/prototype'
+      fullPath: '/prototype'
+      preLoaderRoute: typeof PrototypeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reglages': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
+  PrototypeRoute: PrototypeRoute,
   ReglagesRoute: ReglagesRoute,
   ReinitialiserMotDePasseRoute: ReinitialiserMotDePasseRoute,
   AmisFriendIdRoute: AmisFriendIdRoute,

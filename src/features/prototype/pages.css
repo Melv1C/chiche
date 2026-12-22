@@ -1,0 +1,151 @@
+/* PROTOTYPE, second round: one palette for F to J, on data-hue */
+[data-hue] {
+  --fg: #141033;
+}
+[data-hue='0'] {
+  --bg: #5b9dff;
+  --off: #a9ceff;
+  --on-petal: #ffe14d;
+}
+[data-hue='1'] {
+  --bg: #ffc91a;
+  --off: #ffe696;
+  --on-petal: #e8321a;
+}
+[data-hue='2'] {
+  --bg: #ff8fca;
+  --off: #ffcde7;
+  --on-petal: #7a1fd1;
+}
+[data-hue='3'] {
+  --bg: #1fcb87;
+  --off: #a6efcf;
+  --on-petal: #fff;
+}
+[data-hue='4'] {
+  --bg: #ff7a55;
+  --off: #ffc4b1;
+  --on-petal: #ffe14d;
+}
+[data-hue='5'] {
+  --bg: #b99bff;
+  --off: #e0d3ff;
+  --on-petal: #2447ff;
+}
+.pg {
+  display: grid;
+  gap: 16px;
+}
+.pg-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.pg article {
+  display: grid;
+  gap: 8px;
+  font-size: 17px;
+}
+.pg-main {
+  min-height: 56px;
+  border-radius: 99px;
+  background: #141033;
+  color: #fff;
+  font: 400 20px var(--display);
+}
+.pg-friends {
+  display: grid;
+  gap: 8px;
+}
+.pg-friends li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 24px;
+  background: var(--bg);
+  --off: #14103326;
+  --on-petal: #fff;
+}
+.pg-friends b {
+  flex: 0 0 44px;
+  font-size: 19px;
+}
+.pg-friends span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.pg-friends .vd-shape {
+  flex: 0 0 44px;
+}
+.pg-badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 8px;
+}
+.pg-badges li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  line-height: 1.2;
+}
+.pg-badges li > span {
+  display: grid;
+  place-items: center;
+}
+.pg-badges li > span > * {
+  grid-area: 1 / 1;
+}
+.pg-badges li[data-hue] .vd-shape {
+  --on-petal: var(--bg);
+}
+.pg-badges .vd-shape {
+  width: 108px;
+}
+.pg-badges i {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 99px;
+  background: #fff;
+  font: 400 18px var(--display);
+}
+.pg-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+.pg-ideas button {
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.pg-amount {
+  display: flex;
+  gap: 10px;
+}
+.p-sheet-body h2 {
+  font-family: var(--display, inherit);
+}
+
+.pg-links {
+  display: flex;
+  padding: 4px 6px 8px;
+}
+.pg-links button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 54px;
+  align-content: center;
+  font-size: 14px;
+  font-weight: 700;
+}

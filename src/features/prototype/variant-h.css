@@ -1,0 +1,126 @@
+/* PROTOTYPE variant H: the jar */
+.vh {
+  --display: 'Titan One';
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #2a1a78;
+  color: #141033;
+}
+.vh > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 84px;
+  padding: 18px 16px 8px 20px;
+  color: #fff;
+}
+.vh h1 {
+  font: 400 25px/1.05 var(--display);
+}
+.vh > header p {
+  margin-top: 5px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.vh > header button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: #ffffff26;
+  font-weight: 700;
+}
+.vh-jar {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 12px;
+  overflow: hidden;
+  border-radius: 20px 20px 44px 44px;
+  background: #cfe6ff;
+  cursor: pointer;
+}
+.vh-jar span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.vh-jar small {
+  position: absolute;
+  top: 10px;
+  width: 100%;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.vh-piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: var(--bg);
+}
+.vh-shine {
+  fill: #ffffff8c;
+}
+.vh-taps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 12px 12px 6px;
+}
+.vh-drop {
+  width: 100%;
+  min-height: 76px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  border-radius: 20px;
+  background: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 5px #0f0742;
+}
+.vh-drop:active {
+  translate: 0 4px;
+  box-shadow: none;
+}
+.vh-drop .vh-piece {
+  width: 34px;
+  height: 34px;
+}
+.vh-new {
+  background: #ffe14d;
+}
+.vh-info {
+  width: 100%;
+  min-height: 40px;
+  padding-top: 6px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.05;
+}
+.vh nav {
+  display: flex;
+  justify-content: space-around;
+  padding: 0 8px 10px;
+  color: #fff;
+}
+.vh nav button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 16px;
+  font-weight: 700;
+}

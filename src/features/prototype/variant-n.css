@@ -1,0 +1,183 @@
+/* PROTOTYPE variant N: bubbles */
+.vn {
+  --display: 'Titan One';
+  --focus: #ffe14d;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 42%, #2b52e0, #0d1f7c 72%);
+  color: #fff;
+}
+.vn > header {
+  min-height: 88px;
+  padding: 20px 20px 0;
+}
+.vn h1 {
+  font: 400 25px/1.1 var(--display);
+}
+.vn-tank {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.vn-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  color: #141033;
+  touch-action: none;
+  will-change: transform;
+}
+.vn-bubble[aria-pressed='true'] {
+  z-index: 2;
+}
+.vn-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--off);
+}
+.vn-glass::after {
+  content: '';
+  position: absolute;
+  left: 17%;
+  top: 11%;
+  width: 24%;
+  height: 13%;
+  rotate: -32deg;
+  border-radius: 50%;
+  background: #ffffffb3;
+}
+/* A rounded square that spins under the surface draws the wave */
+.vn-glass i {
+  position: absolute;
+  left: -60%;
+  top: calc(100% - var(--level) * 100%);
+  width: 220%;
+  height: 220%;
+  border-radius: 43%;
+  background: var(--bg);
+  animation: vn-swell 7s linear infinite;
+  animation-delay: var(--delay);
+  transition: top 0.7s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes vn-swell {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.vn-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 7%;
+  text-align: center;
+}
+.vn-label b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: 400 15px/1 var(--display);
+  font-size: clamp(11px, min(var(--r) * 2.1 / var(--long), var(--r) * 0.29), 32px);
+}
+.vn-label span {
+  margin-top: 2px;
+  font-size: clamp(14px, calc(var(--r) * 0.24), 30px);
+  font-weight: 800;
+  line-height: 1.1;
+}
+[aria-pressed='true'] > .vn-label {
+  justify-content: end;
+  padding-bottom: 14%;
+}
+[aria-pressed='true'] > .vn-label b {
+  font-size: clamp(16px, calc(var(--r) * 1.9 / var(--long)), 27px);
+}
+.vn-swimmer {
+  position: absolute;
+  left: 50%;
+  top: 7%;
+  width: 46%;
+  translate: -50%;
+  animation: vn-bob 2.4s ease-in-out infinite;
+}
+@keyframes vn-bob {
+  50% {
+    transform: translateY(7px) rotate(4deg);
+  }
+}
+.vn-bubble[data-done='true'] .vn-glass {
+  box-shadow: 0 0 0 4px #fff;
+}
+.vn-fizz em {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.vn-fizz em::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  border-radius: 50%;
+  background: #ffe14d;
+  opacity: 0;
+  animation: vn-fizz 0.75s ease-out;
+}
+.vn-fizz em:nth-child(2n)::after {
+  background: #fff;
+}
+@keyframes vn-fizz {
+  from {
+    opacity: 1;
+    transform: translateY(calc(var(--r) * -0.8));
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--r) * -1.7)) scale(0.3);
+  }
+}
+.vn-dock {
+  min-height: 122px;
+  padding: 6px 16px 0;
+  display: grid;
+  align-content: center;
+}
+.vn-dock p {
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+.vn-main {
+  display: grid;
+  place-items: center;
+  min-height: 68px;
+  border-radius: 99px;
+  background: #ffe14d;
+  color: #141033;
+  font: 400 23px var(--display);
+}
+.vn-main:active {
+  scale: 0.95;
+}
+.vn-dock div {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+.vn-dock div button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-weight: 700;
+}

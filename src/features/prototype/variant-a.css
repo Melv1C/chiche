@@ -1,0 +1,330 @@
+/* PROTOTYPE variant A: the screen is the progress bar */
+.va {
+  --ink: #1b0f3b;
+  --chip: #1b0f3b1a;
+  --on: #1b0f3b;
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #1b0f3b;
+  color: var(--ink);
+  --focus: #ff6fae;
+}
+.va h1,
+.va h2,
+.va-main,
+.va-count b {
+  font-family: 'Bagel Fat One', Gabarito, sans-serif;
+  font-weight: 400;
+}
+.va [data-color='sky'] {
+  --light: #a3d0ff;
+  --full: #4a9bff;
+}
+.va [data-color='orange'] {
+  --light: #ffbf9c;
+  --full: #ff8142;
+}
+.va [data-color='pink'] {
+  --light: #ffc0db;
+  --full: #ff76b3;
+}
+.va [data-color='green'] {
+  --light: #aeefc6;
+  --full: #38cf7d;
+}
+.va [data-color='yellow'] {
+  --light: #ffe99a;
+  --full: #ffc82e;
+}
+.va [data-color='lilac'] {
+  --light: #d9caff;
+  --full: #b295ff;
+}
+.va > nav {
+  display: flex;
+  gap: 4px;
+  padding: 12px 12px 4px;
+}
+.va > nav button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 99px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+.va > nav [aria-current] {
+  background: #fff;
+  color: var(--ink);
+}
+.va-steps {
+  display: flex;
+  padding: 0 10px;
+}
+.va-steps button {
+  flex: 1;
+  height: 36px;
+  padding: 0 3px;
+  display: grid;
+  align-items: center;
+}
+.va-steps span {
+  display: grid;
+  place-items: center;
+  height: 16px;
+  border-radius: 99px;
+  background: #ffffff40;
+  color: #fff;
+}
+.va-steps [data-done='true'] {
+  background: #38cf7d;
+  color: var(--ink);
+}
+.va-steps [aria-current] span {
+  outline: 3px solid #fff;
+}
+.va-track {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.va-card {
+  position: relative;
+  flex: 0 0 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  background: var(--light);
+  border-radius: 32px 32px 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.va-level {
+  position: absolute;
+  inset: auto 0 0;
+  background: var(--full);
+  transition: height 0.6s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.va-level::before {
+  content: '';
+  position: absolute;
+  inset: -17px 0 auto;
+  height: 18px;
+  background: radial-gradient(circle at 50% 100%, var(--full) 17px, transparent 18px) 50% 0 / 34px
+    18px;
+}
+.va-rider {
+  position: absolute;
+  bottom: calc(100% - 26px);
+  right: 22px;
+  width: 128px;
+}
+.va-top {
+  position: relative;
+  padding: 24px 24px 0;
+}
+.va-top h1 {
+  font-size: 46px;
+  line-height: 0.95;
+}
+.va-top p {
+  margin-top: 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.va-group {
+  display: flex;
+  gap: 6px;
+}
+.va-group span {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: #ffffff99;
+  font-size: 15px;
+}
+.va-bottom {
+  position: relative;
+  padding: 0 20px 16px;
+}
+.va-count {
+  font-size: 22px;
+  font-weight: 700;
+}
+.va-count b {
+  font-size: 76px;
+  line-height: 0.8;
+}
+.va-status {
+  margin: 8px 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.va-main {
+  width: 100%;
+  min-height: 72px;
+  border-radius: 26px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 25px;
+}
+.va-main:active {
+  transform: scale(0.97);
+}
+.va-row {
+  display: flex;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-top: 4px;
+}
+.va-row button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.va-recap {
+  background: #fff;
+  padding: 24px 20px 0;
+  justify-content: start;
+  gap: 16px;
+}
+.va-recap h1,
+.va-create h1 {
+  font-size: 36px;
+  line-height: 1;
+}
+.va-recap ul,
+.va-list {
+  display: grid;
+  gap: 8px;
+}
+.va-recap li button,
+.va-list button {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 18px;
+  border-radius: 18px;
+  background: var(--light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  line-height: 1.15;
+}
+.va-recap li span,
+.va-list span {
+  text-align: right;
+  font-size: 15px;
+}
+.va-recap-mascot {
+  width: 190px;
+  margin: auto auto -50px;
+}
+.va-create {
+  overflow-y: auto;
+}
+.va-create form {
+  display: grid;
+  gap: 16px;
+  padding: 24px 20px;
+}
+.va-create .p-choice button,
+.va-create .p-stepper button {
+  background: #fff;
+}
+.va-create .p-choice [aria-pressed='true'] {
+  background: var(--ink);
+}
+.va-amount {
+  display: flex;
+  gap: 10px;
+}
+.va-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.va-ideas button {
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.va-page {
+  flex: 1;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding: 20px 16px 28px;
+  border-radius: 32px 32px 0 0;
+  background: #fff;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.va-page h2 {
+  margin-top: 10px;
+  font-size: 26px;
+}
+.va-event {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--light);
+  font-size: 19px;
+  line-height: 1.25;
+}
+.va-event small {
+  font-size: 14px;
+}
+.va-event .p-reactions button {
+  background: #ffffffa6;
+}
+.va-event .p-reactions [aria-pressed='true'] {
+  background: var(--ink);
+}
+.va-friends li {
+  display: grid;
+  padding: 10px 0;
+  border-bottom: 2px solid var(--chip);
+}
+.va-badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 10px;
+}
+.va-badges li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+  font-size: 14px;
+}
+.va-badges i {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-bottom: 6px;
+  border-radius: 99px;
+  border: 4px dashed #1b0f3b66;
+  font: 28px 'Bagel Fat One';
+}
+.va-badges [data-won='true'] i {
+  border: 0;
+  background: #ffc82e;
+}
+.va-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}

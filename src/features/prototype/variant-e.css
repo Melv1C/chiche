@@ -1,0 +1,319 @@
+/* PROTOTYPE variant E: time is the navigation */
+.ve {
+  --ink: #241063;
+  --chip: #e9e2ff;
+  --on: #5a2be0;
+  --focus: #ffd23f;
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #5a2be0;
+  color: var(--ink);
+  font-family: Figtree, sans-serif;
+}
+.ve h1,
+.ve h2,
+.ve-space b,
+.ve-log,
+.ve-wide,
+.ve-badges i {
+  font-family: 'Lilita One', sans-serif;
+  font-weight: 400;
+}
+.ve-board {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background:
+    radial-gradient(circle at 40% 25%, #6d40ee 60px, transparent 61px) 0 0 / 260px 300px,
+    radial-gradient(circle at 70% 75%, #4f22cf 70px, transparent 71px) 0 0 / 260px 300px;
+}
+.ve-path {
+  position: relative;
+  max-width: 330px;
+  margin-right: 82px;
+}
+.ve-path > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ve-path polyline {
+  fill: none;
+  stroke: #3b169f;
+  stroke-width: 22px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ve-space {
+  position: absolute;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: #8a63f5;
+  color: #fff;
+  font-size: 20px;
+}
+.proto-phone .ve-space:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.ve-space[data-state='closed'] {
+  background: #ffd23f;
+  color: var(--ink);
+}
+.ve-space[data-state='closed'] svg {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  padding: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 99px;
+  background: #3b169f;
+  color: #fff;
+}
+.ve-space[data-state='open'] {
+  width: 66px;
+  height: 66px;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+}
+.ve-space > * {
+  grid-area: 1 / 1;
+}
+.ve-space[data-state='open'] svg {
+  width: 100%;
+  rotate: -90deg;
+}
+.ve-space[aria-pressed='true'] {
+  box-shadow: 0 0 0 5px #ffd23f;
+}
+.ve-space em {
+  position: absolute;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #ff6fb5;
+  color: var(--ink);
+  font: 700 14px Figtree;
+  white-space: nowrap;
+}
+.ve-space em[data-side='right'] {
+  left: 50px;
+}
+.ve-space em[data-side='left'] {
+  right: 50px;
+}
+.ve-pawn {
+  position: absolute;
+  width: 62px;
+  translate: -50% -120%;
+  pointer-events: none;
+  transition:
+    left 0.45s ease-in-out,
+    top 0.45s ease-in-out;
+}
+.ve-title {
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 14px 18px 12px;
+  background: #3b169f;
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+}
+.ve-title small {
+  display: block;
+  margin-top: 5px;
+  font: 600 16px Figtree;
+}
+.ve nav {
+  position: absolute;
+  right: 8px;
+  top: 88px;
+  display: grid;
+  gap: 8px;
+}
+.ve nav button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: 74px;
+  padding: 9px 0 7px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 5px #cdbcff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ve nav button:active,
+.ve-log:active {
+  box-shadow: none;
+  translate: 0 4px;
+}
+.ve-tray {
+  padding: 14px 12px 12px;
+  background: #fff;
+  border-radius: 28px 28px 0 0;
+  height: 47%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ve-tray header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 6px;
+}
+.ve-tray h2 {
+  font-size: 24px;
+}
+.ve-tray h2::first-letter {
+  text-transform: uppercase;
+}
+.ve-tray header button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--chip);
+  font-weight: 700;
+}
+.ve-tray ul {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+}
+.ve-tray li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 62px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 20px;
+}
+.ve-name {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  text-align: left;
+  line-height: 1.2;
+}
+.ve-name b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+}
+.ve-name span {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ve-log {
+  min-width: 98px;
+  min-height: 44px;
+  margin-bottom: 4px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--ink);
+  box-shadow: 0 4px #24106366;
+  color: #fff;
+  font-size: 18px;
+}
+.ve-done {
+  padding: 0 16px;
+}
+.ve-tray .p-stepper button {
+  background: #ffffffb3;
+}
+.ve-tray .ve-add {
+  padding: 0;
+}
+.ve-add button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 56px;
+  border-radius: 20px;
+  border: 3px dashed #b9a3f7;
+  font-weight: 800;
+}
+.ve-wide {
+  width: 100%;
+  min-height: 58px;
+  border-radius: 20px;
+  background: var(--on);
+  color: #fff;
+  font-size: 21px;
+}
+.ve-friends {
+  display: grid;
+  gap: 12px;
+}
+.ve-friends li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ve-friends i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 99px;
+  font-style: normal;
+  font-size: 22px;
+  font-weight: 800;
+}
+.ve-friends b {
+  display: block;
+  font-size: 18px;
+}
+.ve article {
+  display: grid;
+  gap: 8px;
+}
+.ve-badges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ve-badges li {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--chip);
+  line-height: 1.2;
+}
+.ve-badges i {
+  font-size: 34px;
+  font-style: normal;
+}
+.ve-badges b {
+  margin-top: auto;
+}
+.ve-create {
+  display: grid;
+  gap: 16px;
+}
+.ve-create > div {
+  display: flex;
+  gap: 10px;
+}
