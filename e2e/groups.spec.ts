@@ -52,8 +52,11 @@ test('members see each other in this goal only, friends outside see a solo goal'
   lea,
   browser,
 }) => {
+  const threeDaysAgo = dayFromNow(-3);
+  const firstOfYear = `${dayFromNow(0).slice(0, 4)}-01-01`;
+
   const { link, groupId, goalIds } = await insertGroup(db, ['Zoé', 'Éric'], {
-    startDate: dayFromNow(-3),
+    startDate: threeDaysAgo < firstOfYear ? firstOfYear : threeDaysAgo,
   });
 
   await db.insert(entry).values({ goalId: goalIds[0], day: dayFromNow(0), amount: 2 });

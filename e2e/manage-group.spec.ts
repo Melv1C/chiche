@@ -35,6 +35,9 @@ test('the creator changes the title and the target for every member, and the pas
 }) => {
   const startDate = dayFromNow(-1);
 
+  // oxlint-disable-next-line playwright/no-skipped-test
+  test.skip(startDate.slice(0, 4) !== dayFromNow(0).slice(0, 4), 'The goal must be of this season');
+
   const { goalIds } = await insertGroup(db, [signedInUser, lea, 'Zoé'], { startDate });
 
   await db.insert(entry).values({ goalId: goalIds[1], day: startDate, amount: 2 });
