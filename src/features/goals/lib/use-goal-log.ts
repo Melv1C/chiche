@@ -1,5 +1,5 @@
 import { useRouter } from '@tanstack/react-router';
-import { useRef, useState, useTransition } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { addToday, undoAdd } from '@/features/goals/actions/goals';
@@ -16,12 +16,8 @@ interface LoggedGoal {
   direction: Direction;
 }
 
-const useSavedAmounts = () => {
-  const router = useRouter();
+const useChanges = () => {
   const [changes, setChanges] = useState<Record<string, number | undefined>>({});
-  const [failedId, setFailedId] = useState<string>();
-  const [isPending, startTransition] = useTransition();
-  const burst = useRef({ pending: 0, hasFailed: false });
 
   const progressOf = ({ id, amount, share }: LoggedGoal) => {
     const change = changes[id] ?? 0;
@@ -33,19 +29,30 @@ const useSavedAmounts = () => {
     setChanges(current => ({ ...current, [id]: (current[id] ?? 0) + count }));
   };
 
-  const refresh = async () => {
-    if (burst.current.pending > 0 || burst.current.hasFailed) {
-      return;
-    }
+  return { progressOf, change };
+};
+
+const useSavedAmounts = () => {
+  const router = useRouter();
+  const { progressOf, change } = useChanges();
+  const [failedId, setFailedId] = useState<string>();
+  const [isPending, setIsPending] = useState(false);
+  const burst = useRef({ pending: 0, hasFailed: false });
+  const saved = useRef<[id: string, count: number][]>([]);
+
+  const reload = async () => {
+    const reloaded = saved.current;
+
+    saved.current = [];
 
     await router.invalidate();
 
-    if (burst.current.pending === 0) {
-      setChanges({});
+    for (const [id, count] of reloaded) {
+      change(id, -count);
     }
   };
 
-  const save = (
+  const save = async (
     id: string,
     count: number,
     { request, onFail }: { request: () => Promise<void>; onFail: () => void },
@@ -56,27 +63,33 @@ const useSavedAmounts = () => {
 
     burst.current.pending += 1;
 
+    setIsPending(true);
+
     setFailedId(undefined);
 
     change(id, count);
 
-    startTransition(async () => {
-      try {
-        await request();
-      } catch {
-        burst.current.hasFailed = true;
+    try {
+      await request();
 
-        change(id, -count);
+      saved.current.push([id, count]);
+    } catch {
+      burst.current.hasFailed = true;
 
-        setFailedId(id);
+      change(id, -count);
 
-        onFail();
-      }
+      setFailedId(id);
 
-      burst.current.pending -= 1;
+      onFail();
+    }
 
-      await refresh();
-    });
+    burst.current.pending -= 1;
+
+    if (burst.current.pending === 0 && !burst.current.hasFailed) {
+      await reload();
+    }
+
+    setIsPending(burst.current.pending > 0);
   };
 
   return { progressOf, save, isPending, failedId };
@@ -98,7 +111,7 @@ export function useGoalLog(goals: LoggedGoal[], onReact?: (mood: Mood) => void) 
 
     onReact?.(limitMood(goal, next) ?? (next >= goal.target ? 'proud' : 'surprised'));
 
-    save(goal.id, count, {
+    void save(goal.id, count, {
       request: async () => {
         const { badges, ...undoable } = await addToday({ data: { goalId: goal.id, added } });
 
@@ -121,7 +134,7 @@ export function useGoalLog(goals: LoggedGoal[], onReact?: (mood: Mood) => void) 
 
     onReact?.(limitMood(lastGoal, amount - lastAdd.amount) ?? 'sulking');
 
-    save(lastGoal.id, -lastAdd.amount, {
+    void save(lastGoal.id, -lastAdd.amount, {
       request: async () => {
         await undoAdd({ data: lastAdd });
 

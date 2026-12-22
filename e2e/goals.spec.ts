@@ -85,6 +85,8 @@ test('a user creates a first goal, logs progress over the target and undoes it',
 
   await expect(opened.getByText('3 sur 2 séances cette semaine')).toBeVisible();
 
+  await expect(undoButton(page)).toBeEnabled();
+
   const { promise: undoSent, resolve: sendUndo } = Promise.withResolvers<undefined>();
 
   await page.route(
