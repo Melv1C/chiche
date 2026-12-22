@@ -3,7 +3,7 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 
 import { entry, goal } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, signInAsNewUser } from './fixtures';
+import { dayFromNow, open, openGoal, progress, signInAsNewUser } from './fixtures';
 import { feed, insertGoal, test as base } from './friend-fixtures';
 import { insertGroup, join } from './group-fixtures';
 
@@ -31,10 +31,12 @@ const test = base.extend<{ zoe: { id: string; page: Page; goalId: string }; link
 const add = async (page: Page, times: number) => {
   await open(page, '/');
 
+  await openGoal(page, 'Pompes');
+
   for (let index = 0; index < times; index += 1) {
     const isSaved = page.waitForResponse(response => response.request().method() === 'POST');
 
-    await goalCard(page, 'Pompes').getByRole('button', { name: '+1' }).click();
+    await progress(page).getByRole('button', { name: '+1' }).click();
 
     await isSaved;
   }
@@ -49,7 +51,7 @@ test('members see and react to each other’s events on a private group goal, un
 }) => {
   await add(zoe.page, 2);
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByRole('listitem')).toContainText([
     'Zoé a atteint son objectif : Pompes, 2 pompes par jour',
@@ -66,7 +68,7 @@ test('members see and react to each other’s events on a private group goal, un
 
   await isSaved;
 
-  await zoe.page.reload();
+  await open(zoe.page, '/amis');
 
   await expect(
     zoe.page.getByRole('region', { name: 'Ils ont réagi' }).getByRole('listitem'),
@@ -78,15 +80,15 @@ test('members see and react to each other’s events on a private group goal, un
 
   await page.reload();
 
-  await expect(feed(page).getByRole('link', { name: 'Envoyer mon lien' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tes amis' })).toBeVisible();
 
-  await expect(feed(page).getByText('Zoé')).toHaveCount(0);
+  await expect(feed(page)).toHaveCount(0);
 
   await zoe.page.reload();
 
-  await expect(feed(zoe.page)).toBeVisible();
+  await expect(zoe.page.getByRole('heading', { name: 'Tes amis' })).toBeVisible();
 
-  await expect(feed(zoe.page).getByText('Camille')).toHaveCount(0);
+  await expect(feed(zoe.page)).toHaveCount(0);
 });
 
 test('a friend outside the group never sees what happened while the goal was private', async ({
@@ -100,17 +102,17 @@ test('a friend outside the group never sees what happened while the goal was pri
 
   await db.update(goal).set({ visibility: 'public' }).where(isGroupGoalOf(signedInUser.id));
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Rien à signaler')).toBeVisible();
 
-  const sent = await lea.page.request.get('/');
+  const sent = await lea.page.request.get('/amis');
 
   expect(await sent.text()).not.toContain('Pompes');
 
   await join(lea.page, link);
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Camille promet : Pompes')).toHaveCount(1);
 
@@ -118,7 +120,7 @@ test('a friend outside the group never sees what happened while the goal was pri
 
   await add(lea.page, 2);
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByText('Léa a atteint son objectif : Pompes')).toHaveCount(1);
 });
@@ -147,11 +149,11 @@ test('the group sees a badge its goal earned alone, never one earned with other 
 
   await expect(zoe.page.getByText('Rien à te reprocher')).toBeVisible();
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByText('Zoé a débloqué un badge secret')).toHaveCount(1);
 
-  const sent = await page.request.get('/');
+  const sent = await page.request.get('/amis');
 
   const html = await sent.text();
 

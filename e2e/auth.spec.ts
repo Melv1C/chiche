@@ -57,6 +57,8 @@ test('a visitor signs up, confirms their address, then resets their password', a
 
   await expect(page.getByRole('heading', { name: 'Salut Camille' })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Réglages' }).click();
+
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
   await expect(page).toHaveURL(/\/connexion$/u);

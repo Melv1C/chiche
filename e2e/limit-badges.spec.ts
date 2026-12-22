@@ -22,7 +22,7 @@ test('a week under a limit earns its badge when the home page opens, and friends
 
   await insertLimit(db, { userId: signedInUser.id, rhythm: 'daily', startDate }, 0);
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Rien à signaler')).toBeVisible();
 

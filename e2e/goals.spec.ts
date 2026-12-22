@@ -3,7 +3,18 @@ import { expect, type Page } from '@playwright/test';
 import { editableDays } from '@/features/goals/lib/goal-season';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, signInAsNewUser, test, type Database } from './fixtures';
+import {
+  dayFromNow,
+  dayRows,
+  goalCard,
+  open,
+  openGoal,
+  progress,
+  signInAsNewUser,
+  test,
+  undoButton,
+  type Database,
+} from './fixtures';
 
 const createGoal = async (page: Page, title: string, rhythm: string) => {
   await open(page, '/objectifs/nouveau');
@@ -62,11 +73,19 @@ test('a user creates a first goal, logs progress over the target and undoes it',
 
   await card.getByRole('button', { name: '+1' }).dblclick();
 
-  await expect(card.getByText('2 sur 2 séances cette semaine')).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(0);
 
-  await card.getByRole('button', { name: '+1' }).click();
+  await openGoal(page, 'Faire du sport');
 
-  await expect(card.getByText('3 sur 2 séances cette semaine')).toBeVisible();
+  const opened = progress(page);
+
+  await expect(opened.getByText('2 sur 2 séances cette semaine')).toBeVisible();
+
+  await opened.getByRole('button', { name: '+1' }).click();
+
+  await expect(opened.getByText('3 sur 2 séances cette semaine')).toBeVisible();
+
+  await expect(undoButton(page)).toBeEnabled();
 
   const { promise: undoSent, resolve: sendUndo } = Promise.withResolvers<undefined>();
 
@@ -80,19 +99,19 @@ test('a user creates a first goal, logs progress over the target and undoes it',
     { times: 1 },
   );
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
-  await expect(card.getByText('2 sur 2 séances cette semaine')).toBeVisible();
+  await expect(opened.getByText('2 sur 2 séances cette semaine')).toBeVisible();
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeDisabled();
+  await expect(undoButton(page)).toBeDisabled();
 
   sendUndo(undefined);
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  await expect(undoButton(page)).toHaveCount(0);
 
   await page.reload();
 
-  await expect(card.getByText('2 sur 2 séances cette semaine')).toBeVisible();
+  await expect(opened.getByText('2 sur 2 séances cette semaine')).toBeVisible();
 });
 
 test('a goal for next year says when it starts and takes no entry before', async ({
@@ -123,7 +142,7 @@ test("a user cannot see or change another user's goal", async ({ page, db, brows
 
   const request = await added;
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
 
   const otherPage = await browser.newPage();
 
@@ -166,9 +185,9 @@ test('a user corrects a past day, and the home page follows', async ({
   const correctOldestDay = async (typed: string) => {
     await card.getByRole('link', { name: 'Lire' }).click();
 
-    await expect(page.getByRole('listitem')).toHaveCount(days.length);
+    await expect(dayRows(page)).toHaveCount(days.length);
 
-    const oldest = page.getByRole('listitem').last();
+    const oldest = dayRows(page).last();
 
     await oldest.getByRole('button', { name: 'Modifier' }).click();
 
@@ -201,7 +220,7 @@ test('a user corrects a past day, and the home page follows', async ({
 
   await expect(oldest.getByText('3 livres')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   await expect(card.getByText('3 sur 24 livres')).toBeVisible();
 
@@ -209,7 +228,7 @@ test('a user corrects a past day, and the home page follows', async ({
 
   await expect(oldest.getByText('0 livres')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   await expect(card.getByText('0 sur 24 livres')).toBeVisible();
 });

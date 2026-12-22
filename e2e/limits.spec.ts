@@ -2,12 +2,11 @@ import { expect, type Page } from '@playwright/test';
 
 import { entry } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, dayRows, goalCard, open, openGoal, progress, undoButton } from './fixtures';
 import { test } from './friend-fixtures';
 import { insertLimit } from './limit-fixtures';
 
 const mascot = (page: Page) => page.getByRole('img', { name: 'Pois chiche' });
-const pod = (page: Page) => goalCard(page, 'Alcool').getByRole('figure');
 
 test('a user creates a limit, goes past it and undoes it, and friends see where it stands', async ({
   page,
@@ -43,13 +42,11 @@ test('a user creates a limit, goes past it and undoes it, and friends see where 
 
   await expect(card.getByText('au plus 2 verres par semaine : 0 verres')).toBeVisible();
 
-  await expect(pod(page)).toHaveAccessibleName('Cosse : reste 2 sur 2 verres');
-
   await expect(mascot(page)).toHaveAccessibleName(/moqueur$/u);
 
   await add.click();
 
-  await expect(pod(page)).toHaveAccessibleName('Cosse : reste 1 sur 2 verres');
+  await expect(card.getByText('au plus 2 verres par semaine : 1 verres')).toBeVisible();
 
   await expect(mascot(page)).toHaveAccessibleName(/moqueur$/u);
 
@@ -61,11 +58,9 @@ test('a user creates a limit, goes past it and undoes it, and friends see where 
 
   await expect(card.getByText('au plus 2 verres par semaine : 3 verres, 1 de trop')).toBeVisible();
 
-  await expect(pod(page)).toHaveAccessibleName('Cosse : 1 de trop');
-
   await expect(mascot(page)).toHaveAccessibleName(/boudeur$/u);
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  await expect(undoButton(page)).toBeEnabled();
 
   await open(lea.page, `/amis/${signedInUser.id}`);
 
@@ -73,13 +68,11 @@ test('a user creates a limit, goes past it and undoes it, and friends see where 
     goalCard(lea.page, 'Alcool').getByText('au plus 2 verres par semaine : 3 verres, 1 de trop'),
   ).toBeVisible();
 
-  await expect(pod(lea.page)).toHaveAccessibleName('Cosse : 1 de trop');
-
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
   await expect(mascot(page)).toHaveAccessibleName(/méfiant$/u);
 
-  await expect(pod(page)).toHaveAccessibleName('Cosse : reste 0 sur 2 verres');
+  await expect(card.getByText('au plus 2 verres par semaine : 2 verres')).toBeVisible();
 });
 
 test('the streak of a limit follows a slip, an undo and a correction, and a joker saves it', async ({
@@ -98,13 +91,15 @@ test('the streak of a limit follows a slip, an undo and a correction, and a joke
 
   await page.reload();
 
-  const card = goalCard(page, 'Alcool');
+  await openGoal(page, 'Alcool');
+
+  const card = progress(page);
 
   await expect(card.getByText('2 jours de suite')).toBeVisible();
 
   await expect(card.getByText('Jokers restants : 1')).toBeVisible();
 
-  await expect(pod(page)).toHaveAccessibleName(/tenu$/u);
+  await expect(card.getByRole('figure')).toHaveAccessibleName(/tenu$/u);
 
   await card.getByRole('button', { name: '+1' }).click();
 
@@ -112,17 +107,15 @@ test('the streak of a limit follows a slip, an undo and a correction, and a joke
 
   await expect(card.getByText('Jokers restants : 0')).toBeVisible();
 
-  await expect(pod(page)).toHaveAccessibleName(/1 de trop \(joker\)$/u);
+  await expect(card.getByRole('figure')).toHaveAccessibleName(/1 de trop \(joker\)$/u);
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
   await expect(card.getByText('Jokers restants : 1')).toBeVisible();
 
-  await card.getByRole('link', { name: 'Alcool' }).click();
+  await expect(card.getByText('au plus 0 verres par jour : 0 verres')).toBeVisible();
 
-  await expect(page.getByText('au plus 0 verres par jour : 0 verres')).toBeVisible();
-
-  const slip = page.getByRole('listitem').nth(2);
+  const slip = dayRows(page).nth(2);
 
   await slip.getByRole('button', { name: 'Modifier' }).click();
 
@@ -131,8 +124,6 @@ test('the streak of a limit follows a slip, an undo and a correction, and a joke
   await slip.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(slip.getByText('0 verres')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
 
   await expect(card.getByText('3 jours de suite')).toBeVisible();
 
@@ -160,17 +151,15 @@ test('a user changes a limit to 0', async ({ page, db, signedInUser }) => {
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await expect(page.getByText(/^au plus 0 verres en \d{4} : 0 verres$/u)).toBeVisible();
+  await expect(progress(page).getByText(/^au plus 0 verres en \d{4} : 0 verres$/u)).toBeVisible();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
-
-  await expect(pod(page)).toHaveAccessibleName('Cosse : tenu');
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   await goalCard(page, 'Alcool').getByRole('button', { name: '+1' }).click();
 
-  await expect(pod(page)).toHaveAccessibleName('Cosse : 1 de trop');
+  await expect(goalCard(page, 'Alcool').getByText('1 verres, 1 de trop')).toBeVisible();
 
-  await expect(goalCard(page, 'Alcool').getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
 });
 
 test('a user keeps a limit of last year, with another number', async ({

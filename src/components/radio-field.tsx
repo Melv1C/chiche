@@ -17,7 +17,7 @@ export function RadioField({
         {options.map(({ value, label }, index) => (
           <label
             key={value}
-            className="relative flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-input px-2 text-center text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+            className="relative flex h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border border-input px-2 text-center text-sm has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
           >
             <input
               type="radio"

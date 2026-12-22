@@ -3,23 +3,34 @@ import { Link, createFileRoute, useRouter } from '@tanstack/react-router';
 import { ConfirmAction } from '@/components/confirm-action';
 import { AppPage } from '@/components/layout/app-page';
 import { ShareLink } from '@/components/share-link';
+import { fetchFeed, fetchReceivedReactions } from '@/features/feed/actions/feed';
+import { Feed } from '@/features/feed/components/feed';
+import { ReceivedReactions } from '@/features/feed/components/received-reactions';
 import { fetchFriends, removeFriend, replaceLink } from '@/features/friends/actions/friends';
 import { pageTitle } from '@/lib/site';
 
 export const Route = createFileRoute('/amis/')({
-  loader: async () => fetchFriends(),
+  loader: async () => {
+    const [friends, received, feed] = await Promise.all([
+      fetchFriends(),
+      fetchReceivedReactions(),
+      fetchFeed({ data: {} }),
+    ]);
+
+    return { ...friends, received, feed };
+  },
   head: () => ({ meta: [{ title: pageTitle('Amis') }] }),
   component: FriendsPage,
 });
 
 function FriendsPage() {
-  const { link, friends } = Route.useLoaderData();
+  const { link, friends, received, feed } = Route.useLoaderData();
   const router = useRouter();
 
   return (
     <AppPage>
       <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-8 px-6 py-10">
-        <h1 className="font-display text-3xl">Tes amis</h1>
+        <h1 className="text-4xl leading-none font-display">Tes amis</h1>
         <section aria-label="Tes amis">
           {friends.length === 0 && (
             <p className="text-muted-foreground">
@@ -55,6 +66,8 @@ function FriendsPage() {
             ))}
           </ul>
         </section>
+        <ReceivedReactions events={received} />
+        <Feed firstPage={feed} />
         <section aria-labelledby="invite" className="grid gap-5 border-t pt-6">
           <div>
             <h2 id="invite" className="text-xl font-bold">

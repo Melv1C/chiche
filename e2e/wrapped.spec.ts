@@ -101,7 +101,7 @@ test('a user shares the wrapped of their public goals, corrected, then closes it
 
   await page.reload();
 
-  await expect(page.getByRole('link', { name: 'Ajouter un objectif' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ajouter' })).toBeVisible();
 
   await expect(card(page)).toHaveCount(0);
 });

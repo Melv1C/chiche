@@ -5,6 +5,8 @@ import { eq } from 'drizzle-orm';
 import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { changeGoal } from '@/features/feed/lib/change-goal';
 import { canChangeTarget, editableDays, waitsForChoice } from '@/features/goals/lib/goal-season';
+import { goalsWithProgress } from '@/features/goals/lib/goals-with-progress';
+import { hueOf } from '@/features/goals/lib/home';
 import { currentProgress, targetOn } from '@/features/goals/lib/progress';
 import { requireOwnGoal } from '@/features/goals/lib/require-own-goal';
 import { brusselsDay, seasonOn } from '@/features/goals/lib/season';
@@ -14,7 +16,18 @@ import { db } from '@/lib/db/db';
 import { entry } from '@/lib/db/goal-schema';
 import { GoalIdSchema, SetDaySchema } from '@/schemas/goal';
 
-/** A goal of the signed-in user, with their own amount of today’s period and of each day they may still change, and its group if any. Sends them home when it waits for a choice, or when it is over for good. */
+const homeProgress = async (goalId: string, userId: string, today: string) => {
+  const goals = await goalsWithProgress(userId, today);
+
+  const place = goals.findIndex(({ id }) => id === goalId);
+
+  return {
+    hue: hueOf(Math.max(place, 0)),
+    progress: goals.find(({ id, hasStarted }) => id === goalId && hasStarted) ?? null,
+  };
+};
+
+/** A goal of the signed-in user, with their own amount of today’s period and of each day they may still change, its progress as on the home page while it runs, and its group if any. Sends them home when it waits for a choice, or when it is over for good. */
 export const fetchGoal = createServerFn({ method: 'GET' })
   .validator(GoalIdSchema)
   .handler(async ({ data: { goalId } }) => {
@@ -50,6 +63,7 @@ export const fetchGoal = createServerFn({ method: 'GET' })
     const amounts = new Map(entries.map(({ day, amount }) => [day, amount]));
 
     return {
+      ...(await homeProgress(goalId, userId, today)),
       title,
       unit,
       rhythm,

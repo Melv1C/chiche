@@ -14,7 +14,7 @@ export function InstallCard() {
   return (
     <section
       aria-labelledby="install-card"
-      className="grid gap-4 rounded-xl border bg-card p-4 text-left"
+      className="grid gap-4 rounded-3xl bg-secondary p-5 text-left"
     >
       <div className="flex items-start gap-3">
         <img src="/icon-192.png" alt="" width={48} height={48} className="rounded-xl border" />

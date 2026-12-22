@@ -6,8 +6,7 @@ const MARGIN = 80;
 const TEXT_WIDTH = WIDTH - 2 * MARGIN;
 const GOAL_HEIGHT = 136;
 
-const DISPLAY = '"Bagel Fat One"';
-const SANS = '"Gabarito Variable"';
+const FONT = '"Rubik Variable"';
 
 type Texts = Omit<ReturnType<typeof wrappedTexts>, 'alt'>;
 
@@ -57,14 +56,14 @@ const drawHeader = (
 ) => {
   context.fillStyle = color('foreground');
 
-  context.font = `600 46px ${SANS}`;
+  context.font = `600 46px ${FONT}`;
 
   const suffix = ` · ${month}`;
   const nameWidth = TEXT_WIDTH - context.measureText(suffix).width;
 
   context.fillText(`${fit(context, name, nameWidth)}${suffix}`, MARGIN, 116);
 
-  context.font = `84px ${DISPLAY}`;
+  context.font = `800 84px ${FONT}`;
 
   for (const [index, text] of linesOf(context, line).entries()) {
     context.fillText(text, MARGIN, 220 + index * 88);
@@ -72,11 +71,11 @@ const drawHeader = (
 
   context.drawImage(mascot, 610, edge - 356, 390, 410);
 
-  context.font = `300px ${DISPLAY}`;
+  context.font = `800 300px ${FONT}`;
 
   context.fillText(count, MARGIN - 8, edge - 130);
 
-  context.font = `700 56px ${SANS}`;
+  context.font = `700 56px ${FONT}`;
 
   context.fillText(days, MARGIN, edge - 56);
 };
@@ -88,7 +87,7 @@ const drawGoals = (context: CanvasRenderingContext2D, { streak, goals }: Texts, 
 
   context.fillStyle = color('foreground');
 
-  context.font = `700 50px ${SANS}`;
+  context.font = `700 50px ${FONT}`;
 
   context.fillText(streak ?? '', MARGIN, edge + 90);
 
@@ -99,13 +98,13 @@ const drawGoals = (context: CanvasRenderingContext2D, { streak, goals }: Texts, 
 
     context.fillStyle = color('foreground');
 
-    context.font = `600 46px ${SANS}`;
+    context.font = `600 46px ${FONT}`;
 
     context.fillText(fit(context, title, TEXT_WIDTH), MARGIN, y);
 
     context.fillStyle = color('muted-foreground');
 
-    context.font = `400 42px ${SANS}`;
+    context.font = `400 42px ${FONT}`;
 
     context.fillText(fit(context, score, TEXT_WIDTH), MARGIN, y + 52);
   }
@@ -133,8 +132,8 @@ export const drawImage = async (texts: Texts) => {
 
   const [mascot] = await Promise.all([
     loadMascot(),
-    document.fonts.load(`84px ${DISPLAY}`, letters),
-    document.fonts.load(`600 46px ${SANS}`, letters),
+    document.fonts.load(`800 84px ${FONT}`, letters),
+    document.fonts.load(`600 46px ${FONT}`, letters),
   ]);
 
   const canvas = Object.assign(document.createElement('canvas'), { width: WIDTH, height: HEIGHT });
@@ -154,7 +153,7 @@ export const drawImage = async (texts: Texts) => {
 
   drawGoals(context, texts, edge);
 
-  context.font = `700 40px ${SANS}`;
+  context.font = `700 40px ${FONT}`;
 
   context.fillStyle = color('foreground');
 

@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { pastMonth } from '@/features/wrapped/lib/summary';
 import { entry, goal } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, test } from './fixtures';
+import { dayFromNow, goalCard, open, openGoal, progress, test, undoButton } from './fixtures';
 
 test('a user creates a monthly goal, reaches it, and starts again the next month', async ({
   page,
@@ -29,11 +29,15 @@ test('a user creates a monthly goal, reaches it, and starts again the next month
 
   await card.getByRole('button', { name: '+1' }).dblclick();
 
-  await expect(card.getByText('2 sur 2 livres ce mois-ci')).toBeVisible();
+  await expect(undoButton(page)).toBeEnabled();
 
-  await expect(card.getByText('1 mois de suite')).toBeVisible();
+  await openGoal(page, 'Lire');
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  const opened = progress(page);
+
+  await expect(opened.getByText('2 sur 2 livres ce mois-ci')).toBeVisible();
+
+  await expect(opened.getByText('1 mois de suite')).toBeVisible();
 
   const month = pastMonth(dayFromNow(0));
 
@@ -47,9 +51,9 @@ test('a user creates a monthly goal, reaches it, and starts again the next month
 
   await page.reload();
 
-  await expect(card.getByText('0 sur 2 livres ce mois-ci')).toBeVisible();
+  await expect(opened.getByText('0 sur 2 livres ce mois-ci')).toBeVisible();
 
-  await expect(card.getByText('1 mois de suite')).toBeVisible();
+  await expect(opened.getByText('1 mois de suite')).toBeVisible();
 
-  await expect(card.getByText('Jokers restants : 1')).toBeVisible();
+  await expect(opened.getByText('Jokers restants : 1')).toBeVisible();
 });

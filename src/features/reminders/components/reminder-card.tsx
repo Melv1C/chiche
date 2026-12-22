@@ -14,7 +14,7 @@ export function ReminderCard({ serverKey }: { serverKey: string | null }) {
   return (
     <section
       aria-labelledby="reminder-card"
-      className="grid gap-4 rounded-xl border bg-card p-4 text-left"
+      className="grid gap-4 rounded-3xl bg-secondary p-5 text-left"
     >
       <div className="flex items-start gap-3">
         <BellRing aria-hidden className="mt-1 size-6 shrink-0" />

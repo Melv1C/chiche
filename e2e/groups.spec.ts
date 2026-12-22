@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import { friendship } from '@/lib/db/friend-schema';
 import { entry, goal } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, signInAsNewUser } from './fixtures';
+import { dayFromNow, goalCard, open, signInAsNewUser, undoButton } from './fixtures';
 import { insertGoal, test } from './friend-fixtures';
 import { insertGroup, join, members } from './group-fixtures';
 
@@ -88,7 +88,7 @@ test('members see each other in this goal only, friends outside see a solo goal'
 
   expect(await db.$count(friendship, eq(friendship.userId, zoe.userId))).toBe(0);
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   const card = goalCard(page, 'Pompes');
 
@@ -96,15 +96,13 @@ test('members see each other in this goal only, friends outside see a solo goal'
 
   await card.getByRole('button', { name: '+1' }).dblclick();
 
-  await expect(card.getByText('2 sur 3 l’ont fait aujourd’hui')).toBeVisible();
-
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  await expect(undoButton(page)).toBeEnabled();
 
   await open(lea.page, `/amis/${signedInUser.id}`);
 
   await expect(goalCard(lea.page, 'Pompes').getByText('1 jour de suite')).toBeVisible();
 
-  for (const path of [`/amis/${signedInUser.id}`, '/']) {
+  for (const path of [`/amis/${signedInUser.id}`, '/amis']) {
     const seen = await lea.page.request.get(path);
 
     const body = await seen.text();

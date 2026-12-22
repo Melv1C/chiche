@@ -5,7 +5,7 @@ import { event } from '@/lib/db/event-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { insertChallenge } from './challenge-fixtures';
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, dayRows, goalCard, open, openGoal, progress } from './fixtures';
 import { test } from './friend-fixtures';
 
 const read = async (reader: Page, path: string) => {
@@ -128,15 +128,15 @@ test('a rest day asks for nothing and counts in no score', async ({
 
   await expect(card.getByRole('button')).toHaveCount(0);
 
-  await expect(card.getByText('1 jour sur 1')).toBeVisible();
+  await openGoal(page, 'Pompes');
+
+  await expect(progress(page).getByText('1 jour sur 1')).toBeVisible();
 
   await expect(
-    card.getByRole('figure', { name: 'Cosse : jour 3 sur 7, 1 fait, 0 manqué, 2 de repos' }),
+    progress(page).getByRole('figure', { name: 'jour 3 sur 7, 1 fait, 0 manqué, 2 de repos' }),
   ).toBeVisible();
 
-  await card.getByRole('link', { name: 'Pompes' }).click();
-
-  const days = page.getByRole('listitem');
+  const days = dayRows(page);
 
   await expect(days.nth(0)).toContainText('Repos');
 

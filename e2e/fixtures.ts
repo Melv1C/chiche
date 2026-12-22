@@ -19,6 +19,22 @@ export const dayFromNow = (days: number) => brusselsDay(new Date(Date.now() + da
 export const goalCard = (page: Page, title: string) =>
   page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
 
+export const undoButton = (page: Page) => page.getByRole('button', { name: 'Annuler' });
+
+/** Where a goal stands, on its own page. */
+export const progress = (page: Page) => page.getByRole('region', { name: 'Progression' });
+
+/** The days to correct, on the page of a goal. */
+export const dayRows = (page: Page) =>
+  page.getByRole('list', { name: 'Derniers jours' }).getByRole('listitem');
+
+/** Go from the home page to the page of a goal. */
+export const openGoal = async (page: Page, title: string) => {
+  await goalCard(page, title).getByRole('link', { name: title }).click();
+
+  await progress(page).waitFor();
+};
+
 /** Create a user, then sign them in on `page` with the link that confirms their address. */
 export const signInAsNewUser = async (page: Page, db: Database, name = 'Camille') => {
   const id = crypto.randomUUID();

@@ -4,7 +4,7 @@ import type { limitStreaks } from '@/features/goals/lib/limit-streaks';
 import type { Rhythm } from '@/features/goals/lib/periods';
 import { cn } from '@/lib/utils';
 
-const MAX_PEAS = 52;
+const MAX_DISCS = 52;
 
 interface Day {
   day: string;
@@ -13,12 +13,10 @@ interface Day {
   hasJoker: boolean;
 }
 
-interface PodProps {
+interface PeriodsProps {
   goal: {
     rhythm: Rhythm;
     direction: Direction;
-    unit: string;
-    target: number;
     startDate: string;
     week: Day[] | null;
     limitStreaks: ReturnType<typeof limitStreaks>;
@@ -32,14 +30,13 @@ const weekday = (day: string) =>
   new Date(day).toLocaleDateString('fr-BE', { weekday: 'long', timeZone: 'UTC' });
 
 /**
- * The progress of the current period: a pea per day of the week for a daily goal, a pea per unit
- * of the target for the others, a pea per day or week for a challenge. Over 52 of them, each
- * pea stands for several of them. A rest day is an empty ring. The pod of a limit starts full: a day
- * over it is an empty pea, and each unit logged empties one. A limit of 0 has a single pea.
+ * The past of a goal: a disc per day of the week for a daily goal, a disc per day or week for a
+ * challenge. Over 52 of them, each disc stands for several. A rest day is an empty ring, and a day
+ * over a limit an empty disc. Nothing for the other goals.
  */
-export function Pod({ goal, amount, today }: PodProps) {
+export function Periods({ goal, amount, today }: PeriodsProps) {
   if (goal.direction === 'less') {
-    return <LimitPod goal={goal} amount={amount} today={today} />;
+    return goal.week && <LimitWeek goal={goal} week={goal.week} amount={amount} today={today} />;
   }
 
   if (goal.challenge) {
@@ -49,10 +46,10 @@ export function Pod({ goal, amount, today }: PodProps) {
     const [name, e] = goal.rhythm === 'weekly' ? ['semaine', 'e'] : ['jour', ''];
     const missed = total - done;
     const rests = periods.filter(({ target }) => target === 0).length;
-    const count = Math.min(length, MAX_PEAS);
+    const count = Math.min(length, MAX_DISCS);
 
     return (
-      <PodShell
+      <Row
         isPacked={count > 7}
         label={`${name} ${periods.length} sur ${length}, ${done} fait${e}${done > 1 ? 's' : ''}, ${missed} manqué${e}${missed > 1 ? 's' : ''}${rests > 0 ? `, ${rests} de repos` : ''}`}
       >
@@ -69,7 +66,7 @@ export function Pod({ goal, amount, today }: PodProps) {
           );
 
           return (
-            <Pea
+            <Period
               key={first}
               fill={filled / Math.max(end - first - restCount, 1)}
               isRest={restCount === end - first}
@@ -78,7 +75,7 @@ export function Pod({ goal, amount, today }: PodProps) {
             />
           );
         })}
-      </PodShell>
+      </Row>
     );
   }
 
@@ -94,9 +91,9 @@ export function Pod({ goal, amount, today }: PodProps) {
       .join(', ');
 
     return (
-      <PodShell label={label}>
+      <Row label={label}>
         {days.map(item => (
-          <Pea
+          <Period
             key={item.day}
             fill={item.amount / item.target}
             letter={weekday(item.day)[0].toUpperCase()}
@@ -104,76 +101,55 @@ export function Pod({ goal, amount, today }: PodProps) {
             isToday={item.day === today}
           />
         ))}
-      </PodShell>
+      </Row>
     );
   }
 
-  const count = Math.min(goal.target, MAX_PEAS);
-  const filled = (amount / goal.target) * count;
+  return null;
+}
+
+function LimitWeek({
+  goal: { startDate, limitStreaks: streaks },
+  week,
+  amount,
+  today,
+}: PeriodsProps & { week: Day[] }) {
+  const isSavedOnceOver = (streaks?.over?.jokersLeft ?? 0) < (streaks?.held?.jokersLeft ?? 0);
+
+  const days = withAmount(week, today, amount).map(item => {
+    const excess = excessOf({ direction: 'less', ...item });
+
+    return {
+      day: item.day,
+      excess,
+      hasJoker: item.day === today ? excess > 0 && isSavedOnceOver : item.hasJoker,
+    };
+  });
+
+  const label = days
+    .filter(({ day }) => day >= startDate && day <= today)
+    .map(
+      ({ day, excess, hasJoker }) =>
+        `${weekday(day)} ${excess > 0 ? `${excess} de trop` : 'tenu'}${hasJoker ? ' (joker)' : ''}`,
+    )
+    .join(', ');
 
   return (
-    <PodShell isPacked={count > 7} label={`${amount} sur ${goal.target} ${goal.unit}`}>
-      {Array.from({ length: count }, (_, index) => (
-        <Pea key={index} fill={filled - index} isSmall={count > 7} />
+    <Row label={label}>
+      {days.map(({ day, excess, hasJoker }) => (
+        <Period
+          key={day}
+          fill={excess > 0 ? 0 : 1}
+          letter={weekday(day)[0].toUpperCase()}
+          hasJoker={hasJoker}
+          isToday={day === today}
+        />
       ))}
-    </PodShell>
+    </Row>
   );
 }
 
-function LimitPod({ goal, amount, today }: PodProps) {
-  const { target, unit, startDate, week, limitStreaks: streaks } = goal;
-
-  if (week) {
-    const isSavedOnceOver = (streaks?.over?.jokersLeft ?? 0) < (streaks?.held?.jokersLeft ?? 0);
-
-    const days = withAmount(week, today, amount).map(item => {
-      const excess = excessOf({ direction: 'less', ...item });
-
-      return {
-        day: item.day,
-        excess,
-        hasJoker: item.day === today ? excess > 0 && isSavedOnceOver : item.hasJoker,
-      };
-    });
-
-    const label = days
-      .filter(({ day }) => day >= startDate && day <= today)
-      .map(
-        ({ day, excess, hasJoker }) =>
-          `${weekday(day)} ${excess > 0 ? `${excess} de trop` : 'tenu'}${hasJoker ? ' (joker)' : ''}`,
-      )
-      .join(', ');
-
-    return (
-      <PodShell label={label}>
-        {days.map(({ day, excess, hasJoker }) => (
-          <Pea
-            key={day}
-            fill={excess > 0 ? 0 : 1}
-            letter={weekday(day)[0].toUpperCase()}
-            hasJoker={hasJoker}
-            isToday={day === today}
-          />
-        ))}
-      </PodShell>
-    );
-  }
-
-  const excess = excessOf({ direction: 'less', amount, target });
-  const count = Math.min(Math.max(target, 1), MAX_PEAS);
-  const full = target === 0 ? 1 - amount : ((target - amount) / target) * count;
-  const held = target === 0 ? 'tenu' : `reste ${target - amount} sur ${target} ${unit}`;
-
-  return (
-    <PodShell isPacked={count > 7} label={excess > 0 ? `${excess} de trop` : held}>
-      {Array.from({ length: count }, (_, index) => (
-        <Pea key={index} fill={full - index} isSmall={count > 7} />
-      ))}
-    </PodShell>
-  );
-}
-
-function PodShell({
+function Row({
   label,
   isPacked = false,
   children,
@@ -184,18 +160,15 @@ function PodShell({
 }) {
   return (
     <figure
-      aria-label={`Cosse : ${label}`}
-      className={cn(
-        'flex min-h-13 min-w-0 flex-1 flex-wrap content-center items-center gap-1 rounded-tl-xl rounded-tr-4xl rounded-br-xl rounded-bl-4xl bg-pod px-3 py-2',
-        !isPacked && 'justify-around',
-      )}
+      aria-label={label}
+      className={cn('flex flex-wrap items-center gap-1.5', !isPacked && 'justify-between')}
     >
       {children}
     </figure>
   );
 }
 
-function Pea({
+function Period({
   fill,
   letter,
   hasJoker = false,
@@ -218,23 +191,20 @@ function Pea({
       aria-hidden
       className={cn(
         'rounded-full',
-        isSmall ? 'size-3.5' : 'max-w-8 min-w-0 flex-1',
-        hasJoker ? 'bg-joker' : !isRest && 'bg-pod-hole',
-        isRest && 'border-2 border-pod-hole',
-        isToday && 'ring-2 ring-background',
+        isSmall ? 'size-4' : 'max-w-10 min-w-0 flex-1',
+        hasJoker ? 'bg-joker' : !isRest && 'bg-hue-soft',
+        isRest && 'border-2 border-hue-soft',
+        isToday && 'ring-2 ring-foreground',
       )}
     >
-      {!hasJoker && <rect y={20 - height} width="20" height={height} className="fill-pea" />}
+      {!hasJoker && <rect y={20 - height} width="20" height={height} className="fill-hue" />}
       {letter && (
         <text
           x="10"
           y="13.5"
           fontSize="10"
           textAnchor="middle"
-          className={cn(
-            'font-bold',
-            hasJoker || fill >= 0.5 ? 'fill-foreground' : 'fill-background',
-          )}
+          className="fill-foreground font-bold"
         >
           {hasJoker ? '★' : letter}
         </text>

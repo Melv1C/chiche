@@ -1,6 +1,8 @@
-import { Link, createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 
+import { AppPage } from '@/components/layout/app-page';
 import { fetchToday } from '@/features/goals/actions/challenges';
+import { KindTabs } from '@/features/goals/components/kind-tabs';
 import { NewGoalForm } from '@/features/goals/components/new-goal-form';
 import { pageTitle } from '@/lib/site';
 
@@ -14,17 +16,17 @@ function NewGoalPage() {
   const today = Route.useLoaderData();
 
   return (
-    <main className="mx-auto grid w-full max-w-md gap-6 px-6 py-10">
-      <div>
-        <h1 className="font-display text-3xl">Chiche de faire quoi ?</h1>
-        <p className="mt-2 text-muted-foreground">
-          Tu tiens jusqu’au bout. Après, on fait les comptes.
-        </p>
-      </div>
-      <NewGoalForm today={today} />
-      <Link to="/" className="text-center font-semibold underline">
-        Retour à mes objectifs
-      </Link>
-    </main>
+    <AppPage>
+      <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-6 px-6 py-8">
+        <KindTabs />
+        <div>
+          <h1 className="text-4xl leading-none font-display">Chiche de faire quoi ?</h1>
+          <p className="mt-2 text-muted-foreground">
+            Tu tiens jusqu’au bout. Après, on fait les comptes.
+          </p>
+        </div>
+        <NewGoalForm today={today} />
+      </main>
+    </AppPage>
   );
 }

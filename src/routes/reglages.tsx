@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { Failure } from '@/components/failure';
@@ -11,7 +11,8 @@ import {
   fetchReminderSettings,
   saveReminderTime,
 } from '@/features/reminders/actions/reminder-time';
-import { useReminderStatus } from '@/features/reminders/lib/use-reminder-card';
+import { forgetDevice, useReminderStatus } from '@/features/reminders/lib/use-reminder-card';
+import { signOut } from '@/lib/auth/client';
 import { pageTitle } from '@/lib/site';
 import { REMINDER_TIMES, ReminderTimeSchema } from '@/schemas/reminder';
 
@@ -25,7 +26,7 @@ function SettingsPage() {
   return (
     <AppPage>
       <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-8 px-6 py-10">
-        <h1 className="font-display text-3xl">Réglages</h1>
+        <h1 className="text-4xl leading-none font-display">Réglages</h1>
         <section aria-labelledby="reminder" className="grid gap-5">
           <h2 id="reminder" className="text-xl font-bold">
             Rappel du soir
@@ -33,6 +34,7 @@ function SettingsPage() {
           <TimeForm />
           <ThisDevice />
         </section>
+        <SignOutButton />
       </main>
     </AppPage>
   );
@@ -123,5 +125,29 @@ function ThisDevice() {
         </Button>
       )}
     </div>
+  );
+}
+
+function SignOutButton() {
+  const router = useRouter();
+
+  const leave = async () => {
+    await forgetDevice();
+
+    await signOut();
+
+    await router.invalidate();
+  };
+
+  return (
+    <Button
+      variant="outline"
+      size="lg"
+      onClick={() => {
+        void leave();
+      }}
+    >
+      Se déconnecter
+    </Button>
   );
 }

@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm';
 import { event } from '@/lib/db/event-schema';
 import { entry, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, type Database } from './fixtures';
+import { dayFromNow, goalCard, open, openGoal, progress, type Database } from './fixtures';
 import { feed, test } from './friend-fixtures';
 import { insertGroup, join, members } from './group-fixtures';
 
@@ -57,7 +57,11 @@ test('the creator changes the title and the target for every member, and the pas
 
   await expect(goalCard(lea.page, 'Abdos').getByText('0 sur 5 pompes')).toBeVisible();
 
-  await expect(goalCard(lea.page, 'Abdos').getByText('1 jour de suite')).toBeVisible();
+  await openGoal(lea.page, 'Abdos');
+
+  await expect(progress(lea.page).getByText('1 jour de suite')).toBeVisible();
+
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText(/passe de 2 à 5/u)).toHaveCount(1);
 

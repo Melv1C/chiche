@@ -11,7 +11,7 @@ import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import type { fetchGoal } from '@/features/goals/actions/days';
 import { dropGoal, editGoal } from '@/features/goals/actions/edit-goal';
 import { isChallenge as isChallengeGoal } from '@/features/goals/lib/goal-season';
-import { longDate, progressLabel, targetLabel } from '@/features/goals/lib/target-label';
+import { longDate, targetLabel } from '@/features/goals/lib/target-label';
 import { stopGroup } from '@/features/groups/actions/manage-group';
 import { EditGoalSchema } from '@/schemas/goal';
 import { EditLimitSchema } from '@/schemas/limit';
@@ -44,7 +44,7 @@ export function GoalSettings({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [isOpen, setIsOpen] = useState(false);
   const isChallenge = isChallengeGoal(goal);
   const isOver = goal.endDate !== null && goal.endDate < goal.today;
-  const label = goal.direction === 'less' ? progressLabel(goal, goal.amount) : targetLabel(goal);
+  const label = targetLabel(goal);
   const dropLabel = isChallenge ? 'Abandonner le défi' : 'Abandonner l’objectif';
 
   const close = () => {

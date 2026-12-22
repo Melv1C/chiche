@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, test } from './fixtures';
+import { dayFromNow, goalCard, openGoal, progress, test, undoButton } from './fixtures';
 
 test('a user unlocks badges, which stay after a correction', async ({ page, db, signedInUser }) => {
   const startDate = dayFromNow(0);
@@ -39,7 +39,9 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
 
   await page.getByRole('link', { name: 'Objectifs' }).click();
 
-  const card = goalCard(page, 'Lire');
+  await openGoal(page, 'Lire');
+
+  const card = progress(page);
   const announcement = page.getByRole('region', { name: 'Nouveaux badges' });
 
   await card.getByRole('button', { name: '+1' }).click();
@@ -58,7 +60,7 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
 
   await announcement.getByRole('button', { name: 'Continuer' }).click();
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
   await expect(card.getByText('3 sur 2 pages')).toBeVisible();
 
@@ -124,13 +126,13 @@ test('a failed badge save keeps the action, and the next one announces the badge
 
     await card.getByRole('button', { name: '+1' }).click();
 
-    await card.getByRole('button', { name: 'Annuler' }).click();
+    await undoButton(page).click();
 
     await expect(card.getByText('0 sur 5 séances')).toBeVisible();
 
     await card.getByRole('button', { name: '+1' }).click();
 
-    await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+    await expect(undoButton(page)).toBeVisible();
 
     await expect(card.getByText('1 sur 5 séances')).toBeVisible();
 

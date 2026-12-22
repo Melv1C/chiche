@@ -17,7 +17,7 @@ function BadgesPage() {
   return (
     <AppPage>
       <main className="mx-auto grid w-full max-w-md flex-1 content-start gap-8 px-6 py-10">
-        <h1 className="font-display text-3xl">Tes badges</h1>
+        <h1 className="text-4xl leading-none font-display">Tes badges</h1>
         <BadgeList
           title="Débloqués"
           badges={unlocked}

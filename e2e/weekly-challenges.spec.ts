@@ -6,7 +6,7 @@ import { addDays } from '@/features/goals/lib/season';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { insertChallenge, thisMonday } from './challenge-fixtures';
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, goalCard, open, openGoal, progress, undoButton } from './fixtures';
 import { feed, test } from './friend-fixtures';
 
 test('a user takes on a challenge with an effort each week', async ({ page, db, signedInUser }) => {
@@ -92,19 +92,21 @@ test('a user spreads an effort over the week, and takes back exactly what « Fai
 
   await page.reload();
 
-  const card = goalCard(page, 'Pompes');
+  await openGoal(page, 'Pompes');
+
+  const card = progress(page);
 
   await expect(card.getByText('1 semaine sur 2')).toBeVisible();
 
   await expect(
-    card.getByRole('figure', { name: 'Cosse : semaine 3 sur 4, 1 faite, 1 manquée' }),
+    card.getByRole('figure', { name: 'semaine 3 sur 4, 1 faite, 1 manquée' }),
   ).toBeVisible();
 
   await expect(card.locator('figure svg')).toHaveCount(4);
 
   await card.getByRole('button', { name: '+1' }).click();
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
 
   await db.update(entry).set({ amount: 3 }).where(today);
 
@@ -120,7 +122,7 @@ test('a user spreads an effort over the week, and takes back exactly what « Fai
     .poll(async () => db.select().from(entry).where(today))
     .toMatchObject([{ amount: 70_003 }]);
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(
     feed(lea.page).getByText('Camille a tenu son défi de la semaine : Pompes, 70003 pompes'),
@@ -142,7 +144,7 @@ test('a user spreads an effort over the week, and takes back exactly what « Fai
 
   const undone = page.waitForResponse(response => response.request().method() === 'POST');
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
   await undone;
 

@@ -52,7 +52,7 @@ test('a user corrects a finished challenge from its summary, earns the badge, th
 
   await announcement.getByRole('button', { name: 'Continuer' }).click();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   await expect(summary.getByText('6 jours sur 6')).toBeVisible();
 
@@ -82,13 +82,13 @@ test('friends see the final score of a public challenge once its corrections are
 
   await insertChallenge(db, lea.id, { ...ended, from: -14, visibility: 'private' });
 
-  await page.reload();
+  await open(page, '/amis');
 
   const event = feed(page).getByText('Léa a fini son défi : Pompes, 3 jours sur 7');
 
   await expect(event).toHaveCount(1);
 
-  await Promise.all([page.request.get('/'), lea.page.request.get('/')]);
+  await Promise.all([page.request.get('/amis'), lea.page.request.get('/amis')]);
 
   await page.reload();
 

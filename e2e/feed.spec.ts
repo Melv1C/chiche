@@ -5,7 +5,7 @@ import { event } from '@/lib/db/event-schema';
 import { friendship } from '@/lib/db/friend-schema';
 import { entry, goal } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, goalCard, open, undoButton } from './fixtures';
 import { feed, insertGoal, test } from './friend-fixtures';
 
 const createGoal = async (page: Page, title: string, visibility: string) => {
@@ -29,7 +29,11 @@ const createGoal = async (page: Page, title: string, visibility: string) => {
 const tap = async (page: Page, title: string, button: string) => {
   const isSaved = page.waitForResponse(response => response.request().method() === 'POST');
 
-  await goalCard(page, title).getByRole('button', { name: button }).click();
+  await (
+    button === 'Annuler'
+      ? undoButton(page)
+      : goalCard(page, title).getByRole('button', { name: button })
+  ).click();
 
   await isSaved;
 };
@@ -61,7 +65,7 @@ test('the feed shows what friends did on public goals only, newest first', async
 
   await tap(lea.page, 'Arrêter de ronfler', '+1');
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByText('Rien à signaler')).toBeVisible();
 
@@ -69,7 +73,7 @@ test('the feed shows what friends did on public goals only, newest first', async
 
   await changeTarget(lea.page, 'Courir', '3');
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByRole('listitem')).toContainText([
     'Léa passe de 5 à 3 séances par semaine : Courir',
@@ -78,7 +82,7 @@ test('the feed shows what friends did on public goals only, newest first', async
 
   await expect(feed(page).getByRole('listitem')).toHaveCount(2);
 
-  const sent = await page.request.get('/');
+  const sent = await page.request.get('/amis');
 
   const html = await sent.text();
 
@@ -88,7 +92,7 @@ test('the feed shows what friends did on public goals only, newest first', async
 
   expect(html).not.toContain('Premier pois');
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Rien à signaler')).toBeVisible();
 
@@ -114,7 +118,7 @@ test('a target reached then undone leaves no event, and reached again shows one'
 
   await tap(lea.page, 'Lire', '+1');
 
-  await page.reload();
+  await open(page, '/amis');
 
   await expect(reached).toBeVisible();
 
@@ -142,9 +146,9 @@ test('a target reached then undone leaves no event, and reached again shows one'
 
   await page.reload();
 
-  await expect(feed(page).getByRole('link', { name: 'Envoyer mon lien' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tes amis' })).toBeVisible();
 
-  await expect(reached).toHaveCount(0);
+  await expect(feed(page)).toHaveCount(0);
 });
 
 test('a badge earned by several goals hides with any of them, and a secret one keeps its name', async ({
@@ -178,7 +182,7 @@ test('a badge earned by several goals hides with any of them, and a secret one k
 
   const secret = feed(page).getByText('Léa a débloqué un badge secret');
 
-  await page.reload();
+  await open(page, '/amis');
 
   await expect(secret).toBeVisible();
 
@@ -209,7 +213,7 @@ test('a button loads the older events', async ({ page, db, lea }) => {
     })),
   );
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   const events = feed(page).getByRole('listitem');
 

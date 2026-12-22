@@ -34,13 +34,13 @@ export function GoalSummary({ summary }: { summary: Summary }) {
   };
 
   return (
-    <section aria-labelledby={`summary-${id}`} className="grid gap-3 rounded-xl border bg-card p-4">
+    <section aria-labelledby={`summary-${id}`} className="grid gap-3 rounded-3xl bg-secondary p-5">
       <h2 id={`summary-${id}`} className="text-xl font-bold wrap-break-word">
         {score ? 'Défi terminé' : 'Objectif terminé'} : {title}
       </h2>
       {score && (
         <>
-          <p className="font-display text-3xl first-letter:uppercase">
+          <p className="text-3xl font-display first-letter:uppercase">
             {scoreLabel(rhythm, score)}
           </p>
           <p className="text-muted-foreground">{lineForScore(score)}</p>
@@ -48,7 +48,7 @@ export function GoalSummary({ summary }: { summary: Summary }) {
       )}
       {total && (
         <>
-          <p className="font-display text-3xl wrap-break-word">
+          <p className="text-3xl font-display wrap-break-word">
             {total.amount} sur {total.target} {unit}
           </p>
           <p className="text-muted-foreground">{lineForTotal(total)}</p>

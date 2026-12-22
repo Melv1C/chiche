@@ -16,7 +16,7 @@ test('a tap adds a reaction, a second tap removes it, and the friend sees who re
 
   await db.insert(event).values({ goalId, kind: 'created', target: 2 });
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   const clap = feed(page).getByRole('button', { name: '👏' });
   const laugh = feed(page).getByRole('button', { name: '😂' });
@@ -47,7 +47,7 @@ test('a tap adds a reaction, a second tap removes it, and the friend sees who re
 
   await expect(laugh).toHaveAttribute('aria-pressed', 'false');
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   const received = lea.page.getByRole('region', { name: 'Ils ont réagi' }).getByRole('listitem');
 
@@ -67,7 +67,7 @@ test('the server refuses a reaction to an event the user can no longer see', asy
 
   await db.insert(event).values({ goalId, kind: 'created', target: 2 });
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await db.update(goal).set({ visibility: 'private' }).where(eq(goal.id, goalId));
 
