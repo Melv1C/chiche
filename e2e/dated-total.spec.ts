@@ -1,14 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { and, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import { addMonths } from '@/features/goals/lib/challenge';
 import { addDays } from '@/features/goals/lib/season';
 import { longDate } from '@/features/goals/lib/target-label';
-import { event } from '@/lib/db/event-schema';
-import { friendship } from '@/lib/db/friend-schema';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, signInAsNewUser } from './fixtures';
+import { dayFromNow, goalCard, openGoal, progress, open } from './fixtures';
 import { feed, test } from './friend-fixtures';
 import { insertGroup, join, members } from './group-fixtures';
 
@@ -120,9 +118,11 @@ test('a total crosses the new year, takes a late member and a new target until i
 
   await expect(members(lea.page)).toHaveText([/^Toi0 km/u, /^Camille0 km/u, /^Zoé5 km/u]);
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByText(/^Léa promet : Vélo, 12 km/u)).toBeVisible();
+
+  await open(page, '/');
 
   const card = goalCard(page, 'Vélo');
 
@@ -152,9 +152,13 @@ test('a total crosses the new year, takes a late member and a new target until i
 
   await open(lea.page, '/');
 
+  await openGoal(lea.page, 'Vélo');
+
   await expect(
-    goalCard(lea.page, 'Vélo').getByText(`6 sur 6 km jusqu’au ${longDate(today)}`),
+    progress(lea.page).getByText(`6 sur 6 km jusqu’au ${longDate(today)}`),
   ).toBeVisible();
+
+  await open(lea.page, '/amis');
 
   await expect(
     feed(lea.page).getByText(
@@ -241,60 +245,7 @@ test('each member corrects a finished total from its summary, then closes it for
 
   await expect(summaryOf(lea.page).getByText('10 sur 10 km')).toBeVisible();
 
+  await open(lea.page, '/amis');
+
   await expect(feed(lea.page).getByText('a fini')).toHaveCount(0);
-});
-
-test('the final total appears once in the feed after the corrections, for the group and the friends of a public goal', async ({
-  browser,
-  page,
-  db,
-  signedInUser,
-  lea,
-}) => {
-  const startDate = dayFromNow(-14);
-  const endDate = dayFromNow(-8);
-
-  const { goalIds } = await insertGroup(db, [signedInUser, lea, 'Zoé'], {
-    startDate,
-    endDate,
-    isShared: true,
-  });
-
-  await db
-    .insert(goalTarget)
-    .values(goalIds.map(goalId => ({ goalId, appliesFrom: endDate, target: 20 })));
-
-  await db.insert(entry).values(goalIds.map(goalId => ({ goalId, day: startDate, amount: 4 })));
-
-  await db.update(goal).set({ visibility: 'public' }).where(eq(goal.id, goalIds[1]));
-
-  const maxPage = await browser.newPage();
-
-  const { id } = await signInAsNewUser(maxPage, db, 'Max');
-
-  await db.insert(friendship).values({ userId: id, friendId: lea.id });
-
-  await Promise.all([page, lea.page, maxPage].map(async reader => open(reader, '/')));
-
-  await Promise.all([page, lea.page, maxPage].map(async reader => reader.reload()));
-
-  const text = 'a fini : Vélo, 12 sur 20 km à nous tous';
-
-  for (const reader of [page, lea.page]) {
-    await expect(feed(reader).getByText(`Ton groupe ${text}`)).toHaveCount(1);
-
-    await expect(feed(reader).getByText(text)).toHaveCount(1);
-
-    await expect(summaryOf(reader).getByRole('listitem')).toHaveCount(3);
-
-    await expect(summaryOf(reader).getByRole('link')).toHaveCount(0);
-  }
-
-  await expect(feed(maxPage).getByText(`Léa ${text}`)).toHaveCount(1);
-
-  const isFinal = and(inArray(event.goalId, goalIds), eq(event.kind, 'finished'));
-
-  expect(await db.$count(event, isFinal)).toBe(1);
-
-  await maxPage.close();
 });

@@ -15,7 +15,7 @@ export function AuthPage({
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-10">
       <img src="/chiche.svg" alt="" width={120} height={126} className="mx-auto" />
-      <h1 className="text-center font-display text-3xl">{title}</h1>
+      <h1 className="text-center text-4xl leading-none font-display">{title}</h1>
       {children}
       <p className="text-center text-sm text-muted-foreground">{footer}</p>
       {bottom}

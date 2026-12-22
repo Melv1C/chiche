@@ -2,7 +2,15 @@ import { expect } from '@playwright/test';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, type Database } from './fixtures';
+import {
+  dayFromNow,
+  goalCard,
+  open,
+  openGoal,
+  progress,
+  undoButton,
+  type Database,
+} from './fixtures';
 import { test } from './friend-fixtures';
 
 const year = Number(dayFromNow(0).slice(0, 4));
@@ -46,7 +54,7 @@ test('a user keeps, adjusts and drops the goals of the past year', async ({
 
   await expect(page.getByRole('button', { name: /^\+1/u })).toHaveCount(0);
 
-  await expect(page.getByRole('link', { name: 'Ajouter un objectif' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ajouter' })).toBeVisible();
 
   await open(lea.page, `/amis/${signedInUser.id}`);
 
@@ -57,8 +65,6 @@ test('a user keeps, adjusts and drops the goals of the past year', async ({
   await expect(block.getByRole('listitem')).toHaveCount(2);
 
   await expect(goalCard(page, 'Lire').getByText('0 sur 2 pages aujourd’hui')).toBeVisible();
-
-  await expect(goalCard(page, 'Lire').getByText('Record : 3')).toBeVisible();
 
   await block.getByRole('button', { name: 'Adapter : Écrire' }).click();
 
@@ -82,7 +88,11 @@ test('a user keeps, adjusts and drops the goals of the past year', async ({
 
   await goalCard(page, 'Lire').getByRole('button', { name: '+1' }).click();
 
-  await expect(goalCard(page, 'Lire').getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
+
+  await openGoal(page, 'Lire');
+
+  await expect(progress(page).getByText('Record : 3')).toBeVisible();
 
   await lea.page.reload();
 

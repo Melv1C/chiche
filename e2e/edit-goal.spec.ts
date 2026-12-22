@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, test, type Database } from './fixtures';
+import { dayFromNow, goalCard, open, progress, test, undoButton, type Database } from './fixtures';
 
 const insertWeeklyGoal = async (db: Database, userId: string, startDate: string) => {
   const [{ goalId }] = await db
@@ -70,13 +70,13 @@ test('a user edits a goal, and the past week keeps its target', async ({
 
   await expect(page.getByRole('radio', { name: 'Mes amis aussi' })).toBeChecked();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await expect(progress(page).getByText('3 sur 3 séances cette semaine')).toBeVisible();
 
-  const card = goalCard(page, 'Trottiner');
+  await expect(progress(page).getByText('1 semaine de suite')).toBeVisible();
 
-  await expect(card.getByText('3 sur 3 séances cette semaine')).toBeVisible();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
-  await expect(card.getByText('1 semaine de suite')).toBeVisible();
+  await expect(goalCard(page, 'Trottiner')).toBeVisible();
 });
 
 test('a user drops a goal, which then takes no entry or change', async ({
@@ -95,7 +95,7 @@ test('a user drops a goal, which then takes no entry or change', async ({
 
   const addRequest = await added;
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
 
   await card.getByRole('link', { name: 'Courir' }).click();
 

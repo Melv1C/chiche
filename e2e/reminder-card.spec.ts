@@ -29,6 +29,8 @@ test('« Activer » saves the device, sends « C’est noté » and signing out 
 
   await expect.poll(devices).toHaveLength(1);
 
+  await page.getByRole('link', { name: 'Réglages' }).click();
+
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
 
   await expect(page).toHaveURL(/connexion/u);

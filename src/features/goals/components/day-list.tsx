@@ -33,7 +33,7 @@ export function DayList({ goalId, goal }: { goalId: string; goal: Goal }) {
   const [editedDay, setEditedDay] = useState<string>();
 
   return (
-    <ul className="divide-y">
+    <ul aria-label="Derniers jours" className="divide-y">
       {goal.days.map(({ day, amount, target }) => {
         const label = dayLabel(day, goal.today);
 

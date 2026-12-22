@@ -31,7 +31,7 @@ export function StoppedGoal({ goal: { id, title, name } }: { goal: Stopped }) {
   return (
     <section
       aria-labelledby={`stopped-${id}`}
-      className="grid justify-items-start gap-3 rounded-xl border bg-card p-4"
+      className="grid justify-items-start gap-3 rounded-3xl bg-secondary p-5"
     >
       <h2 id={`stopped-${id}`} className="text-xl font-bold wrap-break-word">
         {name} a arrêté {title}

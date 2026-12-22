@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, test } from './fixtures';
+import { dayFromNow, dayRows, openGoal, progress, test, undoButton } from './fixtures';
 
 test('a joker saves the streak, and a corrected day gives it back', async ({
   page,
@@ -36,7 +36,9 @@ test('a joker saves the streak, and a corrected day gives it back', async ({
 
   await page.reload();
 
-  const card = goalCard(page, 'Lire');
+  await openGoal(page, 'Lire');
+
+  const card = progress(page);
 
   await expect(card.getByText('2 jours de suite')).toBeVisible();
 
@@ -48,11 +50,9 @@ test('a joker saves the streak, and a corrected day gives it back', async ({
 
   await expect(card.getByText('3 jours de suite')).toBeVisible();
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeVisible();
+  await expect(undoButton(page)).toBeVisible();
 
-  await card.getByRole('link', { name: 'Lire' }).click();
-
-  const missedDay = page.getByRole('listitem').nth(2);
+  const missedDay = dayRows(page).nth(2);
 
   await missedDay.getByRole('button', { name: 'Modifier' }).click();
 
@@ -61,8 +61,6 @@ test('a joker saves the streak, and a corrected day gives it back', async ({
   await missedDay.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(missedDay.getByText('24 pages')).toBeVisible();
-
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
 
   await expect(card.getByText('4 jours de suite')).toBeVisible();
 

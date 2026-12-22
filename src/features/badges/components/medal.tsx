@@ -12,7 +12,7 @@ export function Medal({ mark, look }: { mark: string; look: keyof typeof LOOKS }
     <span
       aria-hidden
       className={cn(
-        'grid size-14 shrink-0 place-items-center rounded-full font-display text-xl',
+        'grid size-14 shrink-0 place-items-center rounded-full text-xl font-display',
         LOOKS[look],
       )}
     >

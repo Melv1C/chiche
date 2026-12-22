@@ -2,9 +2,9 @@ import { expect } from '@playwright/test';
 
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, test } from './fixtures';
+import { dayFromNow, goalCard, test, undoButton } from './fixtures';
 
-test('the pods show the progress and the mascot reacts to it', async ({
+test('a goal folds away once done, an undo brings it back, and the mascot reacts', async ({
   page,
   db,
   signedInUser,
@@ -37,27 +37,35 @@ test('the pods show the progress and the mascot reacts to it', async ({
 
   const mascot = page.getByRole('img', { name: 'Pois chiche' });
   const card = goalCard(page, 'Lire');
-  const pod = card.getByRole('figure', { name: 'Cosse' });
+  const headline = page.getByRole('heading', { level: 1 });
 
   await expect(mascot).toHaveAccessibleName('Pois chiche, humeur : boudeur');
 
-  await expect(pod).toHaveAccessibleName(/0 sur 2$/u);
+  await expect(headline).toHaveText('Plus qu’un.');
 
   await card.getByRole('button', { name: '+1' }).click();
 
   await expect(mascot).toHaveAccessibleName('Pois chiche, humeur : surpris');
 
-  await expect(pod).toHaveAccessibleName(/1 sur 2$/u);
+  await expect(card.getByText('1 sur 2 pages aujourd’hui')).toBeVisible();
 
   await card.getByRole('button', { name: '+1' }).click();
 
   await expect(mascot).toHaveAccessibleName('Pois chiche, humeur : fier');
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await expect(headline).toHaveText('Rien à finir.');
+
+  await expect(
+    page.getByRole('region', { name: 'C’est fait' }).getByRole('heading', { name: 'Lire' }),
+  ).toBeVisible();
+
+  await undoButton(page).click();
 
   await expect(mascot).toHaveAccessibleName('Pois chiche, humeur : boudeur');
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  await expect(card.getByRole('button', { name: '+1' })).toBeVisible();
+
+  await expect(undoButton(page)).toBeEnabled();
 
   await db.insert(entry).values({ goalId: yearlyId, day: dayFromNow(0), amount: 500_000 });
 
@@ -67,7 +75,9 @@ test('the pods show the progress and the mascot reacts to it', async ({
 
   await expect(mascot).toHaveAccessibleName('Pois chiche, humeur : moqueur');
 
-  await expect(
-    goalCard(page, 'Écrire').getByRole('figure', { name: 'Cosse : 500000 sur 1000000 pages' }),
-  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Continuer' }).click();
+
+  await expect(goalCard(page, 'Écrire').getByText('500000 sur 1000000 pages')).toBeInViewport({
+    ratio: 1,
+  });
 });

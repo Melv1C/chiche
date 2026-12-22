@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { dayFromNow, goalCard, open, signInAsNewUser } from './fixtures';
+import { dayFromNow, goalCard, open, openGoal, progress, signInAsNewUser } from './fixtures';
 import { feed, test } from './friend-fixtures';
 import { join, members } from './group-fixtures';
 import { insertLimit } from './limit-fixtures';
@@ -27,7 +27,7 @@ test('the feed says once that a friend went over their limit, until a correction
 
   await tap(page, '+1');
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   const slip = feed(lea.page).getByText('Camille a craqué : Alcool, au plus 1 verres par semaine');
 
@@ -49,7 +49,7 @@ test('the feed says once that a friend went over their limit, until a correction
 
   await isSaved;
 
-  await page.reload();
+  await open(page, '/amis');
 
   const received = page.getByRole('region', { name: 'Ils ont réagi' });
 
@@ -57,7 +57,9 @@ test('the feed says once that a friend went over their limit, until a correction
     'Tu as craqué : Alcool, au plus 1 verres par semaine',
   ]);
 
-  await goalCard(page, 'Alcool').getByRole('link', { name: 'Alcool' }).click();
+  await open(page, '/');
+
+  await openGoal(page, 'Alcool');
 
   await page.getByRole('button', { name: 'Modifier : Aujourd’hui' }).click();
 
@@ -65,7 +67,7 @@ test('the feed says once that a friend went over their limit, until a correction
 
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await expect(page.getByText('au plus 1 verres par semaine : 1 verres')).toBeVisible();
+  await expect(progress(page).getByText('au plus 1 verres par semaine : 1 verres')).toBeVisible();
 
   await lea.page.reload();
 
@@ -73,9 +75,9 @@ test('the feed says once that a friend went over their limit, until a correction
 
   await expect(slip).toHaveCount(0);
 
-  await open(page, '/');
+  await open(page, '/amis');
 
-  await expect(goalCard(page, 'Alcool')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tes amis', exact: true })).toBeVisible();
 
   await expect(received).toHaveCount(0);
 });
@@ -136,13 +138,15 @@ test('a group takes on a limit, each with their own count, and only the group se
 
   await expect(card.getByText('1 sur 2 tient bon')).toBeVisible();
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Rien à signaler')).toBeVisible();
 
   await open(zoePage, '/');
 
   await expect(goalCard(zoePage, 'Alcool').getByText('1 sur 2 tient bon')).toBeVisible();
+
+  await open(zoePage, '/amis');
 
   await expect(
     feed(zoePage).getByText('Camille a craqué : Alcool, au plus 1 verres par semaine'),
@@ -161,7 +165,7 @@ test('a group takes on a limit, each with their own count, and only the group se
     'au plus 0 verres par semaine : 0 verres',
   ]);
 
-  await zoePage.reload();
+  await open(zoePage, '/');
 
   await expect(
     goalCard(zoePage, 'Alcool').getByText('au plus 0 verres par semaine : 0 verres'),

@@ -16,11 +16,10 @@ export function BadgeAnnouncer({ children }: PropsWithChildren) {
 
   return (
     <AnnounceContext value={setBadges}>
-      {children}
       <section
         aria-live="polite"
         aria-label="Nouveaux badges"
-        className="fixed inset-x-0 top-0 z-10 mx-auto max-w-md"
+        className="sticky top-0 z-10 mx-auto max-w-md"
       >
         {badges.length > 0 && (
           <div className="m-3 grid gap-3 rounded-3xl border bg-card p-4 shadow-lg">
@@ -30,7 +29,7 @@ export function BadgeAnnouncer({ children }: PropsWithChildren) {
             {badges.map(({ id, name, mark }) => (
               <div key={id} className="flex items-center gap-3">
                 <Medal mark={mark} look="unlocked" />
-                <p className="font-display text-xl">{name}</p>
+                <p className="text-xl font-display">{name}</p>
               </div>
             ))}
             <div className="flex justify-end gap-2">
@@ -46,6 +45,7 @@ export function BadgeAnnouncer({ children }: PropsWithChildren) {
           </div>
         )}
       </section>
+      {children}
     </AnnounceContext>
   );
 }

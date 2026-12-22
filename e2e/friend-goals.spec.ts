@@ -65,7 +65,7 @@ test('a user sees the public goals of a friend, never the private ones', async (
 
   await expect(card.getByText('1 jour de suite')).toBeVisible();
 
-  await expect(card.getByRole('figure', { name: 'Cosse' })).toBeVisible();
+  await expect(card.getByRole('figure')).toBeVisible();
 
   await expect(card.getByRole('button')).toHaveCount(0);
 

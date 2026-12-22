@@ -5,7 +5,7 @@ import { longDate } from '@/features/goals/lib/target-label';
 import { entry, goal } from '@/lib/db/goal-schema';
 
 import { insertChallenge } from './challenge-fixtures';
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, dayRows, goalCard, open, openGoal, progress, undoButton } from './fixtures';
 import { feed, test } from './friend-fixtures';
 
 const fillNames = async (page: Page, title: string) => {
@@ -19,7 +19,9 @@ test('a user takes on a public challenge, logs the day, and a friend follows it'
   lea,
   signedInUser,
 }) => {
-  await page.getByRole('link', { name: 'Lancer un défi' }).click();
+  await page.getByRole('link', { name: 'Ajouter' }).click();
+
+  await page.getByRole('link', { name: 'Un défi' }).click();
 
   const submit = page.getByRole('button', { name: 'Chiche !' });
   const today = dayFromNow(0);
@@ -85,15 +87,19 @@ test('a user takes on a public challenge, logs the day, and a friend follows it'
 
   await expect(card.getByText(/de suite|Record|Jokers/u)).toHaveCount(0);
 
-  await expect(card.locator('figure svg')).toHaveCount(52);
-
   await card.getByRole('button', { name: 'Fait' }).click();
 
-  await expect(card.getByText('3 sur 3 pompes aujourd’hui')).toBeVisible();
+  await expect(undoButton(page)).toBeEnabled();
 
-  await expect(card.getByText('1 jour sur 1')).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(0);
 
-  await expect(card.getByRole('button', { name: 'Annuler' })).toBeEnabled();
+  await openGoal(page, 'Faire des pompes');
+
+  await expect(progress(page).getByText('3 sur 3 pompes aujourd’hui')).toBeVisible();
+
+  await expect(progress(page).getByText('1 jour sur 1')).toBeVisible();
+
+  await expect(progress(page).locator('figure svg')).toHaveCount(52);
 
   await open(lea.page, `/amis/${signedInUser.id}`);
 
@@ -103,7 +109,7 @@ test('a user takes on a public challenge, logs the day, and a friend follows it'
 
   await expect(friendCard.getByText('1 jour sur 1')).toBeVisible();
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(
     feed(lea.page).getByText('Camille a tenu son défi du jour : Faire des pompes, 3 pompes'),
@@ -117,9 +123,7 @@ test('a user takes on a public challenge, logs the day, and a friend follows it'
 
   await page.reload();
 
-  await expect(card.getByText('3 sur 3 pompes aujourd’hui')).toBeVisible();
-
-  await expect(card.getByRole('button')).toHaveCount(0);
+  await expect(progress(page).getByRole('button', { name: 'Fait' })).toBeDisabled();
 });
 
 test('a user restores the amount of the day, and corrects a missed day', async ({
@@ -134,19 +138,19 @@ test('a user restores the amount of the day, and corrects a missed day', async (
 
   await page.reload();
 
-  const card = goalCard(page, 'Pompes');
+  await openGoal(page, 'Pompes');
+
+  const card = progress(page);
 
   await expect(card.getByText('1 jour sur 2')).toBeVisible();
 
-  await expect(
-    card.getByRole('figure', { name: 'Cosse : jour 3 sur 30, 1 fait, 1 manqué' }),
-  ).toBeVisible();
+  await expect(card.getByRole('figure', { name: 'jour 3 sur 30, 1 fait, 1 manqué' })).toBeVisible();
 
   await card.getByRole('button', { name: 'Fait' }).click();
 
   await expect(card.getByText('2 jours sur 3')).toBeVisible();
 
-  await card.getByRole('button', { name: 'Annuler' }).click();
+  await undoButton(page).click();
 
   await expect(card.getByRole('button', { name: 'Fait' })).toBeEnabled();
 
@@ -154,11 +158,9 @@ test('a user restores the amount of the day, and corrects a missed day', async (
 
   await expect(card.getByText('1 sur 3 pompes aujourd’hui')).toBeVisible();
 
-  await card.getByRole('link', { name: 'Pompes' }).click();
+  await expect(dayRows(page)).toHaveCount(3);
 
-  await expect(page.getByRole('listitem')).toHaveCount(3);
-
-  const yesterday = page.getByRole('listitem').nth(1);
+  const yesterday = dayRows(page).nth(1);
 
   await expect(yesterday.getByText('0 sur 2 pompes')).toBeVisible();
 
@@ -170,15 +172,13 @@ test('a user restores the amount of the day, and corrects a missed day', async (
 
   await expect(yesterday.getByText('2 sur 2 pompes')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
-
   await expect(card.getByText('2 jours sur 2')).toBeVisible();
 
   await open(lea.page, `/amis/${signedInUser.id}`);
 
   await expect(lea.page.getByText('Aucun objectif public')).toBeVisible();
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('Rien à signaler')).toBeVisible();
 });
@@ -232,7 +232,7 @@ test('a user changes only the title and the visibility of a challenge, then drop
 
   await page.getByRole('button', { name: 'Oui, j’abandonne' }).click();
 
-  await expect(page.getByRole('link', { name: 'Lancer un défi' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Créer mon premier objectif' })).toBeVisible();
 
   await expect(page.getByText('Pompes du soir')).toHaveCount(0);
 });
@@ -260,9 +260,9 @@ test('a challenge says when it starts, then gives way to its summary after its l
 
   await open(page, `/objectifs/${endedId}`);
 
-  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(dayRows(page)).toHaveCount(1);
 
-  await page.getByRole('link', { name: 'Retour à mes objectifs' }).click();
+  await page.getByRole('link', { name: 'Objectifs' }).click();
 
   await expect(page.getByRole('region', { name: 'Défi terminé : Pompes' })).toBeVisible();
 

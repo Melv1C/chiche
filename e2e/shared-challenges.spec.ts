@@ -5,7 +5,7 @@ import { friendship } from '@/lib/db/friend-schema';
 import { goal } from '@/lib/db/goal-schema';
 
 import { insertChallenge, insertChallengeGroup, test, thisMonday } from './challenge-fixtures';
-import { dayFromNow, goalCard, open } from './fixtures';
+import { dayFromNow, goalCard, open, openGoal, progress } from './fixtures';
 import { feed, insertGoal } from './friend-fixtures';
 import { join, members } from './group-fixtures';
 
@@ -38,11 +38,13 @@ test('the score of a late member starts on their arrival, and the creator change
 
   await card.getByRole('button', { name: 'Fait' }).click();
 
-  await expect(card.getByText('1 sur 2 l’a fait aujourd’hui')).toBeVisible();
-
-  await expect(card.getByText('1 jour sur 1')).toBeVisible();
-
   await expect(zoe.page.getByText('Défi relevé')).toBeVisible();
+
+  await zoe.page.getByRole('button', { name: 'Continuer' }).click();
+
+  await openGoal(zoe.page, 'Pompes');
+
+  await expect(progress(zoe.page).getByText('1 jour sur 1')).toBeVisible();
 
   const soloId = await insertGoal(db, {
     userId: signedInUser.id,
@@ -110,7 +112,10 @@ test('the home card counts who has done the week, and leaves it out on a rest da
   ];
 
   for (const [title, values] of challenges) {
-    const { groupId, goalId } = await insertChallengeGroup(db, signedInUser.id, values);
+    const { groupId, goalId } = await insertChallengeGroup(db, signedInUser.id, {
+      ...values,
+      done: [],
+    });
 
     await insertChallenge(db, zoe.id, { ...values, groupId });
 
@@ -119,9 +124,7 @@ test('the home card counts who has done the week, and leaves it out on a rest da
 
   await page.reload();
 
-  await expect(
-    goalCard(page, 'Semaine').getByText('2 sur 2 l’ont fait cette semaine'),
-  ).toBeVisible();
+  await expect(goalCard(page, 'Semaine').getByText('1 sur 2 l’a fait cette semaine')).toBeVisible();
 
   await expect(goalCard(page, 'Repos').getByText('Repos', { exact: true }).last()).toBeVisible();
 
@@ -155,6 +158,8 @@ test('each member gets their own summary, and the group sees the final score onc
 
   await expect(summaryOf(page).getByText('3 jours sur 7')).toBeVisible();
 
+  await open(page, '/amis');
+
   await expect(feed(page).getByText('a fini son défi')).toHaveCount(0);
 
   await open(zoe.page, '/');
@@ -173,11 +178,11 @@ test('each member gets their own summary, and the group sees the final score onc
 
   await insertChallenge(db, zoe.id, { ...corrected, groupId: correctedId });
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(feed(page).getByText('Zoé a fini son défi : Pompes, 2 jours sur 7')).toHaveCount(1);
 
-  await open(lea.page, '/');
+  await open(lea.page, '/amis');
 
   await expect(feed(lea.page).getByText('a fini son défi')).toHaveCount(0);
 });

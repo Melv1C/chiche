@@ -1,35 +1,58 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 /* Self-hosted fonts: no third-party request */
-@import '@fontsource/bagel-fat-one/index.css';
-@import '@fontsource-variable/gabarito/index.css';
+@import '@fontsource-variable/rubik/index.css';
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --background: #ffffff;
-  --foreground: #25164a;
+  --foreground: #141033;
   --card: #ffffff;
-  --card-foreground: #25164a;
-  --primary: #25164a;
+  --card-foreground: #141033;
+  --primary: #141033;
   --primary-foreground: #ffffff;
-  --secondary: #f0edf8;
-  --secondary-foreground: #25164a;
+  --secondary: #f1eff9;
+  --secondary-foreground: #141033;
   --muted-foreground: #665b82;
-  --accent: #f0edf8;
-  --accent-foreground: #25164a;
+  --accent: #f1eff9;
+  --accent-foreground: #141033;
   --destructive: #c2185b;
   --destructive-foreground: #ffffff;
-  --border: #ddd6ec;
+  --border: #e4e0f1;
   --input: #b3a9cc;
   --ring: #3557f0;
   --sky: #8fb0ff;
   --pea: #f3bd4f;
   --pea-shade: #d99630;
   --tongue: #ff8fb3;
-  --pod: #2c9a5a;
-  --pod-hole: #1d7743;
   --joker: #c3b1ff;
+}
+
+/* The colour of a goal, from its place among the user's goals */
+[data-hue='0'] {
+  --hue: #5b9dff;
+  --hue-soft: #a9ceff;
+}
+[data-hue='1'] {
+  --hue: #ffc91a;
+  --hue-soft: #ffe696;
+}
+[data-hue='2'] {
+  --hue: #ff8fca;
+  --hue-soft: #ffcde7;
+}
+[data-hue='3'] {
+  --hue: #1fcb87;
+  --hue-soft: #a6efcf;
+}
+[data-hue='4'] {
+  --hue: #ff7a55;
+  --hue-soft: #ffc4b1;
+}
+[data-hue='5'] {
+  --hue: #b99bff;
+  --hue-soft: #e0d3ff;
 }
 
 @theme inline {
@@ -53,15 +76,36 @@
   --color-pea: var(--pea);
   --color-pea-shade: var(--pea-shade);
   --color-tongue: var(--tongue);
-  --color-pod: var(--pod);
-  --color-pod-hole: var(--pod-hole);
   --color-joker: var(--joker);
+  --color-hue: var(--hue);
+  --color-hue-soft: var(--hue-soft);
 
-  --font-sans: 'Gabarito Variable', system-ui, sans-serif;
-  --font-display: 'Bagel Fat One', 'Gabarito Variable', system-ui, sans-serif;
+  --font-sans: 'Rubik Variable', system-ui, sans-serif;
+
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
 
   --animate-loading-bar: loading-bar 1.1s ease-in-out infinite;
   --animate-hop: hop 0.38s ease-out;
+  --animate-flash: flash 0.6s ease-out;
+}
+
+@utility font-display {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+@utility level {
+  transform: scaleY(var(--level));
+}
+
+@utility wipe-in {
+  transition: clip-path 0.5s ease-out;
+  clip-path: inset(0 0 0 0 round 2rem);
+}
+
+@utility wipe-out {
+  transition: clip-path 0.5s ease-out;
+  clip-path: inset(0 0 0 100% round 2rem);
 }
 
 @utility pb-safe {
@@ -83,6 +127,18 @@
   }
   65% {
     transform: scale(0.95, 1.07);
+  }
+}
+
+@keyframes flash {
+  0% {
+    opacity: 1;
+    transform: translateY(60%);
+  }
+  40%,
+  60% {
+    opacity: 1;
+    transform: none;
   }
 }
 

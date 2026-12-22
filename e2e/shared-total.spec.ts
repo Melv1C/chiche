@@ -6,7 +6,15 @@ import { event } from '@/lib/db/event-schema';
 import { friendship } from '@/lib/db/friend-schema';
 import { entry, goal, goalTarget } from '@/lib/db/goal-schema';
 
-import { dayFromNow, goalCard, open, signInAsNewUser, type Database } from './fixtures';
+import {
+  dayFromNow,
+  goalCard,
+  open,
+  openGoal,
+  progress,
+  signInAsNewUser,
+  type Database,
+} from './fixtures';
 import { feed, test } from './friend-fixtures';
 import { insertGroup, join, members } from './group-fixtures';
 
@@ -80,8 +88,6 @@ test('a group shares one total, for a yearly goal only', async ({ page, lea }) =
 
   await expect(card.getByText(`6 sur 1000 km en ${year}, dont 1 de toi`)).toBeVisible();
 
-  await expect(card.getByRole('figure', { name: 'Cosse : 6 sur 1000 km' })).toBeVisible();
-
   await expect(card.getByText(/fait en/u)).toHaveCount(0);
 });
 
@@ -144,11 +150,13 @@ test('one event says that the group reached its total, until a correction takes 
 
   await expect(lea.page.getByText('Mission accomplie')).toBeVisible();
 
-  await open(page, '/');
+  await open(page, '/amis');
 
   await expect(
     feed(page).getByText(`Léa a bouclé le total du groupe : Vélo, 10 km à nous tous en ${year}`),
   ).toHaveCount(1);
+
+  await open(page, '/');
 
   await expect(page.getByText('Mission accomplie', { exact: true })).toBeVisible();
 
@@ -185,10 +193,12 @@ test('entries made at the same time are all counted, and reach the total once', 
 
   await Promise.all(
     [page, lea.page].map(async current => {
+      await openGoal(current, 'Vélo');
+
       for (let index = 0; index < 6; index += 1) {
         const isSaved = current.waitForResponse(response => response.request().method() === 'POST');
 
-        await goalCard(current, 'Vélo').getByRole('button', { name: '+1' }).click();
+        await progress(current).getByRole('button', { name: '+1' }).click();
 
         await isSaved;
       }
@@ -197,9 +207,7 @@ test('entries made at the same time are all counted, and reach the total once', 
 
   await page.reload();
 
-  await expect(
-    goalCard(page, 'Vélo').getByText(`12 sur 10 km en ${year}, dont 6 de toi`),
-  ).toBeVisible();
+  await expect(progress(page).getByText(`12 sur 10 km en ${year}, dont 6 de toi`)).toBeVisible();
 
   expect(await reachedEvents(db, goalIds)).toBe(1);
 });

@@ -5,8 +5,7 @@
     "": {
       "name": "chiche",
       "dependencies": {
-        "@fontsource-variable/gabarito": "^5.3.1",
-        "@fontsource/bagel-fat-one": "^5.3.1",
+        "@fontsource-variable/rubik": "^5.3.1",
         "@radix-ui/react-label": "^2.1.20",
         "@radix-ui/react-slot": "^1.5.3",
         "@tanstack/react-router": "^1.171.0",
@@ -215,9 +214,7 @@
 
     "@eslint/plugin-kit": ["@eslint/plugin-kit@0.7.3", "", { "dependencies": { "@eslint/core": "^1.2.1", "levn": "^0.4.1" } }, "sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q=="],
 
-    "@fontsource-variable/gabarito": ["@fontsource-variable/gabarito@5.3.1", "", {}, "sha512-jQLTDOGzJ/45XxKIVjtjzznNn9Q2f5X8LAYkFTrjP0jPd9BYL6RAxTkbLUCQ6r5S0z0Ebmvjqw9654qzN96EHQ=="],
-
-    "@fontsource/bagel-fat-one": ["@fontsource/bagel-fat-one@5.3.1", "", {}, "sha512-J1G6hyF0Ei/pJc4dNCdnA9t8xoZ9BihQ8ObSJG8XhllC0NFxTSOEu8NfNKBDAAmyQMD3QhUayzGmH1aGRLw6Qg=="],
+    "@fontsource-variable/rubik": ["@fontsource-variable/rubik@5.3.1", "", {}, "sha512-PfzyMlMNqx6JblIFiSv8p3YqDWubKu3HlriB5fy9R+GxsOJw7hUkxoDXxvewPhPmHW6DhIEVLvP+tJyk+cvCIA=="],
 
     "@humanfs/core": ["@humanfs/core@0.19.2", "", { "dependencies": { "@humanfs/types": "^0.15.0" } }, "sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA=="],
 
