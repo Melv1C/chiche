@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { getRequestHeaders } from '@tanstack/react-start/server';
 import { and, eq } from 'drizzle-orm';
 
+import { unlockBadges } from '@/features/badges/lib/unlock-badges';
 import { findInviter } from '@/features/friends/lib/find-inviter';
 import { groupToJoin } from '@/features/groups/lib/members';
 import { requireUser } from '@/lib/auth/require-user';
@@ -55,7 +56,7 @@ export const fetchInvitation = createServerFn({ method: 'GET' })
     return { status: friends.length > 0 ? ('friend' as const) : ('open' as const), name };
   });
 
-/** Make the signed-in user and the link's owner friends. Does nothing for an unknown link or one's own. */
+/** Make the signed-in user and the link's owner friends. Returns the badges this unlocks for the user. Does nothing for an unknown link or one's own. */
 export const acceptInvitation = createServerFn({ method: 'POST' })
   .validator(InvitationCodeSchema)
   .handler(async ({ data: { code } }) => {
@@ -64,7 +65,7 @@ export const acceptInvitation = createServerFn({ method: 'POST' })
     const inviter = await findInviter(code);
 
     if (!inviter || inviter.id === userId) {
-      return;
+      return [];
     }
 
     await db
@@ -74,4 +75,6 @@ export const acceptInvitation = createServerFn({ method: 'POST' })
         { userId: inviter.id, friendId: userId },
       ])
       .onConflictDoNothing();
+
+    return unlockBadges(userId);
   });

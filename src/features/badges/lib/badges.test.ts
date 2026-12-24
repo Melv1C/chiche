@@ -55,9 +55,9 @@ const keptYearly = (amount: number) =>
   });
 
 describe(earnedBadges, () => {
-  it('knows 13 badges, 3 of them secret', () => {
-    expect(new Set(BADGES.map(({ id }) => id)).size).toBe(13);
-    expect(BADGES.filter(({ isSecret }) => isSecret)).toHaveLength(3);
+  it('knows 15 badges, 4 of them secret', () => {
+    expect(new Set(BADGES.map(({ id }) => id)).size).toBe(15);
+    expect(BADGES.filter(({ isSecret }) => isSecret)).toHaveLength(4);
   });
 
   it('gives « Chiche ! » for a first goal', () => {
@@ -65,12 +65,16 @@ describe(earnedBadges, () => {
     expect(badgesOf([goal()])).toStrictEqual(['chiche']);
   });
 
-  it('gives « Premier pois » for a first entry, not for an emptied day', () => {
+  it('gives « Tu as des amis, toi ? » for a friend, without any goal', () => {
+    expect(earnedBadges([], MONDAY, true)).toStrictEqual([{ badge: 'premier-ami', goalIds: [] }]);
+  });
+
+  it('gives « C’est un début » for a first entry, not for an emptied day', () => {
     expect(badgesFor({ entries: on(MONDAY, 0) })).not.toContain('premier-pois');
     expect(badgesFor({ entries: on(MONDAY) })).toContain('premier-pois');
   });
 
-  it('gives « On est mardi » for a Monday and the Tuesday after it, on any goals', () => {
+  it('gives « Toujours là mardi » for a Monday and the Tuesday after it, on any goals', () => {
     const monday = goal({ entries: on(MONDAY) });
     const tuesday = goal({ entries: on('2027-03-02') });
     const nextTuesday = goal({ entries: on('2027-03-09') });

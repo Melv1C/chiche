@@ -15,6 +15,9 @@ const readLink = async (page: Page) => {
 
 const friends = (page: Page) => page.getByRole('region', { name: 'Tes amis' });
 
+const friendBadge = (page: Page) =>
+  page.getByRole('region', { name: 'Nouveaux badges' }).getByText('Tu as des amis, toi ?');
+
 test('two users become friends through a link, then one ends it', async ({ page, db, browser }) => {
   const leaPage = await browser.newPage();
 
@@ -40,6 +43,12 @@ test('two users become friends through a link, then one ends it', async ({ page,
 
   await expect(leaPage.getByRole('heading', { name: 'Camille et toi êtes amis' })).toBeVisible();
 
+  await expect(friendBadge(leaPage)).toBeVisible();
+
+  await open(page, '/');
+
+  await expect(friendBadge(page)).toBeVisible();
+
   await open(leaPage, link);
 
   await expect(leaPage.getByRole('heading', { name: 'Camille et toi êtes amis' })).toBeVisible();
@@ -48,9 +57,7 @@ test('two users become friends through a link, then one ends it', async ({ page,
 
   await expect(friends(leaPage).getByRole('listitem').filter({ hasText: 'Camille' })).toBeVisible();
 
-  await page.reload();
-
-  await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+  await open(page, '/amis');
 
   await page.getByRole('button', { name: 'Retirer Léa' }).click();
 
@@ -63,6 +70,14 @@ test('two users become friends through a link, then one ends it', async ({ page,
   await open(leaPage, '/amis');
 
   await expect(friends(leaPage).getByRole('listitem')).toHaveCount(0);
+
+  await leaPage.getByRole('link', { name: 'Badges' }).click();
+
+  await expect(
+    leaPage
+      .getByRole('region', { name: 'Débloqués' })
+      .getByRole('heading', { name: 'Tu as des amis, toi ?' }),
+  ).toBeVisible();
 
   await leaPage.close();
 });

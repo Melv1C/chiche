@@ -29,11 +29,11 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
   const unlocked = page.getByRole('region', { name: 'Débloqués' });
   const locked = page.getByRole('region', { name: 'À débloquer' });
 
-  await expect(locked.getByRole('listitem')).toHaveCount(10);
+  await expect(locked.getByRole('listitem')).toHaveCount(11);
 
   await expect(locked.getByText('Tiens 7 jours de suite.')).toBeVisible();
 
-  await expect(page.getByText('Encore 3 badges secrets.')).toBeVisible();
+  await expect(page.getByText('Encore 4 badges secrets.')).toBeVisible();
 
   expect(await page.content()).not.toContain('buffet');
 
@@ -46,7 +46,7 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
 
   await card.getByRole('button', { name: '+1' }).click();
 
-  await expect(announcement.getByText('Premier pois')).toBeVisible();
+  await expect(announcement.getByText('C’est un début')).toBeVisible();
 
   await expect(announcement.getByText('C’est pas un buffet')).toBeHidden();
 
@@ -56,7 +56,7 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
 
   await expect(announcement.getByText('C’est pas un buffet')).toBeVisible();
 
-  await expect(announcement.getByText('Premier pois')).toBeHidden();
+  await expect(announcement.getByText('C’est un début')).toBeHidden();
 
   await announcement.getByRole('button', { name: 'Continuer' }).click();
 
@@ -68,7 +68,7 @@ test('a user unlocks badges, which stay after a correction', async ({ page, db, 
 
   await expect(unlocked.getByRole('heading', { name: 'C’est pas un buffet' })).toBeVisible();
 
-  await expect(page.getByText('Encore 2 badges secrets.')).toBeVisible();
+  await expect(page.getByText('Encore 3 badges secrets.')).toBeVisible();
 });
 
 test('a first goal announces its badge on the home page', async ({ page }) => {
@@ -147,7 +147,7 @@ test('a failed badge save keeps the action, and the next one announces the badge
 
   await expect(announcement.getByText('Chiche !')).toBeVisible();
 
-  await expect(announcement.getByText('Premier pois')).toBeVisible();
+  await expect(announcement.getByText('C’est un début')).toBeVisible();
 
   await expect(card.getByText('2 sur 5 séances')).toBeVisible();
 });

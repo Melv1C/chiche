@@ -6,6 +6,7 @@ import { FullPageMessage } from '@/components/full-page-message';
 import { HomeButton } from '@/components/layout/not-found';
 import { Button } from '@/components/ui/button';
 import { AccountButtons } from '@/features/auth/components/account-buttons';
+import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { acceptInvitation, fetchInvitation } from '@/features/friends/actions/invitation';
 import { isChallenge } from '@/features/goals/lib/goal-season';
 import { longDate, targetLabel } from '@/features/goals/lib/target-label';
@@ -118,6 +119,7 @@ function FriendsButton() {
 
 function AcceptButton({ code }: { code: string }) {
   const router = useRouter();
+  const announceBadges = useAnnounceBadges();
   const [isPending, startTransition] = useTransition();
   const [hasFailed, setHasFailed] = useState(false);
 
@@ -126,7 +128,7 @@ function AcceptButton({ code }: { code: string }) {
 
     startTransition(async () => {
       try {
-        await acceptInvitation({ data: { code } });
+        announceBadges(await acceptInvitation({ data: { code } }));
 
         await router.invalidate();
       } catch {

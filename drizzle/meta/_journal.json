@@ -120,6 +120,13 @@
       "when": 1797855501427,
       "tag": "0016_foamy_titanium_man",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798103206709,
+      "tag": "0017_fair_rick_jones",
+      "breakpoints": true
     }
   ]
 }

@@ -55,7 +55,7 @@ test('members see and react to each other’s events on a private group goal, un
 
   await expect(feed(page).getByRole('listitem')).toContainText([
     'Zoé a atteint son objectif : Pompes, 2 pompes par jour',
-    'Zoé a débloqué le badge « Premier pois »',
+    'Zoé a débloqué le badge « C’est un début »',
     'Zoé a débloqué le badge « Chiche ! »',
     'Zoé promet : Pompes, 2 pompes par jour',
   ]);

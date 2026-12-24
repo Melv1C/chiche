@@ -90,7 +90,7 @@ test('the feed shows what friends did on public goals only, newest first', async
 
   expect(html).not.toContain('ronfler');
 
-  expect(html).not.toContain('Premier pois');
+  expect(html).not.toContain('C’est un début');
 
   await open(lea.page, '/amis');
 
@@ -122,7 +122,7 @@ test('a target reached then undone leaves no event, and reached again shows one'
 
   await expect(reached).toBeVisible();
 
-  await expect(feed(page).getByText('Léa a débloqué le badge « Premier pois »')).toBeVisible();
+  await expect(feed(page).getByText('Léa a débloqué le badge « C’est un début »')).toBeVisible();
 
   await lea.page.getByRole('button', { name: 'Continuer' }).click();
 
@@ -130,7 +130,7 @@ test('a target reached then undone leaves no event, and reached again shows one'
 
   await page.reload();
 
-  await expect(feed(page).getByText('Premier pois')).toBeVisible();
+  await expect(feed(page).getByText('C’est un début')).toBeVisible();
 
   await expect(reached).toHaveCount(0);
 
