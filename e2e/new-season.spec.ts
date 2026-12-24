@@ -60,6 +60,8 @@ test('a user keeps, adjusts and drops the goals of the past year', async ({
 
   await expect(lea.page.getByText('Aucun objectif public')).toBeVisible();
 
+  await page.getByRole('button', { name: 'Continuer' }).click();
+
   await block.getByRole('button', { name: 'Garder : Lire' }).click();
 
   await expect(block.getByRole('listitem')).toHaveCount(2);

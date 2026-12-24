@@ -42,14 +42,21 @@ export const Route = createFileRoute('/')({
 });
 
 function HomePage() {
-  const { name, today, goals, toChoose, summaries, stopped, wrapped, pushKey } =
-    Route.useLoaderData();
+  const { today, goals, toChoose, summaries, stopped } = Route.useLoaderData();
 
   useRefreshOnNewDay(today);
 
   if ([goals, toChoose, summaries, stopped].some(items => items.length > 0)) {
     return <MainScreen key={today} />;
   }
+
+  return <EmptyScreen />;
+}
+
+function EmptyScreen() {
+  const { name, wrapped, pushKey } = Route.useLoaderData();
+
+  useCheckBadges();
 
   return (
     <AppPage>

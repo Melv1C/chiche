@@ -1,0 +1,1 @@
+ALTER TABLE "badge" ALTER COLUMN "goal_id" DROP NOT NULL;

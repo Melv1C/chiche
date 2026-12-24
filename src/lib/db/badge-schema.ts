@@ -8,9 +8,8 @@ export const badge = pgTable(
   {
     userId: userId(),
     badge: text().notNull(),
-    goalId: uuid()
-      .notNull()
-      .references(() => goal.id, { onDelete: 'cascade' }),
+    /** Null for a badge that no goal earned, such as the one for a first friend */
+    goalId: uuid().references(() => goal.id, { onDelete: 'cascade' }),
     unlockedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   table => [primaryKey({ columns: [table.userId, table.badge] })],

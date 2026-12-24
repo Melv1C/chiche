@@ -34,8 +34,8 @@ interface Badge {
   isSecret?: boolean;
   /** Whether a limit can earn it too. The others are for what the user does, never for a slip. */
   countsLimits?: boolean;
-  /** The goal that meets the condition, or all those that do together, last one first. `goals` go from public to private. */
-  earnedBy: (goals: Goal[], today: string) => Goal | Goal[] | undefined;
+  /** The goal that meets the condition, or all those that do together, last one first. None for a badge that no goal earns. `goals` go from public to private. */
+  earnedBy: (goals: Goal[], today: string, hasFriend: boolean) => Goal | Goal[] | undefined;
 }
 
 const loggedDays = (goal: Goal) =>
@@ -62,6 +62,13 @@ const hasStreak = (
   (currentStreak(goal, seasonEndOrToday(goal, today))?.record ?? 0) >=
     { daily, weekly, monthly }[goal.rhythm];
 
+const hasComeBack = (goal: Goal) =>
+  (goal.rhythm === 'daily' || goal.rhythm === 'weekly') &&
+  !goal.endDate &&
+  loggedDays(goal)
+    .toSorted()
+    .some((day, index, days) => index > 0 && day > addDays(days[index - 1], 14));
+
 const hasYearlyShare = (goal: Goal, share: number) =>
   goal.rhythm === 'yearly' &&
   [...new Set(loggedDays(goal).map(day => day.slice(0, 4)))].some(year => {
@@ -85,7 +92,7 @@ const hasHeldYear = (goal: Goal, today: string) =>
 const isLateFebruary = (day: string) =>
   day.slice(5, 7) === '02' && addDays(day, 7).slice(5, 7) === '03';
 
-/** The badges, in the order of the badge page. Their names stay on the server: 3 of them are secret. */
+/** The badges, in the order of the badge page. Their names stay on the server: 4 of them are secret. */
 export const BADGES: Badge[] = [
   {
     id: 'chiche',
@@ -97,14 +104,14 @@ export const BADGES: Badge[] = [
   },
   {
     id: 'premier-pois',
-    name: 'Premier pois',
+    name: 'C’est un début',
     mark: '+1',
     description: 'Note un progrès, une fois. Même toi, tu peux.',
     earnedBy: goals => goals.find(goal => loggedDays(goal).length > 0),
   },
   {
     id: 'on-est-mardi',
-    name: 'On est mardi',
+    name: 'Toujours là mardi',
     mark: 'MA',
     description: 'Note un progrès un lundi, puis le mardi. Oui, deux jours de suite.',
     earnedBy: goals =>
@@ -135,8 +142,8 @@ export const BADGES: Badge[] = [
   },
   {
     id: 'cent-jours',
-    name: 'Cent jours',
-    mark: '100',
+    name: 'Trois mois, sérieux ?',
+    mark: '3M',
     description: 'Tiens 100 jours, 15 semaines ou 4 mois de suite. J’attends de voir.',
     countsLimits: true,
     earnedBy: (goals, today) =>
@@ -184,6 +191,13 @@ export const BADGES: Badge[] = [
       goals.find(goal => isPerfect({ ...goal, endDate: goal.endDate ?? null }, today)),
   },
   {
+    id: 'premier-ami',
+    name: 'Tu as des amis, toi ?',
+    mark: '1+1',
+    description: 'Ajoute un premier ami. Il fallait bien un témoin.',
+    earnedBy: (_goals, _today, hasFriend) => (hasFriend ? [] : undefined),
+  },
+  {
     id: 'pois-sauteur',
     name: 'Pois sauteur',
     mark: '★',
@@ -192,6 +206,14 @@ export const BADGES: Badge[] = [
     countsLimits: true,
     earnedBy: (goals, today) =>
       goals.find(goal => hasBouncedBack(goal, seasonEndOrToday(goal, today))),
+  },
+  {
+    id: 'revenant',
+    name: 'Tiens, un revenant',
+    mark: 'BOU',
+    description: 'Deux semaines sans rien noter, puis te revoilà. J’avais déjà loué ta place.',
+    isSecret: true,
+    earnedBy: goals => goals.find(goal => hasComeBack(goal)),
   },
   {
     id: 'rien-a-te-reprocher',
@@ -232,17 +254,17 @@ export const BADGES: Badge[] = [
 ];
 
 /**
- * The badges whose condition is met, each with the goals that earned it. When several earn one
- * together, the first is a private one if there is any: the badge must not tell friends about it.
+ * The badges whose condition is met, each with the goals that earned it, if any did. When several
+ * earn one together, the first is a private one if there is any: the badge must not tell friends about it.
  */
-export const earnedBadges = (goals: Goal[], today: string) => {
+export const earnedBadges = (goals: Goal[], today: string, hasFriend = false) => {
   const publicFirst = goals.toSorted((a, b) => b.visibility.localeCompare(a.visibility));
 
   const toReach = publicFirst.filter(({ direction }) => direction !== 'less');
 
   return BADGES.flatMap(({ id, countsLimits, earnedBy }) => {
-    const earners = [earnedBy(countsLimits === true ? publicFirst : toReach, today) ?? []].flat();
+    const earners = earnedBy(countsLimits === true ? publicFirst : toReach, today, hasFriend);
 
-    return earners.length > 0 ? [{ badge: id, goalIds: earners.map(goal => goal.id) }] : [];
+    return earners ? [{ badge: id, goalIds: [earners].flat().map(goal => goal.id) }] : [];
   });
 };

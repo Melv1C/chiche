@@ -6,6 +6,7 @@ import { withGroupEntries } from '@/features/groups/lib/group-entries';
 import { badge } from '@/lib/db/badge-schema';
 import { db } from '@/lib/db/db';
 import { event } from '@/lib/db/event-schema';
+import { friendship } from '@/lib/db/friend-schema';
 import { goal, goalTarget } from '@/lib/db/goal-schema';
 
 import { BADGES, earnedBadges } from './badges';
@@ -19,7 +20,9 @@ const saveBadges = async (userId: string) => {
 
   const goals = await withGroupEntries(found);
 
-  const earned = earnedBadges(goals, brusselsDay(new Date()));
+  const friends = await db.$count(friendship, eq(friendship.userId, userId));
+
+  const earned = earnedBadges(goals, brusselsDay(new Date()), friends > 0);
 
   if (earned.length === 0) {
     return [];
@@ -28,7 +31,9 @@ const saveBadges = async (userId: string) => {
   const ids = await db.transaction(async tx => {
     const unlocked = await tx
       .insert(badge)
-      .values(earned.map(({ badge: id, goalIds }) => ({ userId, badge: id, goalId: goalIds[0] })))
+      .values(
+        earned.map(({ badge: id, goalIds }) => ({ userId, badge: id, goalId: goalIds.at(0) })),
+      )
       .onConflictDoNothing()
       .returning({ id: badge.badge });
 
@@ -43,7 +48,7 @@ const saveBadges = async (userId: string) => {
     );
 
     const events = earned
-      .filter(({ badge: id }) => unlockedIds.has(id))
+      .filter(({ badge: id, goalIds }) => unlockedIds.has(id) && goalIds.length > 0)
       .map(({ badge: id, goalIds: [goalId, ...otherGoalIds] }) => ({
         goalId,
         otherGoalIds,

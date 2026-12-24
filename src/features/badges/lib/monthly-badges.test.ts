@@ -18,7 +18,7 @@ const badgesAfter = (days: string[]) =>
   ).map(({ badge }) => badge);
 
 describe('the badges of a monthly goal', () => {
-  it('gives only « Cent jours » for months in a row, from 4 of them', () => {
+  it('gives only « Trois mois, sérieux ? » for months in a row, from 4 of them', () => {
     const months = ['2027-03-31', '2027-04-30', '2027-05-01', '2027-06-30'];
 
     expect(badgesAfter(months.slice(1))).toStrictEqual(['chiche', 'premier-pois']);

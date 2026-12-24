@@ -35,7 +35,7 @@ export const openGoal = async (page: Page, title: string) => {
   await progress(page).waitFor();
 };
 
-/** Create a user, then sign them in on `page` with the link that confirms their address. */
+/** Create a user, then sign them in on `page` with the link that confirms their address. Waits for the badge check of the home page, which must not see the data that the test adds next. */
 export const signInAsNewUser = async (page: Page, db: Database, name = 'Camille') => {
   const id = crypto.randomUUID();
   const email = `${id}@example.com`;
@@ -44,7 +44,11 @@ export const signInAsNewUser = async (page: Page, db: Database, name = 'Camille'
 
   const token = await createEmailVerificationToken(E2E_AUTH_SECRET, email);
 
+  const checkingBadges = page.waitForResponse('**/_serverFn/**');
+
   await open(page, `/api/auth/verify-email?token=${token}&callbackURL=%2F`);
+
+  await checkingBadges;
 
   return { id };
 };
