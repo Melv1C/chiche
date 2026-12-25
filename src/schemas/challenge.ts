@@ -1,6 +1,7 @@
 import { addMonths } from '@/features/goals/lib/challenge';
 import { challengeSundays } from '@/features/goals/lib/challenge-weeks';
 import { mondayOf } from '@/features/goals/lib/periods';
+import { REST_INTERVALS } from '@/features/goals/lib/random-targets';
 import { addDays } from '@/features/goals/lib/season';
 import { z } from '@/lib/zod';
 
@@ -45,9 +46,9 @@ const RangeSchema = z.object({ min: AmountSchema, max: AmountSchema });
 const RandomSchema = PeriodSchema.safeExtend({
   model: z.literal('random'),
   ...RangeSchema.shape,
-  restDays: z.enum(['no', 'yes']).default('no'),
+  restEvery: z.coerce.number().pipe(z.literal(REST_INTERVALS)).default(0),
 })
-  .refine(({ rhythm, restDays }) => rhythm === 'daily' || restDays === 'no', { path: ['restDays'] })
+  .refine(({ rhythm, restEvery }) => rhythm === 'daily' || restEvery === 0, { path: ['restEvery'] })
   .refine(({ min, max }) => max >= min, {
     path: ['max'],
     error: 'Entre au moins le minimum',

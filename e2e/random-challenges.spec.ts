@@ -41,7 +41,7 @@ test('a user takes on a random challenge and discovers the target of the day', a
 
   await expect(page.getByText('De 30 à 32 pompes.', { exact: true })).toBeVisible();
 
-  await page.getByRole('radio', { name: 'Un jour sur quatre' }).check();
+  await page.getByLabel('Des jours de repos ?').selectOption('Un jour sur 5');
 
   await page.getByRole('button', { name: 'Chiche !' }).click();
 
@@ -60,7 +60,7 @@ test('a user takes on a random challenge and discovers the target of the day', a
 
   expect(targets).toHaveLength(30);
 
-  expect(targets.filter(target => target === 0)).toHaveLength(8);
+  expect(targets.filter(target => target === 0)).toHaveLength(6);
 
   expect(targets.filter(target => ![0, 30, 31, 32].includes(target))).toStrictEqual([]);
 
