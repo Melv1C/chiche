@@ -12,6 +12,7 @@ import { useAnnounceBadges } from '@/features/badges/lib/use-announce-badges';
 import { createChallenge } from '@/features/goals/actions/challenges';
 import { challengePreview } from '@/features/goals/lib/challenge';
 import { challengeSundays, nextMondays } from '@/features/goals/lib/challenge-weeks';
+import { REST_INTERVALS } from '@/features/goals/lib/random-targets';
 import { addDays } from '@/features/goals/lib/season';
 import { ChallengePlanSchema, NewChallengeSchema } from '@/schemas/challenge';
 
@@ -41,6 +42,14 @@ const previewText = (values: Record<string, unknown>) => {
   return `${rangeText(first, last)} ${total} au total.`;
 };
 
+const restLabel = (interval: number) => {
+  if (interval === 0) {
+    return 'Non';
+  }
+
+  return interval === 7 ? 'Un jour par semaine' : `Un jour sur ${interval}`;
+};
+
 const weeklyValues = <T extends { startDate: string; endDate: string; every: string }>(
   values: T,
   today: string,
@@ -54,7 +63,7 @@ const weeklyValues = <T extends { startDate: string; endDate: string; every: str
     startDate,
     endDate: sundays.find(day => day === values.endDate) ?? sundays[2],
     every: values.every === 'day' ? 'week' : values.every,
-    restDays: 'no',
+    restEvery: 0,
   };
 };
 
@@ -73,7 +82,7 @@ export function NewChallengeForm({ today }: { today: string }) {
     every: 'day',
     min: 5,
     max: 20,
-    restDays: 'no',
+    restEvery: 0,
     membership: 'solo',
   };
 
@@ -197,14 +206,19 @@ export function NewChallengeForm({ today }: { today: string }) {
               : 'L’effort de chaque jour est tiré au sort. Tu le découvres le jour même.'}
           </p>
           {!isWeekly && (
-            <RadioField
-              name="restDays"
-              legend="Des jours de repos ?"
-              options={[
-                { value: 'no', label: 'Non' },
-                { value: 'yes', label: 'Un jour sur quatre' },
-              ]}
-            />
+            <FormField
+              id="restEvery"
+              label="Des jours de repos ?"
+              error={form.fieldError('restEvery')}
+            >
+              <NativeSelect {...form.field('restEvery')} defaultValue={defaults.restEvery}>
+                {REST_INTERVALS.map(interval => (
+                  <option key={interval} value={interval}>
+                    {restLabel(interval)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </FormField>
           )}
         </Fragment>
       ) : (

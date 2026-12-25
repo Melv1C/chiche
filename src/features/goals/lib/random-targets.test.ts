@@ -19,7 +19,7 @@ describe(randomTargets, () => {
     endDate: '2027-01-04',
     min: 5,
     max: 8,
-    restDays: 'no' as const,
+    restEvery: 0,
   };
 
   it('draws a whole number for each day, from the minimum to the maximum', () => {
@@ -48,17 +48,20 @@ describe(randomTargets, () => {
   });
 
   it.each([
-    { endDate: '2027-01-04', rests: 2 },
-    { endDate: '2027-01-27', rests: 8 },
-  ])('rests one day in four until $endDate', ({ endDate, rests }) => {
+    { restEvery: 4, rests: [1, 1, 1, 1, 1, 1, 1, 0] },
+    { restEvery: 5, rests: [1, 1, 1, 1, 1, 1] },
+    { restEvery: 7, rests: [1, 1, 1, 1, 0] },
+  ])('rests one day in every $restEvery, wherever the draw puts it', ({ restEvery, rests }) => {
     const targets = randomTargets(
-      { ...draw, endDate, restDays: 'yes' },
-      cycle([0.3, 0.9, 0.1, 0.7, 0.5]),
-    );
+      { ...draw, endDate: '2027-01-27', restEvery },
+      cycle([0, 0.999, 0.4, 0.8, 0.6, 0.2]),
+    ).map(({ target }) => target);
 
-    const efforts = targets.map(({ target }) => target).filter(target => target > 0);
+    const runs = rests.map((_, index) => targets.slice(index * restEvery, (index + 1) * restEvery));
+    const efforts = targets.filter(target => target > 0);
 
-    expect(targets.length - efforts.length).toBe(rests);
+    expect(targets).toHaveLength(30);
+    expect(runs.map(run => run.filter(target => target === 0).length)).toStrictEqual(rests);
     expect(Math.min(...efforts)).toBeGreaterThanOrEqual(5);
     expect(Math.max(...efforts)).toBeLessThanOrEqual(8);
   });
